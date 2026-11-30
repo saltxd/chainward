@@ -21,7 +21,7 @@
     "@chainward/observatory": "workspace:*",
     "bullmq": "^5.25.0",
     "drizzle-orm": "^0.45.4",
-    "ioredis": "^5.4.0",
+    "ioredis": "^6.1.0",
     "pino": "^9.6.0",
     "undici": "^6.29.1",
     "viem": "^2.57.20",
