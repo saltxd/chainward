@@ -33,6 +33,17 @@ describe('jsonRpcResult on a rate limit', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it('throws "<method>: 429" for a JSON-RPC 429 too, not the provider wording', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn().mockImplementation(async () => rpcLimited());
+    vi.stubGlobal('fetch', fetchMock);
+    const pending = jsonRpcResult('https://rpc.test', 'eth_getLogs', [], 5_000);
+    const settled = pending.catch((e: Error) => e);
+    await vi.runAllTimersAsync();
+    expect(((await settled) as Error).message).toBe('eth_getLogs: 429');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('does not retry other errors', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('bad gateway', { status: 502 }));
     vi.stubGlobal('fetch', fetchMock);

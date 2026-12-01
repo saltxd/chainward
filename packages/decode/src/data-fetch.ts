@@ -499,12 +499,16 @@ export async function jsonRpcResult<T>(
       signal: AbortSignal.timeout(timeoutMs),
       body: JSON.stringify({ jsonrpc: '2.0', method, params, id: 1 }),
     });
+    if (!resp.ok) await resp.body?.cancel();
     const body: any = resp.ok ? await resp.json() : null;
     const rateLimited = resp.status === 429 || body?.error?.code === 429;
     if (rateLimited && attempt < RPC_RATE_LIMIT_RETRIES) {
       await new Promise((r) => setTimeout(r, RPC_RATE_LIMIT_BACKOFF_MS * (attempt + 1)));
       continue;
     }
+    // Still rate-limited after the retries: one fixed message, whatever the provider's wording,
+    // so callers can tell "source busy" (not charged, retry) from a real failure.
+    if (rateLimited) throw new Error(`${method}: 429`);
     if (!resp.ok) throw new Error(`${method}: ${resp.status}`);
     if (body?.error) throw new Error(`${method}: ${body.error.message ?? 'rpc error'}`);
     return body.result as T;

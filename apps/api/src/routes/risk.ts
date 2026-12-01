@@ -949,7 +949,14 @@ export async function rpcHead(rpcUrl: string): Promise<bigint> {
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }),
     signal: AbortSignal.timeout(10_000),
   });
-  const body = (await res.json()) as { result?: string; error?: { message?: string } };
+  // A rate limit (HTTP 429, or JSON-RPC error code 429) gets the same message jsonRpcResult
+  // uses, so the route answers 503 "not charged, retry" instead of a 500.
+  if (res.status === 429) {
+    await res.body?.cancel();
+    throw new Error('eth_blockNumber: 429');
+  }
+  const body = (await res.json()) as { result?: string; error?: { code?: number; message?: string } };
+  if (body.error?.code === 429) throw new Error('eth_blockNumber: 429');
   if (body.error || typeof body.result !== 'string') {
     throw new Error(`eth_blockNumber: ${body.error?.message ?? 'no result'}`);
   }
@@ -961,7 +968,7 @@ export { sellerDemandRpcUrl };
 
 /** The transfer index refused every retry: the check could not read its sources. Nobody is charged. */
 // "transfer source throttled" comes from the Alchemy transfer reader after its own retries;
-// "<method>: 429" is what jsonRpcResult throws once a plain RPC call is still rate-limited.
+// "<method>: 429" is what jsonRpcResult (and rpcHead) throw once a plain RPC call is still rate-limited.
 // Both mean no report was built, so the buyer gets a 503 and is not charged, never a 500.
 export function isSourceThrottled(err: unknown): boolean {
   return err instanceof Error && /throttl|^[a-z_]+: 429$/i.test(err.message);
