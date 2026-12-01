@@ -152,3 +152,8 @@ bsc:
   windowDays: 14
 
 externalSecret: chainward-secrets
+
+# Weekly decode-candidate scout (templates/decode-scout-cronjob.yaml). Suspended since
+# 2026-12-01: ChainWard is in maintenance mode, so no new write-ups unless someone pays.
+decodeScout:
+  suspend: true
