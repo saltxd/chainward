@@ -960,8 +960,11 @@ export async function rpcHead(rpcUrl: string): Promise<bigint> {
 export { sellerDemandRpcUrl };
 
 /** The transfer index refused every retry: the check could not read its sources. Nobody is charged. */
-function isSourceThrottled(err: unknown): boolean {
-  return err instanceof Error && /transfer source throttled|throttl/i.test(err.message);
+// "transfer source throttled" comes from the Alchemy transfer reader after its own retries;
+// "<method>: 429" is what jsonRpcResult throws once a plain RPC call is still rate-limited.
+// Both mean no report was built, so the buyer gets a 503 and is not charged, never a 500.
+export function isSourceThrottled(err: unknown): boolean {
+  return err instanceof Error && /throttl|^[a-z_]+: 429$/i.test(err.message);
 }
 
 const SOURCES_THROTTLED = () =>

@@ -489,17 +489,30 @@ export async function jsonRpcResult<T>(
   params: unknown[],
   timeoutMs: number,
 ): Promise<T> {
-  const resp = await fetch(rpcUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify({ jsonrpc: '2.0', method, params, id: 1 }),
-  });
-  if (!resp.ok) throw new Error(`${method}: ${resp.status}`);
-  const body: any = await resp.json();
-  if (body?.error) throw new Error(`${method}: ${body.error.message ?? 'rpc error'}`);
-  return body.result as T;
+  // A provider's rate limit (HTTP 429, or a JSON-RPC error with code 429) usually clears
+  // within a second, so try twice more with a short backoff before giving up. Any other
+  // error is thrown at once.
+  for (let attempt = 0; ; attempt++) {
+    const resp = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(timeoutMs),
+      body: JSON.stringify({ jsonrpc: '2.0', method, params, id: 1 }),
+    });
+    const body: any = resp.ok ? await resp.json() : null;
+    const rateLimited = resp.status === 429 || body?.error?.code === 429;
+    if (rateLimited && attempt < RPC_RATE_LIMIT_RETRIES) {
+      await new Promise((r) => setTimeout(r, RPC_RATE_LIMIT_BACKOFF_MS * (attempt + 1)));
+      continue;
+    }
+    if (!resp.ok) throw new Error(`${method}: ${resp.status}`);
+    if (body?.error) throw new Error(`${method}: ${body.error.message ?? 'rpc error'}`);
+    return body.result as T;
+  }
 }
+
+const RPC_RATE_LIMIT_RETRIES = 2;
+const RPC_RATE_LIMIT_BACKOFF_MS = 600;
 
 /**
  * Maps raw eth_getLogs Transfer logs to the minimal transfer shape computeActivity
