@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isAlchemyNetworkDisabled, rpcHead, sellerDemandRpcUrl } from '../routes/risk.js';
+import { isAlchemyNetworkDisabled, isSourceThrottled, rpcHead, sellerDemandRpcUrl } from '../routes/risk.js';
 
 describe('sellerDemandRpcUrl', () => {
   it('uses SELLER_DEMAND_RPC_URL for base', () => {
@@ -35,6 +35,20 @@ describe('rpcHead', () => {
   it('throws the JSON-RPC error message instead of BigInt(undefined)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: -32600, message: 'BNB_MAINNET is not enabled for this app. Visit ...' } }) })));
     await expect(rpcHead('https://bnb-mainnet.g.alchemy.com/v2/k')).rejects.toThrow(/not enabled for this app/);
+  });
+
+  it('throws "eth_blockNumber: 429" on an HTTP 429, which the routes answer as a 503', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Too Many Requests', { status: 429 })));
+    const err = await rpcHead('https://x.test').catch((e: Error) => e);
+    expect((err as Error).message).toBe('eth_blockNumber: 429');
+    expect(isSourceThrottled(err)).toBe(true);
+  });
+
+  it('throws "eth_blockNumber: 429" on a JSON-RPC 429 (Alchemy compute units)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: 429, message: 'Your app has exceeded its compute units per second capacity.' } }) })));
+    const err = await rpcHead('https://x.test').catch((e: Error) => e);
+    expect((err as Error).message).toBe('eth_blockNumber: 429');
+    expect(isSourceThrottled(err)).toBe(true);
   });
 
   it('returns the head as a bigint', async () => {
