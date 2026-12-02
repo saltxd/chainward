@@ -32,7 +32,7 @@ vi.mock('@chainward/decode', async (importOriginal) => ({
   runHireCheck,
 }));
 
-import { HireCheckError } from '@chainward/decode';
+import { HIRE_INDEX_KEYS, HIRE_INDEX_MAX_LAG_BLOCKS, HireCheckError } from '@chainward/decode';
 import { risk } from '../routes/risk.js';
 import { handleError } from '../middleware/errorHandler.js';
 
@@ -51,14 +51,22 @@ interface ErrorBody {
   error: { code: string; message: string };
 }
 
+const HEAD = 0x7821000;
 const headResponse = () =>
   new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x7821000' }), { headers: { 'content-type': 'application/json' } });
+/** Redis as the indexer leaves it: the hire index built, its last refresh `lag` blocks under the head. */
+const indexed =
+  (lag = 100_000, over: Record<string, string | null> = {}) =>
+  async (key: string): Promise<string | null> => {
+    const keys: Record<string, string | null> = { [HIRE_INDEX_KEYS.ready]: '1', [HIRE_INDEX_KEYS.cursor]: String(HEAD - lag), ...over };
+    return keys[key] ?? null;
+  };
 
 describe('GET /api/risk/hires', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    redis.get.mockReset().mockResolvedValue(null);
+    redis.get.mockReset().mockImplementation(indexed());
     redis.set.mockClear();
     runHireCheck.mockReset();
     fetchMock = vi.fn();
@@ -190,6 +198,71 @@ describe('GET /api/risk/hires', () => {
       }),
     );
     expect(redis.set).toHaveBeenCalledWith('hires:bsc:332962', JSON.stringify(report), 'EX', 3600);
+  });
+
+  it('counts hires from the stored index as of its last block, with the shared trace cache: no log scan in a paid request', async () => {
+    vi.stubEnv('SELLER_DEMAND_RPC_URL', ALCHEMY_BASE);
+    vi.stubEnv('SELLER_DEMAND_BSC_RPC_URL', '');
+    fetchMock.mockImplementation(async () => headResponse());
+    runHireCheck.mockResolvedValue({ chain: 'bsc', agent_id: 332962, owner: OWNER, hirers: [] });
+
+    const res = await app().request('/api/risk/hires?agent=332962&chain=bsc');
+
+    expect(res.status).toBe(200);
+    const input = runHireCheck.mock.calls[0]![0] as { index: { asOfBlock: number; events: unknown }; wrapGraph: unknown };
+    expect(input.index.asOfBlock).toBe(HEAD - 100_000);
+    expect(input.index.events).toBeTypeOf('function');
+    expect(input.wrapGraph).toBeTypeOf('function');
+  });
+
+  it('answers 503 INDEX_NOT_READY (not charged) while the hire index is not built', async () => {
+    vi.stubEnv('SELLER_DEMAND_RPC_URL', ALCHEMY_BASE);
+    fetchMock.mockImplementation(async () => headResponse());
+    redis.get.mockImplementation(indexed(100_000, { [HIRE_INDEX_KEYS.ready]: null }));
+
+    const res = await app().request('/api/risk/hires?agent=332962&chain=bsc');
+
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as ErrorBody;
+    expect(body.error.code).toBe('INDEX_NOT_READY');
+    expect(body.error.message).toMatch(/not charged/);
+    expect(runHireCheck).not.toHaveBeenCalled();
+    expect(redis.set).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 INDEX_NOT_READY when the index is more than two daily refreshes behind the head', async () => {
+    vi.stubEnv('SELLER_DEMAND_RPC_URL', ALCHEMY_BASE);
+    fetchMock.mockImplementation(async () => headResponse());
+    redis.get.mockImplementation(indexed(HIRE_INDEX_MAX_LAG_BLOCKS + 1));
+
+    const res = await app().request('/api/risk/hires?agent=332962&chain=bsc');
+
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as ErrorBody).error.code).toBe('INDEX_NOT_READY');
+    expect(runHireCheck).not.toHaveBeenCalled();
+  });
+
+  it('gives up after 15 seconds with 504 CHECK_TIMEOUT (not charged): a buyer waits about 20', async () => {
+    vi.stubEnv('SELLER_DEMAND_RPC_URL', ALCHEMY_BASE);
+    fetchMock.mockImplementation(async () => headResponse());
+    runHireCheck.mockReturnValue(new Promise(() => undefined));
+    vi.useFakeTimers();
+    try {
+      const pending = app().request('/api/risk/hires?agent=332962&chain=bsc');
+      await vi.advanceTimersByTimeAsync(14_900);
+      let settled = false;
+      void Promise.resolve(pending).then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      const res = await pending;
+      expect(res.status).toBe(504);
+      const body = (await res.json()) as ErrorBody;
+      expect(body.error.code).toBe('CHECK_TIMEOUT');
+      expect(body.error.message).toMatch(/not charged/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('answers 404 NOT_FOUND (so the buyer is not charged) for an unknown agent id', async () => {

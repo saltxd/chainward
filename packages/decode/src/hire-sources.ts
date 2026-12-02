@@ -334,6 +334,17 @@ export interface RunHireCheckInput {
   rpcCall?: RpcCall;
   /** Injected funding graph (tests); defaults to bscFundingGraph. */
   graph?: FundingGraph;
+  /**
+   * Stored hire events (hire-index.ts). When given, the check counts hires as of
+   * `asOfBlock` from the index and scans no logs itself: a 30-day window is
+   * thousands of capped eth_getLogs calls on a public RPC.
+   */
+  index?: {
+    asOfBlock: number;
+    events: (q: { agentIds: number[]; providers: string[]; fromBlock: number; toBlock: number }) => Promise<HireEvent[]>;
+  };
+  /** Wraps the live funding graph, e.g. in the trace cache the board fills (hire-index.ts). */
+  wrapGraph?: (graph: FundingGraph) => FundingGraph;
   log?: { warn: (msg: string) => void };
 }
 
@@ -349,7 +360,7 @@ export async function runHireCheck(input: RunHireCheckInput): Promise<HireReport
   // Log scans fall back chunk by chunk on their own; point reads use this.
   const logCall = input.rpcCall ?? defaultRpcCall;
   const rpcCall = withRpcFallback(logCall, rpcs);
-  const asOfBlock = input.head - LOG_HEAD_LAG;
+  const asOfBlock = input.index ? input.index.asOfBlock : input.head - LOG_HEAD_LAG;
 
   let owner: string;
   let agentIds: number[];
@@ -372,37 +383,43 @@ export async function runHireCheck(input: RunHireCheckInput): Promise<HireReport
   const distinctWallets = [...new Set(wallets.filter((w): w is string => Boolean(w)))];
 
   const window = hireWindow(asOfBlock);
-  const providers = [...new Set([owner, ...distinctWallets])].map(addressTopic);
-  const [termixLogs, kernelLogs, asOfTime] = await Promise.all([
-    agentIds.length === 0
-      ? Promise.resolve([] as RpcLog[])
-      : scanHireLogs({
-          rpcs,
-          rpcCall: logCall,
-          address: TERMIX_BSC_ESCROWS,
-          topics: [ORDER_CREATED_TOPIC, null, null, agentIds.map(idTopic)],
-          fromBlock: window.from,
-          toBlock: window.to,
-        }),
-    scanHireLogs({
-      rpcs,
-      rpcCall: logCall,
-      address: [ERC8183_BSC_KERNEL],
-      topics: [JOB_CREATED_TOPIC, null, null, providers],
-      fromBlock: window.from,
-      toBlock: window.to,
-    }),
+  const providerAddresses = [...new Set([owner, ...distinctWallets])];
+  const scanned = async (): Promise<HireEvent[]> => {
+    const providers = providerAddresses.map(addressTopic);
+    const [termixLogs, kernelLogs] = await Promise.all([
+      agentIds.length === 0
+        ? Promise.resolve([] as RpcLog[])
+        : scanHireLogs({
+            rpcs,
+            rpcCall: logCall,
+            address: TERMIX_BSC_ESCROWS,
+            topics: [ORDER_CREATED_TOPIC, null, null, agentIds.map(idTopic)],
+            fromBlock: window.from,
+            toBlock: window.to,
+          }),
+      scanHireLogs({
+        rpcs,
+        rpcCall: logCall,
+        address: [ERC8183_BSC_KERNEL],
+        topics: [JOB_CREATED_TOPIC, null, null, providers],
+        fromBlock: window.from,
+        toBlock: window.to,
+      }),
+    ]);
+    return [...termixLogs, ...kernelLogs].map(decodeHireLog).filter((e): e is HireEvent => e !== null);
+  };
+  const [found, asOfTime] = await Promise.all([
+    input.index
+      ? input.index.events({ agentIds, providers: providerAddresses.map((a) => a.toLowerCase()), fromBlock: window.from, toBlock: window.to })
+      : scanned(),
     blockTime(rpcCall, rpcUrl, asOfBlock),
   ]);
 
-  const events = [...termixLogs, ...kernelLogs]
-    .map(decodeHireLog)
-    .filter((e): e is HireEvent => e !== null && e.block >= window.from && e.block <= window.to);
+  const events = found.filter((e) => e.block >= window.from && e.block <= window.to);
   const rows = groupHirers(events);
   const times = await mapLimit(rows, 4, (r) => blockTime(rpcCall, rpcUrl, r.first_block));
 
-  const graph =
-    input.graph ??
+  const live = () =>
     bscFundingGraph({
       alchemyUrl: input.alchemyUrl,
       rpcUrl,
@@ -410,6 +427,7 @@ export async function runHireCheck(input: RunHireCheckInput): Promise<HireReport
       windowFromBlock: asOfBlock - HIRE_WINDOW_DAYS * BLOCKS_PER_DAY,
       log: input.log,
     });
+  const graph = input.graph ?? (input.wrapGraph ? input.wrapGraph(live()) : live());
   const assessments = await assessHirers({
     owner,
     agentWallets: distinctWallets,

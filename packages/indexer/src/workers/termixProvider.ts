@@ -21,6 +21,7 @@ import {
 } from '@chainward/common';
 import {
   HireCheckError,
+  hireIndexInputs,
   jsonRpcResult,
   runHireCheck,
   sellerDemandRpcUrl,
@@ -731,8 +732,16 @@ function hireCheckRunner(config: TermixProviderConfig, redis: Redis) {
     });
     try {
       const head = Number(BigInt(await jsonRpcResult<string>(config.alchemyUrl, 'eth_blockNumber', [], 10_000)));
+      // Hires come from the board's stored index, as the paid x402 check's do (hire-index.ts).
+      const fromIndex = await hireIndexInputs(redis, head);
       const report = await Promise.race([
-        runHireCheck({ agent: target, head, alchemyUrl: config.alchemyUrl, log: { warn: (msg) => logger.warn({ msg: redact(msg) }, 'hire check') } }),
+        runHireCheck({
+          agent: target,
+          head,
+          alchemyUrl: config.alchemyUrl,
+          ...fromIndex,
+          log: { warn: (msg) => logger.warn({ msg: redact(msg) }, 'hire check') },
+        }),
         timeout,
       ]);
       await redis.set(HIRES_CACHE_KEY(target), JSON.stringify(report), 'EX', HIRES_CACHE_SEC);

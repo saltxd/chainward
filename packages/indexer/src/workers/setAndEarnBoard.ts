@@ -6,6 +6,7 @@ import {
   BOARD_MAX_ROWS,
   BSC_IDENTITY_REGISTRY,
   HIRE_CONTRACTS,
+  HIRE_INDEX_KEYS,
   HIRE_TOPICS,
   HIRE_WINDOW_DAYS,
   MIN_DISTINCT_HIRERS,
@@ -21,8 +22,10 @@ import {
   assessHirers,
   boardOrder,
   bscFundingGraph,
+  cachedFundingGraph,
   describeRegistryAgent,
   groupHirers,
+  hireIndexEntries,
   hireKey,
   hiresByAgent,
   jobKey,
@@ -37,7 +40,7 @@ import {
   type AgentRegistration,
   type AgentVerdict,
   type BoardHire,
-  type FirstFunder,
+  type FundingCacheCounters,
   type FundingGraph,
   type HireSummary,
   type LogWithData,
@@ -87,22 +90,17 @@ const QUEUE = 'set-and-earn-board';
 export const SET_AND_EARN_KEYS = {
   latest: 'set-and-earn:board:latest',
   registryCursor: 'set-and-earn:cursor:registry',
-  hiresCursor: 'set-and-earn:cursor:hires',
+  hiresCursor: HIRE_INDEX_KEYS.cursor,
   /** Hash: agent id → AgentRegistration JSON. */
   registrations: 'set-and-earn:registrations',
-  /** Hash: `${tx}:${logIndex}` → BoardHire JSON. */
-  hires: 'set-and-earn:hires',
+  /** Hash: `${tx}:${logIndex}` → BoardHire JSON. The paid hire check reads it per agent (hire-index.ts). */
+  hires: HIRE_INDEX_KEYS.hires,
   /** Set of jobKey(contract, order/job id) for completed hires. */
   completions: 'set-and-earn:completions',
 } as const;
 const datedKey = (iso: string) => `set-and-earn:board:${iso.slice(0, 10)}`;
-const funderKey = (address: string) => `set-and-earn:funder:${address}`;
-/** A direct hirer↔owner transfer, cached per direction: 'found' lasts 30 days, 'none yet' is re-asked after a day. */
-const pairKey = (from: string, to: string) => `set-and-earn:pair:${from}:${to}`;
-const PAIR_NONE_TTL_SEC = 86_400;
 
 const HISTORY_TTL_SEC = 90 * 86_400;
-const FUNDER_TTL_SEC = 30 * 86_400;
 /** Stay a few blocks under the head: the public RPC pool can lag. */
 const HEAD_LAG = 5;
 const SEGMENT_BLOCKS = 200_000;
@@ -214,97 +212,35 @@ function pacer(perSec: number, sleep: (ms: number) => Promise<void>) {
   };
 }
 
-interface TraceCounters {
-  alchemy_lookups: number;
-  funding_cache_hits: number;
-}
-
-/**
- * The funding graph behind a Redis cache (30 days per address) and an in-run
- * memo. First funders are stored as {from, block} (the same-hub rule compares
- * blocks); "no funder yet" is not cached, since a later transfer would change it.
- */
-function cachedGraph(
-  base: FundingGraph,
-  redis: Redis,
-  pace: <T>(fn: () => Promise<T>) => Promise<T>,
-  counters: TraceCounters,
-): FundingGraph {
-  const inflight = new Map<string, Promise<unknown>>();
-  const once = <T>(key: string, fn: () => Promise<T>): Promise<T> => {
-    let p = inflight.get(key) as Promise<T> | undefined;
-    if (!p) {
-      p = fn();
-      inflight.set(key, p);
-      // A failed lookup is retried on the agent's second attempt, not replayed.
-      p.catch(() => inflight.delete(key));
-    }
-    return p;
-  };
-  const lookup = async <T>(
-    address: string,
-    field: string,
-    codec: { read: (raw: string) => T; write: (v: T) => string | null },
-    compute: () => Promise<T>,
-    alchemy: boolean,
-  ): Promise<T> => {
-    const key = funderKey(address);
-    const raw = await redis.hget(key, field);
-    if (raw !== null) {
-      counters.funding_cache_hits += 1;
-      return codec.read(raw);
-    }
-    if (alchemy) counters.alchemy_lookups += 1;
-    const value = alchemy ? await pace(compute) : await compute();
-    const stored = codec.write(value);
-    if (stored !== null) {
-      await redis.hset(key, field, stored);
-      // 30 days from the address's first lookup; later fields don't extend it, so hub and contract flags age out too.
-      if ((await redis.ttl(key)) < 0) await redis.expire(key, FUNDER_TTL_SEC);
-    }
-    return value;
-  };
-  const flag = { read: (r: string) => r === '1', write: (v: boolean) => (v ? '1' : '0') };
-  const funder = {
-    read: (r: string) => JSON.parse(r) as FirstFunder,
-    write: (v: FirstFunder | null) => (v ? JSON.stringify({ from: v.from, block: v.block }) : null),
-  };
-  return {
-    firstFunder: (kind, address) => {
-      const a = address.toLowerCase();
-      return once(`f:${kind}:${a}`, () => lookup(a, kind, funder, () => base.firstFunder(kind, a), true));
-    },
-    isHub: (address) => {
-      const a = address.toLowerCase();
-      return once(`h:${a}`, () => lookup(a, 'hub', flag, () => base.isHub(a), true));
-    },
-    isContract: (address) => {
-      const a = address.toLowerCase();
-      return once(`c:${a}`, () => lookup(a, 'contract', flag, () => base.isContract(a), false));
-    },
-    hasTransfer: (from, to) => {
-      const f = from.toLowerCase();
-      const t = to.toLowerCase();
-      return once(`t:${f}>${t}`, async () => {
-        const key = pairKey(f, t);
-        const cached = await redis.get(key);
-        if (cached !== null) {
-          counters.funding_cache_hits += 1;
-          return cached === '1';
-        }
-        counters.alchemy_lookups += 1;
-        const found = await pace(() => base.hasTransfer(f, t));
-        await redis.set(key, found ? '1' : '0', 'EX', found ? FUNDER_TTL_SEC : PAIR_NONE_TTL_SEC);
-        return found;
-      });
-    },
-  };
-}
+type TraceCounters = FundingCacheCounters;
 
 async function hsetMany(redis: Redis, key: string, entries: Array<[string, string]>): Promise<void> {
   for (let i = 0; i < entries.length; i += HSET_BATCH) {
     await redis.hset(key, Object.fromEntries(entries.slice(i, i + HSET_BATCH)));
   }
+}
+
+const SADD_BATCH = 500;
+
+/** Lists each hire under its agent or provider, for the paid hire check's per-agent read. */
+async function writeHireIndex(redis: Redis, hires: BoardHire[]): Promise<void> {
+  const byKey = new Map<string, string[]>();
+  for (const [key, member] of hireIndexEntries(hires)) byKey.set(key, [...(byKey.get(key) ?? []), member]);
+  for (const [key, members] of byKey) {
+    for (let i = 0; i < members.length; i += SADD_BATCH) await redis.sadd(key, ...members.slice(i, i + SADD_BATCH));
+  }
+}
+
+/**
+ * Builds the per-agent and per-provider lists from the stored hires, once.
+ * After that every scanned segment adds its own hires to them.
+ */
+export async function ensureHireIndex(redis: Redis, stored?: BoardHire[]): Promise<{ built: boolean; hires: number }> {
+  if (await redis.exists(HIRE_INDEX_KEYS.ready)) return { built: false, hires: 0 };
+  const hires = stored ?? Object.values(await redis.hgetall(SET_AND_EARN_KEYS.hires)).map((json) => JSON.parse(json) as BoardHire);
+  await writeHireIndex(redis, hires);
+  await redis.set(HIRE_INDEX_KEYS.ready, '1');
+  return { built: true, hires: hires.length };
 }
 
 async function readCursor(redis: Redis, key: string): Promise<number> {
@@ -458,6 +394,7 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
   const hires = new Map<string, BoardHire>(
     Object.entries(await redis.hgetall(SET_AND_EARN_KEYS.hires)).map(([k, json]) => [k, JSON.parse(json) as BoardHire]),
   );
+  await ensureHireIndex(redis, [...hires.values()]);
   const completions = new Set(await redis.smembers(SET_AND_EARN_KEYS.completions));
   const knownJobs = new Set([...hires.values()].map((h) => jobKey(h.contract, h.job)));
   await scanForward(
@@ -471,7 +408,9 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
         knownJobs.add(jobKey(h.contract, h.job));
       }
       for (const c of found.completions) completions.add(c);
+      // The hash first, then the per-agent lists: a listed hire is always stored.
       await hsetMany(redis, SET_AND_EARN_KEYS.hires, found.hires.map((h) => [hireKey(h), JSON.stringify(h)]));
+      await writeHireIndex(redis, found.hires);
       if (found.completions.length) await redis.sadd(SET_AND_EARN_KEYS.completions, ...found.completions);
     },
   );
@@ -548,7 +487,7 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
       windowFromBlock: asOfBlock - HIRE_WINDOW_DAYS * SELLER_BLOCKS_PER_DAY.bsc,
       log: warnLog,
     });
-  const graph = cachedGraph(baseGraph, redis, pace, counters);
+  const graph = cachedFundingGraph(baseGraph, redis, { pace, counters });
   const previous = previousRows(await redis.get(SET_AND_EARN_KEYS.latest));
 
   const check = async (s: AgentHireStats, reg: AgentRegistration): Promise<HireSummary> => {

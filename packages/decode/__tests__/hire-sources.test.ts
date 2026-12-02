@@ -304,6 +304,55 @@ describe('runHireCheck', () => {
     expect(report.as_of.block).toBeLessThanOrEqual(HEAD);
   });
 
+  it('reads hires from the stored index when one is given: no log scan, as of the index block', async () => {
+    const { rpcCall, calls } = fakeChain({ owners: { '332962': OWNER }, wallets: { '332962': OWNER } });
+    const asked: Array<{ agentIds: number[]; providers: string[]; fromBlock: number; toBlock: number }> = [];
+    const report = await runHireCheck({
+      ...base,
+      agent: { kind: 'id', id: 332962 },
+      rpcCall,
+      graph: emptyGraph,
+      index: {
+        asOfBlock: 125_400_000,
+        events: async (q) => {
+          asked.push(q);
+          return [
+            { source: 'termix_escrow', hirer: HIRER_A, block: 125_100_000, tx: '0xa' },
+            { source: 'erc8183_shared', hirer: HIRER_B, block: 125_300_000, tx: '0xb' },
+          ];
+        },
+      },
+    });
+
+    expect(calls.filter((c) => c.method === 'eth_getLogs')).toEqual([]);
+    expect(asked).toEqual([{ agentIds: [332962], providers: [OWNER], fromBlock: SET_AND_EARN_START_BLOCK, toBlock: 125_400_000 }]);
+    expect(report.as_of.block).toBe(125_400_000);
+    expect(report.hires).toEqual({ total: 2, distinct_hirers: 2, by_source: { termix_escrow: 1, erc8183_shared: 1 } });
+  });
+
+  it('asks the funding sources nothing for an agent nobody hired in the window', async () => {
+    const { rpcCall } = fakeChain({ owners: { '332962': OWNER }, wallets: { '332962': OWNER } });
+    const graph: FundingGraph = {
+      firstFunder: vi.fn(async () => null),
+      hasTransfer: vi.fn(async () => false),
+      isHub: vi.fn(async () => false),
+      isContract: vi.fn(async () => false),
+    };
+    const report = await runHireCheck({
+      ...base,
+      agent: { kind: 'id', id: 332962 },
+      rpcCall,
+      graph,
+      index: { asOfBlock: 125_400_000, events: async () => [] },
+    });
+    expect(report.hires.total).toBe(0);
+    expect(report.hirers).toEqual([]);
+    expect(graph.firstFunder).not.toHaveBeenCalled();
+    expect(graph.isHub).not.toHaveBeenCalled();
+    expect(graph.isContract).not.toHaveBeenCalled();
+    expect(graph.hasTransfer).not.toHaveBeenCalled();
+  });
+
   it('falls back to the next public RPC for registry reads and headers when the first is down', async () => {
     const { rpcCall: chain } = fakeChain({
       owners: { '332962': OWNER },
