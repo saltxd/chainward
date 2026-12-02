@@ -9,8 +9,11 @@
 //
 // Each hire is also listed under its agent (TermiX) or its provider address
 // (ERC-8183), so one check reads a few small sets and not the whole hash. The
-// worker writes the hash first, then the lists; a hire a crash left unlisted
-// sits in blocks its next run reads again.
+// worker writes the hash first, then the lists, and lists every stored hire
+// again at the start of each run, so a hire left unlisted is repaired there.
+//
+// A check counts hires up to HIRE_INDEX_RESCAN_BLOCKS below the cursor: the
+// worker reads those last blocks again on its next run before they count.
 
 import type { FirstFunder, FundingGraph, HireEvent } from './hire-check.js';
 import type { RunHireCheckInput } from './hire-sources.js';
@@ -36,6 +39,12 @@ const pairKey = (from: string, to: string) => `set-and-earn:pair:${from}:${to}`;
 const FUNDER_TTL_SEC = 30 * 86_400;
 const PAIR_NONE_TTL_SEC = 86_400;
 const HMGET_BATCH = 500;
+/**
+ * Blocks under the cursor that each scan reads again on its next run (~15 min):
+ * a pool node behind the head can return a range short without an error. The
+ * worker's rescan and the block a check answers as of both use this number.
+ */
+export const HIRE_INDEX_RESCAN_BLOCKS = 2_000;
 /** How far the index may trail the head before a check refuses to answer: two daily refreshes and an hour. */
 export const HIRE_INDEX_MAX_LAG_BLOCKS = 2 * SELLER_BLOCKS_PER_DAY.bsc + 8_000;
 
@@ -68,10 +77,13 @@ export function hireIndexEntries(hires: BoardHire[]): Array<[string, string]> {
   });
 }
 
-/** The last block the index covers, or null while it is not built. */
+/**
+ * The last block a check may count hires up to: the cursor less the blocks the
+ * next scan reads again. Null while the index is not built.
+ */
 export async function hireIndexAsOf(redis: Pick<HireIndexStore, 'get'>): Promise<number | null> {
   const [ready, cursor] = await Promise.all([redis.get(HIRE_INDEX_KEYS.ready), redis.get(HIRE_INDEX_KEYS.cursor)]);
-  const block = cursor === null ? NaN : Number(cursor);
+  const block = cursor === null ? NaN : Number(cursor) - HIRE_INDEX_RESCAN_BLOCKS;
   return ready !== null && Number.isInteger(block) && block > 0 ? block : null;
 }
 

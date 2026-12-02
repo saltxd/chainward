@@ -11,11 +11,12 @@ import {
   bscFundingGraph,
   decodeHireLog,
   hireWindow,
+  interpolateBlockTime,
   readRegistryAgent,
   runHireCheck,
   scanHireLogs,
 } from '../src/hire-sources.js';
-import type { FundingGraph } from '../src/hire-check.js';
+import { MAX_TRACED_HIRERS, type FundingGraph } from '../src/hire-check.js';
 import type { RpcCall } from '../src/rpc-fixtures.js';
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
@@ -270,6 +271,22 @@ const emptyGraph: FundingGraph = {
 const HEAD = 125_600_000;
 const base = { head: HEAD, alchemyUrl: 'https://alchemy.test', rpcs: [{ url: 'https://rpc.test', logChunkBlocks: 1_000_000 }] };
 
+describe('interpolateBlockTime', () => {
+  const a = { block: 1_000, time: '2026-11-01T00:00:00.000Z' };
+  const b = { block: 3_000, time: '2026-11-01T00:20:00.000Z' };
+  it('places a block between two known block times in proportion to its number', () => {
+    expect(interpolateBlockTime(1_500, a, b)).toBe('2026-11-01T00:05:00.000Z');
+    expect(interpolateBlockTime(1_000, a, b)).toBe(a.time);
+    expect(interpolateBlockTime(3_000, a, b)).toBe(b.time);
+  });
+  it('answers in whole seconds, like a block header', () => {
+    expect(interpolateBlockTime(1_001, a, b)).toBe('2026-11-01T00:00:01.000Z');
+  });
+  it('answers with the known time when both ends are the same block', () => {
+    expect(interpolateBlockTime(1_000, a, { ...a })).toBe(a.time);
+  });
+});
+
 describe('runHireCheck', () => {
   it('resolves an agent id to its owner and wallet, and collects hires from both sources', async () => {
     const { rpcCall } = fakeChain({
@@ -351,6 +368,33 @@ describe('runHireCheck', () => {
     expect(graph.isHub).not.toHaveBeenCalled();
     expect(graph.isContract).not.toHaveBeenCalled();
     expect(graph.hasTransfer).not.toHaveBeenCalled();
+  });
+
+  it('reads block headers only for the hirers it traces, and places later first hires between two real block times', async () => {
+    // The number of hirers has no upper bound: one header read each does not fit a 15-second budget.
+    const { rpcCall, calls } = fakeChain({ owners: { '332962': OWNER }, wallets: { '332962': OWNER } });
+    const hirer = (i: number) => '0x' + (0x5000 + i).toString(16).padStart(40, '0');
+    const firstBlock = (i: number) => 125_100_000 + i * 1_000;
+    const report = await runHireCheck({
+      ...base,
+      agent: { kind: 'id', id: 332962 },
+      rpcCall,
+      graph: emptyGraph,
+      index: {
+        asOfBlock: 125_400_000,
+        events: async () =>
+          Array.from({ length: 60 }, (_, i) => ({ source: 'termix_escrow' as const, hirer: hirer(i), block: firstBlock(i), tx: `0x${i}` })),
+      },
+    });
+
+    expect(report.hires.distinct_hirers).toBe(60);
+    // One header per traced hirer and one for as_of, however many hirers there are.
+    expect(calls.filter((c) => c.method === 'eth_getBlockByNumber')).toHaveLength(MAX_TRACED_HIRERS + 1);
+    // The fake chain's clock is one second per block, so a time placed by block number is the header's own.
+    const headerTime = (block: number) => new Date((1_790_812_800 + block) * 1000).toISOString();
+    expect(report.hirers[0]!.first_hire_at).toBe(headerTime(firstBlock(0)));
+    expect(report.hirers[59]!.first_hire_at).toBe(headerTime(firstBlock(59)));
+    expect(report.hirers[59]!.evidence).toMatch(/^Not traced/);
   });
 
   it('falls back to the next public RPC for registry reads and headers when the first is down', async () => {

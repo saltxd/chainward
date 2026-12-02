@@ -102,7 +102,14 @@ export const HIRE_LIMITS: string[] = [
   'Counts hire events (OrderCreated, JobCreated), not completed hires, and does not check which marketplace a hire came from. Hires on other contracts or on BSC testnet are not counted.',
   'Hires are counted up to the as_of block, from an index of the two contracts\' events that is refreshed daily; later hires are not counted. Owner and agent wallet are read when the check runs. For an owner address, its agents are the registry tokens transferred to it in the last 60 days that it still owns.',
   `At most ${MAX_TRACED_HIRERS} hirers are traced per check, in order of first hire.`,
+  'Hub and contract flags are reused for up to 30 days and "no direct transfer" between two wallets for up to a day, so a change inside those times is not seen.',
   'Describes where money moved, not who controls a wallet or why. Not a verdict on the agent or its builder.',
+];
+
+/** A hire report's limits: the shared ones and what is true of its per-hirer rows only (the board has none). */
+export const HIRE_REPORT_LIMITS: string[] = [
+  ...HIRE_LIMITS,
+  `first_hire_at is the block's own time for the ${MAX_TRACED_HIRERS} traced hirers; for the rest it is placed by block number, within a few minutes.`,
 ];
 
 const KIND_LABEL: Record<FundingKind, string> = { native: 'BNB', stable: 'stablecoin' };
@@ -397,7 +404,7 @@ export function buildHireReport(input: {
     summary,
     verdict: hireVerdict(summary, hires, HIRE_WINDOW_DAYS),
     method: HIRE_METHOD,
-    limits: HIRE_LIMITS,
+    limits: HIRE_REPORT_LIMITS,
     as_of: input.asOf,
   };
 }

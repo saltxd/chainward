@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   HIRE_INDEX_KEYS,
   HIRE_INDEX_MAX_LAG_BLOCKS,
+  HIRE_INDEX_RESCAN_BLOCKS,
   HireIndexNotReadyError,
   cachedFundingGraph,
   hireIndexAsOf,
@@ -86,10 +87,13 @@ describe('hireIndexEntries', () => {
 });
 
 describe('hireIndexAsOf', () => {
-  it('is the cursor block once the per-agent lists are built', async () => {
+  it('stops short of the cursor by the blocks the next scan reads again', async () => {
+    // The scanner re-reads its last 2,000 blocks on the next run because a node behind the
+    // head can return them short. Until then they are not counted, and as_of does not claim them.
     const redis = fakeRedis();
     await seed(redis, [hire({})], 136_946_262);
-    expect(await hireIndexAsOf(redis)).toBe(136_946_262);
+    expect(HIRE_INDEX_RESCAN_BLOCKS).toBe(2_000);
+    expect(await hireIndexAsOf(redis)).toBe(136_946_262 - 2_000);
   });
   it('is null until the per-agent lists are built, and when nothing was scanned', async () => {
     const notReady = fakeRedis();
@@ -206,7 +210,7 @@ describe('hireIndexInputs', () => {
     const redis = fakeRedis();
     await seed(redis, [hire({ tx: '0xb' })], 125_600_000);
     const inputs = await hireIndexInputs(redis, 125_600_000 + 190_000);
-    expect(inputs.index!.asOfBlock).toBe(125_600_000);
+    expect(inputs.index!.asOfBlock).toBe(125_600_000 - HIRE_INDEX_RESCAN_BLOCKS);
     expect(await inputs.index!.events({ agentIds: [332962], providers: [], fromBlock: 0, toBlock: 125_600_000 })).toEqual([
       { source: 'termix_escrow', hirer: HIRER_A, block: 125_100_000, tx: '0xb' },
     ]);
@@ -231,7 +235,8 @@ describe('hireIndexInputs', () => {
   it('refuses when the index trails the head by more than two daily refreshes', async () => {
     const redis = fakeRedis();
     await seed(redis, [hire({})], 125_600_000);
-    await expect(hireIndexInputs(redis, 125_600_000 + HIRE_INDEX_MAX_LAG_BLOCKS)).resolves.toBeTruthy();
-    await expect(hireIndexInputs(redis, 125_600_000 + HIRE_INDEX_MAX_LAG_BLOCKS + 1)).rejects.toThrow(/behind/);
+    const asOf = 125_600_000 - HIRE_INDEX_RESCAN_BLOCKS;
+    await expect(hireIndexInputs(redis, asOf + HIRE_INDEX_MAX_LAG_BLOCKS)).resolves.toBeTruthy();
+    await expect(hireIndexInputs(redis, asOf + HIRE_INDEX_MAX_LAG_BLOCKS + 1)).rejects.toThrow(/behind/);
   });
 });

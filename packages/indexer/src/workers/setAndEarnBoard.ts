@@ -7,6 +7,7 @@ import {
   BSC_IDENTITY_REGISTRY,
   HIRE_CONTRACTS,
   HIRE_INDEX_KEYS,
+  HIRE_INDEX_RESCAN_BLOCKS,
   HIRE_TOPICS,
   HIRE_WINDOW_DAYS,
   MIN_DISTINCT_HIRERS,
@@ -119,8 +120,8 @@ const MINT_LOOKUPS_PER_RUN = 100;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const RPC_TIMEOUT_MS = 15_000;
 const BSC_BLOCK_MS = RISK_CHAINS.bsc.blockSecondsEstimate * 1000;
-/** Each run re-reads this many blocks below its cursors (~15 min): a pool node behind the head can return a range short without an error. */
-const RESCAN_BLOCKS = 2_000;
+/** Each run re-reads this many blocks below its cursors (~15 min): a pool node behind the head can return a range short without an error. The paid hire check stops the same distance short of the cursor. */
+const RESCAN_BLOCKS = HIRE_INDEX_RESCAN_BLOCKS;
 /** Last block at or before the campaign's end, found once the head passes it. */
 const END_BLOCK_KEY = 'set-and-earn:end-block';
 const END_MS = Date.parse(SET_AND_EARN_END);
@@ -222,24 +223,34 @@ async function hsetMany(redis: Redis, key: string, entries: Array<[string, strin
 
 const SADD_BATCH = 500;
 
-/** Lists each hire under its agent or provider, for the paid hire check's per-agent read. */
+/** Lists each hire under its agent or provider, for the paid hire check's per-agent read. Listing a hire twice changes nothing. */
 async function writeHireIndex(redis: Redis, hires: BoardHire[]): Promise<void> {
   const byKey = new Map<string, string[]>();
-  for (const [key, member] of hireIndexEntries(hires)) byKey.set(key, [...(byKey.get(key) ?? []), member]);
+  for (const [key, member] of hireIndexEntries(hires)) {
+    const members = byKey.get(key);
+    if (members) members.push(member);
+    else byKey.set(key, [member]);
+  }
   for (const [key, members] of byKey) {
     for (let i = 0; i < members.length; i += SADD_BATCH) await redis.sadd(key, ...members.slice(i, i + SADD_BATCH));
   }
 }
 
-/**
- * Builds the per-agent and per-provider lists from the stored hires, once.
- * After that every scanned segment adds its own hires to them.
- */
-export async function ensureHireIndex(redis: Redis, stored?: BoardHire[]): Promise<{ built: boolean; hires: number }> {
-  if (await redis.exists(HIRE_INDEX_KEYS.ready)) return { built: false, hires: 0 };
-  const hires = stored ?? Object.values(await redis.hgetall(SET_AND_EARN_KEYS.hires)).map((json) => JSON.parse(json) as BoardHire);
+/** Lists every given hire and marks the lists as covering the stored hires. */
+async function listStoredHires(redis: Redis, hires: BoardHire[]): Promise<void> {
   await writeHireIndex(redis, hires);
   await redis.set(HIRE_INDEX_KEYS.ready, '1');
+}
+
+/**
+ * Builds the per-agent and per-provider lists from the stored hires when they
+ * do not exist yet, so the paid check can answer before the next board run.
+ * Every board run lists the stored hires again whether or not this ran.
+ */
+export async function ensureHireIndex(redis: Redis): Promise<{ built: boolean; hires: number }> {
+  if (await redis.exists(HIRE_INDEX_KEYS.ready)) return { built: false, hires: 0 };
+  const hires = Object.values(await redis.hgetall(SET_AND_EARN_KEYS.hires)).map((json) => JSON.parse(json) as BoardHire);
+  await listStoredHires(redis, hires);
   return { built: true, hires: hires.length };
 }
 
@@ -394,7 +405,10 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
   const hires = new Map<string, BoardHire>(
     Object.entries(await redis.hgetall(SET_AND_EARN_KEYS.hires)).map(([k, json]) => [k, JSON.parse(json) as BoardHire]),
   );
-  await ensureHireIndex(redis, [...hires.values()]);
+  // Every run lists all stored hires again, not only the ones it scans: a hire that reached the
+  // hash without its list entry (another pod writing during a rollout) would otherwise stay out
+  // of every paid count with no error.
+  await listStoredHires(redis, [...hires.values()]);
   const completions = new Set(await redis.smembers(SET_AND_EARN_KEYS.completions));
   const knownJobs = new Set([...hires.values()].map((h) => jobKey(h.contract, h.job)));
   await scanForward(

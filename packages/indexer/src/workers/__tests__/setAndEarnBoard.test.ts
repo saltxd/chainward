@@ -33,6 +33,7 @@ import {
   SET_AND_EARN_START_BLOCK,
   TERMIX_BSC_ESCROWS,
   HIRE_INDEX_KEYS,
+  HIRE_INDEX_RESCAN_BLOCKS,
   hireIndexInputs,
   readHireIndex,
   type BoardHire,
@@ -345,10 +346,29 @@ describe('runSetAndEarnBoard', () => {
     }
     // Read back the way the paid check does: agent A's three TermiX hires, as of the scan's last block.
     const inputs = await hireIndexInputs(redis as never, chain.head);
-    expect(inputs.index!.asOfBlock).toBe(chain.head - 5);
+    // ...less the last 2,000 blocks, which the next run reads again before they count.
+    expect(inputs.index!.asOfBlock).toBe(chain.head - 5 - HIRE_INDEX_RESCAN_BLOCKS);
     const events = await readHireIndex(redis as never, { agentIds: [A], providers: [], fromBlock: B, toBlock: chain.head });
     expect(events).toHaveLength(3);
     expect(new Set(events.map((e) => e.source))).toEqual(new Set(['termix_escrow']));
+  });
+
+  it('lists every stored hire again on each run, so one stored without a list entry is repaired', async () => {
+    const chain = campaignChain();
+    await run(chain, fakeGraph(FUNDERS).graph);
+    // What a rollout can leave: another pod stored hires after the lists were built. The
+    // marker says ready, the hash has the hires, the lists do not.
+    for (const key of [...redis.sets.keys()]) if (key.startsWith('set-and-earn:hire-index:')) redis.sets.delete(key);
+    expect(redis.strings.get(HIRE_INDEX_KEYS.ready)).toBe('1');
+    // The hires sit far below the 2,000 blocks the next run reads again, so a rescan does not re-list them.
+    chain.head += 50_000;
+
+    await run(chain, fakeGraph(FUNDERS).graph);
+    const hires = [...redis.hashes.get(SET_AND_EARN_KEYS.hires)!.values()].map((json) => JSON.parse(json) as BoardHire);
+    for (const h of hires) {
+      const key = h.agent_id !== null ? HIRE_INDEX_KEYS.agent(h.agent_id) : HIRE_INDEX_KEYS.provider(h.provider!);
+      expect(redis.sets.get(key)?.has(`${h.tx}:${h.log_index}`)).toBe(true);
+    }
   });
 
   it('builds the per-agent lists once from hires stored before they existed', async () => {

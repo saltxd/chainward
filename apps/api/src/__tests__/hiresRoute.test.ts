@@ -32,7 +32,7 @@ vi.mock('@chainward/decode', async (importOriginal) => ({
   runHireCheck,
 }));
 
-import { HIRE_INDEX_KEYS, HIRE_INDEX_MAX_LAG_BLOCKS, HireCheckError } from '@chainward/decode';
+import { HIRE_INDEX_KEYS, HIRE_INDEX_MAX_LAG_BLOCKS, HIRE_INDEX_RESCAN_BLOCKS, HireCheckError } from '@chainward/decode';
 import { risk } from '../routes/risk.js';
 import { handleError } from '../middleware/errorHandler.js';
 
@@ -200,7 +200,7 @@ describe('GET /api/risk/hires', () => {
     expect(redis.set).toHaveBeenCalledWith('hires:bsc:332962', JSON.stringify(report), 'EX', 3600);
   });
 
-  it('counts hires from the stored index as of its last block, with the shared trace cache: no log scan in a paid request', async () => {
+  it('counts hires from the stored index, 2,000 blocks short of its last block, with the shared trace cache: no log scan in a paid request', async () => {
     vi.stubEnv('SELLER_DEMAND_RPC_URL', ALCHEMY_BASE);
     vi.stubEnv('SELLER_DEMAND_BSC_RPC_URL', '');
     fetchMock.mockImplementation(async () => headResponse());
@@ -210,7 +210,7 @@ describe('GET /api/risk/hires', () => {
 
     expect(res.status).toBe(200);
     const input = runHireCheck.mock.calls[0]![0] as { index: { asOfBlock: number; events: unknown }; wrapGraph: unknown };
-    expect(input.index.asOfBlock).toBe(HEAD - 100_000);
+    expect(input.index.asOfBlock).toBe(HEAD - 100_000 - HIRE_INDEX_RESCAN_BLOCKS);
     expect(input.index.events).toBeTypeOf('function');
     expect(input.wrapGraph).toBeTypeOf('function');
   });
@@ -263,6 +263,37 @@ describe('GET /api/risk/hires', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('counts the head read and the index read inside the 15 seconds', async () => {
+    vi.stubEnv('SELLER_DEMAND_RPC_URL', ALCHEMY_BASE);
+    fetchMock.mockImplementation(async () => headResponse());
+    // Redis answers the report cache, then stalls on the index keys.
+    redis.get.mockImplementation((key: string) => (key.startsWith('hires:') ? Promise.resolve(null) : new Promise<string | null>(() => undefined)));
+    vi.useFakeTimers();
+    try {
+      const pending = app().request('/api/risk/hires?agent=332962&chain=bsc');
+      let res: Response | undefined;
+      void Promise.resolve(pending).then((r) => (res = r));
+      await vi.advanceTimersByTimeAsync(15_200);
+      expect(res?.status).toBe(504);
+      expect(((await res!.json()) as ErrorBody).error.code).toBe('CHECK_TIMEOUT');
+      expect(runHireCheck).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('answers 500, never a report, when a listed hire is missing from the store', async () => {
+    vi.stubEnv('SELLER_DEMAND_RPC_URL', ALCHEMY_BASE);
+    fetchMock.mockImplementation(async () => headResponse());
+    runHireCheck.mockRejectedValue(new Error('hire index: 0xabc:3 is listed but not stored'));
+
+    const res = await app().request('/api/risk/hires?agent=332962&chain=bsc');
+
+    // Not a 2xx, so nothing settles and nothing is cached: a hire count is never returned short.
+    expect(res.status).toBe(500);
+    expect(redis.set).not.toHaveBeenCalled();
   });
 
   it('answers 404 NOT_FOUND (so the buyer is not charged) for an unknown agent id', async () => {

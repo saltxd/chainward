@@ -1057,10 +1057,14 @@ async function hiresCheck(c: Context) {
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new AppError(504, 'CHECK_TIMEOUT', 'The check did not finish in time. You were not charged; retry shortly.')), HIRES_BUDGET_MS);
   });
-  try {
+  // The head read and the index read run inside the budget too: Redis retries without limit.
+  const check = async () => {
     const head = Number(await rpcHead(rpcUrl));
     const fromIndex = await hireIndexInputs(redis, head);
-    const data = await Promise.race([runHireCheck({ agent, head, alchemyUrl: rpcUrl, ...fromIndex, log: logger }), timeout]);
+    return runHireCheck({ agent, head, alchemyUrl: rpcUrl, ...fromIndex, log: logger });
+  };
+  try {
+    const data = await Promise.race([check(), timeout]);
     await redis.set(cacheKey, JSON.stringify(data), 'EX', HIRES_CACHE_SEC);
     return c.json({ success: true, data });
   } catch (err) {
