@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http';
 
 // One signed payment sent on many simultaneous requests used to pass verification
@@ -55,6 +55,7 @@ vi.mock('../lib/db.js', async () => {
 
 import { createApp } from '../app.js';
 import { x402CheckMiddleware } from '../lib/x402.js';
+import { logger } from '../lib/logger.js';
 
 const ADDR = '0x4baadba26c3c0bdef9e8faf173925d463aa53bb2';
 const PAY_TO = '0x000000000000000000000000000000000000dEaD';
@@ -230,9 +231,22 @@ describe('x402: one signed payment runs one request at a time', () => {
   });
 
   // The payment middleware settles after the handler whether or not anyone is still
-  // waiting: a buyer whose client gave up (PayAPI's tester stops after 20 s; a wallet
-  // check can run 55 s) was charged for an answer that was never delivered.
+  // waiting, so a buyer whose client gave up is charged for an answer that was never
+  // delivered. Skipping that charge would hand the work out for free: a handler keeps
+  // what it wrote (reports the free routes read), and a buyer could hang up on purpose.
+  // So the charge stays and the case is logged with its settlement.
   describe('a buyer who hung up while the handler ran', () => {
+    const CHARGED_GONE = 'x402: charged, but the buyer had disconnected before the answer was sent';
+    const spyOnWarn = () => vi.spyOn(logger, 'warn');
+    let warn: ReturnType<typeof spyOnWarn>;
+    beforeEach(() => {
+      warn = spyOnWarn();
+    });
+    afterEach(() => {
+      warn.mockRestore();
+    });
+    const goneLogs = () => warn.mock.calls.filter((call) => call[1] === CHARGED_GONE).map((call) => call[0]);
+
     /** Holds the handler's wallet lookup until `release()`; `inHandler` resolves once it started. */
     function slowHandler() {
       let release!: () => void;
@@ -250,37 +264,13 @@ describe('x402: one signed payment runs one request at a time', () => {
     }
     const inFlightKeys = () => [...store.keys()].filter((k) => k.startsWith('x402:inflight:'));
 
-    it('is not charged: no settlement, a 499, and the payment is free to use again', async () => {
+    it('is charged as before, and the settlement is logged with the path', async () => {
       const slow = slowHandler();
-      const header = paymentHeader(nonce(7));
       const client = new AbortController();
       try {
-        const pending = app.request(PATH, { headers: { 'payment-signature': header }, signal: client.signal });
+        const pending = app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(7)) }, signal: client.signal });
         await slow.inHandler;
         client.abort();
-        slow.release();
-        const res = await pending;
-        expect(res.status).toBe(499);
-        expect(res.headers.get('payment-response')).toBeNull();
-        expect(res.headers.get('cache-control')).toBe('no-store');
-        expect(((await res.json()) as { error: { code: string } }).error.code).toBe('CLIENT_CLOSED_REQUEST');
-      } finally {
-        slow.restore();
-      }
-      expect(facilitator.settleCalls).toBe(0);
-      expect(inFlightKeys()).toEqual([]);
-
-      const retried = await app.request(PATH, { headers: { 'payment-signature': header } });
-      expect(retried.status).toBe(200);
-      expect(facilitator.settleCalls).toBe(1);
-    });
-
-    it('still settles and answers 200 when the buyer stayed on the line', async () => {
-      const slow = slowHandler();
-      const client = new AbortController();
-      try {
-        const pending = app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(8)) }, signal: client.signal });
-        await slow.inHandler;
         slow.release();
         const res = await pending;
         expect(res.status).toBe(200);
@@ -290,9 +280,38 @@ describe('x402: one signed payment runs one request at a time', () => {
       }
       expect(facilitator.settleCalls).toBe(1);
       expect(inFlightKeys()).toHaveLength(1);
+      expect(goneLogs()).toEqual([{ path: PATH, tx: `0x${'ab'.repeat(32)}`, payer: BUYER, network: 'eip155:8453' }]);
     });
 
-    it('leaves a failed answer as it is when the buyer hung up', async () => {
+    it('is logged when the buyer hung up during the settlement', async () => {
+      let release!: () => void;
+      facilitator.settleGate = new Promise<void>((r) => (release = r));
+      const settling = new Promise<void>((r) => (facilitator.onSettle = r));
+      const client = new AbortController();
+      const pending = app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(8)) }, signal: client.signal });
+      await settling;
+      client.abort();
+      release();
+      expect((await pending).status).toBe(200);
+      expect(goneLogs()).toHaveLength(1);
+    });
+
+    it('logs nothing when the buyer stayed on the line', async () => {
+      const slow = slowHandler();
+      const client = new AbortController();
+      try {
+        const pending = app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(9)) }, signal: client.signal });
+        await slow.inHandler;
+        slow.release();
+        expect((await pending).status).toBe(200);
+      } finally {
+        slow.restore();
+      }
+      expect(facilitator.settleCalls).toBe(1);
+      expect(goneLogs()).toEqual([]);
+    });
+
+    it('logs nothing when the buyer hung up and the handler failed: nothing was charged', async () => {
       const rows = db.rows;
       db.rows = (params) => {
         if (params.includes(ADDR)) throw new Error('database is down');
@@ -301,13 +320,31 @@ describe('x402: one signed payment runs one request at a time', () => {
       const client = new AbortController();
       client.abort();
       try {
-        const res = await app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(9)) }, signal: client.signal });
+        const res = await app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(10)) }, signal: client.signal });
         expect(res.status).toBe(500);
       } finally {
         db.rows = rows;
       }
       expect(facilitator.settleCalls).toBe(0);
       expect(inFlightKeys()).toEqual([]);
+      expect(goneLogs()).toEqual([]);
+    });
+
+    it('logs nothing when the buyer hung up and the settlement failed: nothing was charged', async () => {
+      facilitator.settleOk = false;
+      const client = new AbortController();
+      client.abort();
+      const res = await app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(11)) }, signal: client.signal });
+      expect(res.status).toBe(402);
+      expect(facilitator.settleCalls).toBe(1);
+      expect(goneLogs()).toEqual([]);
+    });
+
+    it('logs nothing for an unpaid request from a client that hung up', async () => {
+      const client = new AbortController();
+      client.abort();
+      expect((await app.request(PATH, { signal: client.signal })).status).toBe(402);
+      expect(goneLogs()).toEqual([]);
     });
   });
 });

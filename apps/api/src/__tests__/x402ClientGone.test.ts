@@ -1,73 +1,95 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { serve, type ServerType } from '@hono/node-server';
 import { Hono } from 'hono';
+import { encodePaymentResponseHeader } from '@x402/core/http';
 
-vi.mock('../lib/logger.js', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }));
+const warn = vi.hoisted(() => vi.fn());
+vi.mock('../lib/logger.js', () => ({ logger: { warn, info: vi.fn(), error: vi.fn() } }));
+vi.mock('../lib/redis.js', () => ({ getRedis: () => ({}) }));
+vi.mock('../lib/db.js', () => ({ getDb: () => ({}) }));
 
-import { x402NoSettleForGoneClient } from '../middleware/x402ClientGone.js';
+import { x402NoteChargedGoneClient } from '../middleware/x402ClientGone.js';
+import { x402PublicUrl } from '../lib/x402.js';
 
-// The middleware relies on the server adapter aborting the request's signal when
-// the connection closes before the response is written. This runs the real
-// adapter over a real socket, so an adapter upgrade that drops that behaviour
-// fails here and not silently in production.
-describe('x402NoSettleForGoneClient behind the Node server adapter', () => {
+const CHARGED_GONE = 'x402: charged, but the buyer had disconnected before the answer was sent';
+const TX = `0x${'ab'.repeat(32)}`;
+const PAYER = '0x1111111111111111111111111111111111111111';
+
+// The log relies on the server adapter aborting the request's signal when the
+// connection closes before the response is written, and on that signal surviving
+// x402PublicUrl's rebuilt request. This runs the real adapter over a real socket
+// with the production middleware order, so an adapter upgrade that drops the
+// behaviour fails here and not silently in production.
+describe('x402NoteChargedGoneClient behind the Node server adapter', () => {
   let server: ServerType | undefined;
+  beforeEach(() => warn.mockReset());
   afterEach(() => {
     server?.close();
     server = undefined;
   });
 
-  /** An app whose outer middleware records the status the payment middleware would see. */
+  /** The paid-path order: the note, the public URL, a stand-in for the payment middleware, the handler. */
   function listen(handler: (signal: AbortSignal) => Promise<void>) {
-    let seen!: (status: number) => void;
-    const statusSeen = new Promise<number>((r) => (seen = r));
+    let finished!: () => void;
+    const requestFinished = new Promise<void>((r) => (finished = r));
     const app = new Hono();
+    app.use('/check', async (_c, next) => {
+      await next();
+      finished();
+    });
+    app.use('/check', x402NoteChargedGoneClient);
+    app.use('/check', x402PublicUrl);
     app.use('/check', async (c, next) => {
       await next();
-      seen(c.res.status);
+      // As the payment middleware does after a settlement: a new response carrying the receipt.
+      const settled = new Response(c.res.body, c.res);
+      settled.headers.set('PAYMENT-RESPONSE', encodePaymentResponseHeader({ success: true, transaction: TX, network: 'eip155:8453', payer: PAYER }));
+      c.res = undefined;
+      c.res = settled;
     });
-    app.use('/check', x402NoSettleForGoneClient);
     app.get('/check', async (c) => {
       await handler(c.req.raw.signal);
       return c.json({ ok: true });
     });
-    return new Promise<{ port: number; statusSeen: Promise<number> }>((resolve) => {
-      server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, (info: AddressInfo) => resolve({ port: info.port, statusSeen }));
+    return new Promise<{ port: number; requestFinished: Promise<void> }>((resolve) => {
+      server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, (info: AddressInfo) => resolve({ port: info.port, requestFinished }));
     });
   }
 
-  it('turns the answer into a 499 when the buyer closed the connection while the handler ran', async () => {
+  it('logs the settlement when the buyer closed the connection while the handler ran', async () => {
     let started!: () => void;
     const handlerStarted = new Promise<void>((r) => (started = r));
     // The handler finishes only once the adapter has reported the closed connection.
-    const { port, statusSeen } = await listen(
+    const { port, requestFinished } = await listen(
       (signal) =>
         new Promise<void>((done) => {
           signal.addEventListener('abort', () => done(), { once: true });
           started();
         }),
     );
-    const req = http.get({ host: '127.0.0.1', port, path: '/check' });
+    const req = http.get({ host: '127.0.0.1', port, path: '/check?address=0xabc' });
     req.on('error', () => undefined);
     await handlerStarted;
     req.destroy();
-    expect(await statusSeen).toBe(499);
+    await requestFinished;
+    expect(warn.mock.calls).toEqual([[{ path: '/check?address=0xabc', tx: TX, payer: PAYER, network: 'eip155:8453' }, CHARGED_GONE]]);
   });
 
-  it('leaves the answer alone when the buyer is still connected', async () => {
-    const { port, statusSeen } = await listen(async () => undefined);
+  it('logs nothing when the buyer is still connected, and the answer arrives', async () => {
+    const { port, requestFinished } = await listen(async () => undefined);
     const body = await new Promise<string>((resolve, reject) => {
       http
-        .get({ host: '127.0.0.1', port, path: '/check' }, (res) => {
+        .get({ host: '127.0.0.1', port, path: '/check?address=0xabc' }, (res) => {
           let text = '';
           res.on('data', (d: Buffer) => (text += d.toString()));
-          res.on('end', () => resolve(`${res.statusCode} ${text}`));
+          res.on('end', () => resolve(`${res.statusCode} ${res.headers['payment-response'] ? 'receipt' : 'no receipt'} ${text}`));
         })
         .on('error', reject);
     });
-    expect(await statusSeen).toBe(200);
-    expect(body).toBe('200 {"ok":true}');
+    await requestFinished;
+    expect(body).toBe('200 receipt {"ok":true}');
+    expect(warn).not.toHaveBeenCalled();
   });
 });
