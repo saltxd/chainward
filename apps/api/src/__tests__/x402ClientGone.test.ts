@@ -92,4 +92,18 @@ describe('x402NoteChargedGoneClient behind the Node server adapter', () => {
     expect(body).toBe('200 receipt {"ok":true}');
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it('logs nothing for a refused answer, even one that carries a receipt', async () => {
+    const app = new Hono();
+    app.use('/check', x402NoteChargedGoneClient);
+    app.get('/check', (c) => {
+      c.header('PAYMENT-RESPONSE', encodePaymentResponseHeader({ success: true, transaction: TX, network: 'eip155:8453', payer: PAYER }));
+      return c.json({ ok: false }, 409);
+    });
+    const client = new AbortController();
+    client.abort();
+    const res = await app.request('/check', { signal: client.signal });
+    expect(res.status).toBe(409);
+    expect(warn).not.toHaveBeenCalled();
+  });
 });
