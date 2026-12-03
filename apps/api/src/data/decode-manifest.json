@@ -1,6 +1,25 @@
 {
   "decodes": [
     {
+      "slug": "erc8004-base-registry",
+      "title": "Base's ERC-8004 Registry Is 90% One Platform, and Most of Its Five Stars Come in Pairs",
+      "subtitle": "Base added 1.07M agent IDs since Oct 1; 98% are Central City passports. Its 123,072 ratings are all 5 stars, almost all from 8 key pairs.",
+      "date": "2026-12-03",
+      "url": "https://chainward.ai/decodes/erc8004-base-registry",
+      "addresses": [
+        "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432",
+        "0x8004baa17c55a88189ae136b182e5fda19de9b63",
+        "0x0ba5ed0c6aa8c49038f819e587e2633c4a9f428a",
+        "0x2faeb0760d4230ef2ac21496bb4f0b47d634fd4c",
+        "0xbbd1b99822d03a1c46f8b4c063dd1a66fcca1d47",
+        "0x8bf5b18b733a864c17cd92615cd45d833fcfe105",
+        "0xa1392c6af726975769720fcec0d5d0663379fd05",
+        "0x8fe8724cd897bcd2b20a0ac6d4c5dab99a412def",
+        "0x9d77a018d80ca6fe0793832c62896f294725d369",
+        "0x6be4870e13c0668433df755a1c5defbcff0d2baa"
+      ]
+    },
+    {
       "slug": "anthropic-token-220k-pool",
       "title": "A Token Named 'Anthropic' Showed $55.7M of Volume. One Wallet Was Behind 99.99% of It.",
       "subtitle": "Trackers showed $10.3M of liquidity and $55.7M of volume. The real USDC was $220k, the operator's own, and it was withdrawn on Nov 1.",
@@ -789,6 +808,38 @@
     }
   ],
   "byAddress": {
+    "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432": [
+      "erc8004-base-registry",
+      "bsc-erc8004-registry",
+      "set-and-earn-week-one"
+    ],
+    "0x8004baa17c55a88189ae136b182e5fda19de9b63": [
+      "erc8004-base-registry"
+    ],
+    "0x0ba5ed0c6aa8c49038f819e587e2633c4a9f428a": [
+      "erc8004-base-registry"
+    ],
+    "0x2faeb0760d4230ef2ac21496bb4f0b47d634fd4c": [
+      "erc8004-base-registry"
+    ],
+    "0xbbd1b99822d03a1c46f8b4c063dd1a66fcca1d47": [
+      "erc8004-base-registry"
+    ],
+    "0x8bf5b18b733a864c17cd92615cd45d833fcfe105": [
+      "erc8004-base-registry"
+    ],
+    "0xa1392c6af726975769720fcec0d5d0663379fd05": [
+      "erc8004-base-registry"
+    ],
+    "0x8fe8724cd897bcd2b20a0ac6d4c5dab99a412def": [
+      "erc8004-base-registry"
+    ],
+    "0x9d77a018d80ca6fe0793832c62896f294725d369": [
+      "erc8004-base-registry"
+    ],
+    "0x6be4870e13c0668433df755a1c5defbcff0d2baa": [
+      "erc8004-base-registry"
+    ],
     "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea": [
       "anthropic-token-220k-pool"
     ],
@@ -1383,10 +1434,6 @@
     ],
     "0x6daf035ccd9fcdd5e88058adf9a31df034383f5d": [
       "bankr-staking-who-earns"
-    ],
-    "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432": [
-      "bsc-erc8004-registry",
-      "set-and-earn-week-one"
     ],
     "0x9708738b65a866def24973f5d916dd8a8816208b": [
       "bsc-erc8004-registry",
