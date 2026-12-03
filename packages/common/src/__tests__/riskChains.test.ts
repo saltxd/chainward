@@ -7,6 +7,7 @@ import {
   parseRiskChain,
   riskChainAddressUrl,
   riskChainExplorerApiKey,
+  riskChainLogRpcs,
   riskChainRpcs,
   riskChainStablecoin,
   riskChainTxUrl,
@@ -69,10 +70,12 @@ describe('risk chain registry', () => {
   });
 
   it('resolves the BSC RPC list from env with keyless defaults', () => {
-    const defaults = riskChainRpcs('bsc', {});
-    expect(defaults[0]).toEqual({ url: 'https://rpc.sentio.xyz/bsc', logChunkBlocks: 10_000 });
-    expect(defaults.map((r) => r.url)).toContain('https://public-bsc.nownodes.io');
-    expect(defaults.map((r) => r.url)).toContain('https://56.rpc.thirdweb.com');
+    // Spans measured 2026-12-02: Sentio refuses 1,001 blocks (HTTP 429), nownodes reads 5,000.
+    expect(riskChainRpcs('bsc', {})).toEqual([
+      { url: 'https://rpc.sentio.xyz/bsc', logChunkBlocks: 1_000 },
+      { url: 'https://public-bsc.nownodes.io', logChunkBlocks: 5_000 },
+      { url: 'https://56.rpc.thirdweb.com', logChunkBlocks: 1_000 },
+    ]);
 
     const custom = riskChainRpcs('bsc', {
       BSC_RPC_URL: 'https://my-node.example/bsc',
@@ -81,9 +84,41 @@ describe('risk chain registry', () => {
     });
     expect(custom).toEqual([
       { url: 'https://my-node.example/bsc', logChunkBlocks: 2500 },
-      { url: 'https://a.example', logChunkBlocks: 10_000 },
-      { url: 'https://b.example', logChunkBlocks: 10_000 },
+      { url: 'https://a.example', logChunkBlocks: 1_000 },
+      { url: 'https://b.example', logChunkBlocks: 1_000 },
     ]);
+  });
+
+  it('orders the endpoints for a log scan by span, widest first, so a scan makes the fewest calls', () => {
+    expect(riskChainLogRpcs('bsc', {}).map((r) => [r.url, r.logChunkBlocks])).toEqual([
+      ['https://public-bsc.nownodes.io', 5_000],
+      ['https://rpc.sentio.xyz/bsc', 1_000],
+      ['https://56.rpc.thirdweb.com', 1_000],
+    ]);
+    // The same endpoints as the point-read list, only reordered.
+    expect(new Set(riskChainLogRpcs('bsc', {}).map((r) => r.url))).toEqual(new Set(riskChainRpcs('bsc', {}).map((r) => r.url)));
+    expect(riskChainLogRpcs('base', {})).toEqual(riskChainRpcs('base', {}));
+  });
+
+  it("keeps an operator's own RPC first for log scans, whatever its span", () => {
+    const rpcs = riskChainLogRpcs('bsc', { BSC_RPC_URL: 'https://my-node.example/bsc', BSC_RPC_LOG_CHUNK_BLOCKS: '500' });
+    expect(rpcs.map((r) => [r.url, r.logChunkBlocks])).toEqual([
+      ['https://my-node.example/bsc', 500],
+      ['https://public-bsc.nownodes.io', 5_000],
+      ['https://56.rpc.thirdweb.com', 1_000],
+    ]);
+  });
+
+  it("does not take the registry default, repeated in the env, for an operator's own RPC", () => {
+    // The Helm chart always sets BSC_RPC_URL, to the registry's own default.
+    const rpcs = riskChainLogRpcs('bsc', { BSC_RPC_URL: 'https://rpc.sentio.xyz/bsc' });
+    expect(rpcs.map((r) => [r.url, r.logChunkBlocks])).toEqual([
+      ['https://public-bsc.nownodes.io', 5_000],
+      ['https://rpc.sentio.xyz/bsc', 1_000],
+      ['https://56.rpc.thirdweb.com', 1_000],
+    ]);
+    // Point reads keep the registry order either way.
+    expect(riskChainRpcs('bsc', { BSC_RPC_URL: 'https://rpc.sentio.xyz/bsc' })[0]!.url).toBe('https://rpc.sentio.xyz/bsc');
   });
 
   it('drops a fallback that duplicates the primary and ignores a bad chunk override', () => {
@@ -91,7 +126,7 @@ describe('risk chain registry', () => {
       BSC_RPC_URL: 'https://public-bsc.nownodes.io',
       BSC_RPC_LOG_CHUNK_BLOCKS: 'lots',
     });
-    expect(rpcs[0]).toEqual({ url: 'https://public-bsc.nownodes.io', logChunkBlocks: 10_000 });
+    expect(rpcs[0]).toEqual({ url: 'https://public-bsc.nownodes.io', logChunkBlocks: 1_000 });
     expect(rpcs.filter((r) => r.url === 'https://public-bsc.nownodes.io')).toHaveLength(1);
   });
 

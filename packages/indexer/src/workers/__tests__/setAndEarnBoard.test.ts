@@ -490,6 +490,56 @@ describe('runSetAndEarnBoard', () => {
     expect(stored().totals.hires.total).toBe(7);
   });
 
+  describe('logs read from another host than the head (the widest-span endpoint)', () => {
+    const LOGS = { url: 'https://logs.test', logChunkBlocks: 50_000 };
+    /** The log host is `lag` blocks behind: its head says so and its getLogs answers stop there, without an error. */
+    const withLaggingLogHost = (chain: FakeChain, lag: number) => {
+      const logHostCalls: string[] = [];
+      const rpcCall: RpcCall = async (url, method, params, t) => {
+        if (url !== LOGS.url) return chain.rpcCall(url, method, params, t);
+        logHostCalls.push(method);
+        if (method === 'eth_blockNumber') return toHex(chain.head - lag);
+        const out = await chain.rpcCall(url, method, params, t);
+        if (method !== 'eth_getLogs') return out;
+        return (out as Array<{ blockNumber: string }>).filter((l) => Number(BigInt(l.blockNumber)) <= chain.head - lag);
+      };
+      return { rpcCall, logHostCalls };
+    };
+
+    it('stops the scan at the log host\'s head, so a hire it has not seen yet is not skipped', async () => {
+      const chain = campaignChain();
+      const { rpcCall, logHostCalls } = withLaggingLogHost(chain, 100);
+      chain.order(8, H(8), BEE, chain.head - 50);
+      await run(chain, fakeGraph(FUNDERS).graph, { logRpcs: [LOGS, ...RPCS], rpcCall });
+      expect(logHostCalls).toContain('eth_getLogs');
+      expect(redis.strings.get(SET_AND_EARN_KEYS.hiresCursor)).toBe(String(chain.head - 100 - 5));
+      expect(stored().as_of.block).toBe(chain.head - 100 - 5);
+      expect(stored().rows.find((r) => r.agent_id === BEE)?.hires_total).toBe(2);
+    });
+
+    it('leaves out a log host far behind the head and reads the logs in the point-read order', async () => {
+      const chain = campaignChain();
+      // Further behind than the next run's re-read (2,000 blocks) would repair.
+      const { rpcCall, logHostCalls } = withLaggingLogHost(chain, 3_000);
+      chain.order(8, H(8), BEE, chain.head - 2_500);
+      await run(chain, fakeGraph(FUNDERS).graph, { logRpcs: [LOGS, ...RPCS], rpcCall });
+      expect(logHostCalls).toEqual(['eth_blockNumber']);
+      expect(redis.strings.get(SET_AND_EARN_KEYS.hiresCursor)).toBe(String(chain.head - 5));
+      expect(stored().rows.find((r) => r.agent_id === BEE)?.hires_total).toBe(3);
+    });
+
+    it('reads the logs in the point-read order when the log host does not answer for its head', async () => {
+      const chain = campaignChain();
+      const rpcCall: RpcCall = async (url, method, params, t) => {
+        if (url === LOGS.url) throw new Error('upstream 502');
+        return chain.rpcCall(url, method, params, t);
+      };
+      await run(chain, fakeGraph(FUNDERS).graph, { logRpcs: [LOGS, ...RPCS], rpcCall });
+      expect(redis.strings.get(SET_AND_EARN_KEYS.hiresCursor)).toBe(String(chain.head - 5));
+      expect(stored().rows.find((r) => r.agent_id === BEE)?.hires_total).toBe(2);
+    });
+  });
+
   it('lists agents registered by the campaign\'s end only, while their hires keep counting', async () => {
     const chain = campaignChain();
     const END_BLOCK = B + 6_911_999; // last fake block at or before 2026-11-05T23:59:59Z

@@ -1,7 +1,7 @@
 import { Worker, type Job } from 'bullmq';
 import { createQueue } from '../lib/queue.js';
 import type Redis from 'ioredis';
-import { RISK_CHAINS, riskChainRpcs, type RiskChainRpc } from '@chainward/common';
+import { RISK_CHAINS, riskChainLogRpcs, riskChainRpcs, type RiskChainRpc } from '@chainward/common';
 import {
   BOARD_MAX_ROWS,
   BSC_IDENTITY_REGISTRY,
@@ -62,11 +62,11 @@ import { logger } from '../lib/logger.js';
 // (sellerDemandRpcUrl); off without it.
 //
 // Incremental: registry and marketplace logs are scanned from Redis cursors on
-// the public BSC RPCs (10,000-block getLogs chunks, 200,000-block segments
-// persisted as they finish), and registrations, hires and completions are kept
-// in Redis, so a daily run reads ~192,000 new blocks: ~20 getLogs per filter,
-// 2 filters, ~40 public calls. A first run over the whole campaign (36 days,
-// ~6.9M blocks) is ~1,400 getLogs, a few minutes at concurrency 4. Every
+// the public BSC RPCs (5,000-block getLogs chunks since 2026-12-02, 200,000-block
+// segments persisted as they finish), and registrations, hires and completions
+// are kept in Redis, so a daily run reads ~192,000 new blocks: ~40 getLogs per
+// filter, 2 filters, ~80 public calls. A first run over the whole campaign (36
+// days, ~6.9M blocks) is ~2,800 getLogs, a few minutes at concurrency 4. Every
 // TermiX hire is kept (~2,000 a day in week one: ~75,000, tens of MB of Redis,
 // by Nov 5). Agents the board shows or traces that weren't seen registering
 // are read from the registry once (3 eth_calls each, ~1,500 on a first run);
@@ -104,6 +104,8 @@ const datedKey = (iso: string) => `set-and-earn:board:${iso.slice(0, 10)}`;
 const HISTORY_TTL_SEC = 90 * 86_400;
 /** Stay a few blocks under the head: the public RPC pool can lag. */
 const HEAD_LAG = 5;
+/** A log host further behind the point-read head than this (~90 s) is not used for a run's log scan. */
+const LOG_HOST_MAX_LAG_BLOCKS = 200;
 const SEGMENT_BLOCKS = 200_000;
 const LOG_CONCURRENCY = 4;
 const HEADER_CONCURRENCY = 4;
@@ -143,6 +145,8 @@ export interface SetAndEarnBoardDeps {
   alchemyUrl: string;
   /** Public BSC RPCs for logs, headers, code and nonces; defaults to the chain registry's list. */
   rpcs?: RiskChainRpc[];
+  /** The same endpoints in log-scan order (tests); defaults to `rpcs` when given, else the registry's widest-span-first order. */
+  logRpcs?: RiskChainRpc[];
   rpcCall?: RpcCall;
   /** Injected funding graph (tests); defaults to the hire check's bscFundingGraph. Cached and paced either way. */
   graph?: FundingGraph;
@@ -288,6 +292,8 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
   const now = deps.now ?? (() => new Date());
   const sleep = deps.sleep ?? defaultSleep;
   const rpcs = deps.rpcs ?? riskChainRpcs('bsc');
+  // Log scans start on the endpoint with the widest span; point reads keep the list's own order.
+  const widestFirst = deps.logRpcs ?? deps.rpcs ?? riskChainLogRpcs('bsc');
   const rpcUrl = rpcs[0]!.url;
   const rpcCounts: Record<string, number> = {};
   const baseCall = deps.rpcCall ?? defaultRpcCall;
@@ -343,7 +349,19 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
     );
   };
 
-  const head = Number(BigInt(String(await pointCall(rpcUrl, 'eth_blockNumber', [], RPC_TIMEOUT_MS)))) - HEAD_LAG;
+  const blockNumber = async (call: RpcCall, url: string) => Number(BigInt(String(await call(url, 'eth_blockNumber', [], RPC_TIMEOUT_MS))));
+  const pointHead = await blockNumber(pointCall, rpcUrl);
+  // The logs can come from another host than the head (the widest-span endpoint), and a host
+  // behind the head can answer a range short without an error. So the scan stops at the lower
+  // of the two heads, and a host far behind, or not answering, is left out of this run.
+  const logUrl = widestFirst[0]!.url;
+  const logHead = logUrl === rpcUrl ? pointHead : await blockNumber(logCall, logUrl).catch(() => null);
+  const usableLogHead = logHead !== null && pointHead - logHead <= LOG_HOST_MAX_LAG_BLOCKS ? logHead : null;
+  if (usableLogHead === null) {
+    log.warn({ logHost: new URL(logUrl).host, pointHead, logHead }, 'setAndEarnBoard: log host is behind or not answering; reading logs in point-read order');
+  }
+  const logRpcs = usableLogHead === null ? rpcs : widestFirst;
+  const head = Math.min(pointHead, usableLogHead ?? pointHead) - HEAD_LAG;
 
   /** The campaign's last block, once the head is past it (binary search over headers, ~23 reads, then cached); else null. */
   const campaignEndBlock = async (): Promise<number | null> => {
@@ -375,7 +393,7 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
       const end = Math.min(to, start + SEGMENT_BLOCKS - 1);
       let logs: LogWithData[];
       try {
-        logs = (await scanHireLogs({ rpcs, rpcCall: logCall, ...filter, fromBlock: start, toBlock: end, concurrency: LOG_CONCURRENCY })) as LogWithData[];
+        logs = (await scanHireLogs({ rpcs: logRpcs, rpcCall: logCall, ...filter, fromBlock: start, toBlock: end, concurrency: LOG_CONCURRENCY })) as LogWithData[];
       } catch (err) {
         // Keep what was read; the next run resumes from the cursor.
         log.warn({ err: errMessage(err), start, end }, 'setAndEarnBoard: log scan stopped');

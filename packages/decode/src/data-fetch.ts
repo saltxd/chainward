@@ -483,6 +483,35 @@ export interface NodeTransfer {
   token: { address: string };
 }
 
+/**
+ * Pure: does a provider's error text name an eth_getLogs block-range cap? Some
+ * providers send the cap with a rate-limit status (Sentio's public BSC RPC:
+ * HTTP 429, "public eth_getLogs is limited to 1000 blocks"). That is a range to
+ * split, not a busy source: waiting and retrying the same range never works.
+ */
+export function isBlockRangeCapMessage(text: string): boolean {
+  return /\bblocks?\b/i.test(text) && /\brange|limited to/i.test(text);
+}
+
+const PROVIDER_ERROR_MAX_CHARS = 300;
+
+/**
+ * The provider's own words from a non-2xx body: a JSON error's message, or a
+ * short line of plain text. An error page (markup, or anything long) is not the
+ * provider speaking about the request, so it yields nothing.
+ */
+function providerErrorText(raw: string): string {
+  try {
+    const parsed = JSON.parse(raw) as { message?: unknown; error?: { message?: unknown } | string } | null;
+    const nested = typeof parsed?.error === 'object' ? parsed.error?.message : parsed?.error;
+    const message = nested ?? parsed?.message;
+    return typeof message === 'string' ? message : '';
+  } catch {
+    const text = raw.trim();
+    return text.length <= PROVIDER_ERROR_MAX_CHARS && !text.includes('<') ? text : '';
+  }
+}
+
 export async function jsonRpcResult<T>(
   rpcUrl: string,
   method: string,
@@ -499,8 +528,12 @@ export async function jsonRpcResult<T>(
       signal: AbortSignal.timeout(timeoutMs),
       body: JSON.stringify({ jsonrpc: '2.0', method, params, id: 1 }),
     });
-    if (!resp.ok) await resp.body?.cancel();
+    const failText = resp.ok ? '' : providerErrorText((await resp.text().catch(() => '')).slice(0, 2_000));
     const body: any = resp.ok ? await resp.json() : null;
+    // A range cap is thrown at once in the provider's words, whatever status carried it:
+    // the log scanners split the range on this message.
+    const said = resp.ok ? String(body?.error?.message ?? '') : failText;
+    if (isBlockRangeCapMessage(said)) throw new Error(`${method}: ${said.slice(0, PROVIDER_ERROR_MAX_CHARS)}`);
     const rateLimited = resp.status === 429 || body?.error?.code === 429;
     if (rateLimited && attempt < RPC_RATE_LIMIT_RETRIES) {
       await new Promise((r) => setTimeout(r, RPC_RATE_LIMIT_BACKOFF_MS * (attempt + 1)));
