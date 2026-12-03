@@ -11,7 +11,7 @@ import {
 import { createFacilitatorConfig } from '@coinbase/x402';
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from '@x402/extensions/bazaar';
 import { x402Settlements } from '@chainward/db';
-import { HIRE_LIMITS, HIRE_MAX_HOPS, HIRE_METHOD, HIRE_WINDOW_DAYS } from '@chainward/decode';
+import { HIRE_MAX_HOPS, HIRE_METHOD, HIRE_REPORT_LIMITS, HIRE_WINDOW_DAYS } from '@chainward/decode';
 import { getDb } from './db.js';
 import { logger } from './logger.js';
 
@@ -314,7 +314,7 @@ const HIRES_OUTPUT_EXAMPLE = {
     ],
     summary: { owner_linked: 1, inconclusive: 1, independent_within_limits: 0, passes_three_independent: false },
     method: HIRE_METHOD,
-    limits: HIRE_LIMITS,
+    limits: HIRE_REPORT_LIMITS,
     as_of: { block: 125969567, time: '2026-10-06T01:09:22.000Z' },
   },
 };

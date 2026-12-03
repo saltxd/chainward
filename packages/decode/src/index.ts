@@ -30,4 +30,5 @@ export * from './proxied-payers.js';
 export * from './hire-check.js';
 export * from './verdict.js';
 export * from './hire-sources.js';
+export * from './hire-index.js';
 export * from './set-and-earn-board.js';

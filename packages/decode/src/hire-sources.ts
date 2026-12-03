@@ -29,6 +29,7 @@ import {
 import {
   HIRE_WINDOW_DAYS,
   HUB_NONCE,
+  MAX_TRACED_HIRERS,
   assessHirers,
   buildHireReport,
   groupHirers,
@@ -334,6 +335,17 @@ export interface RunHireCheckInput {
   rpcCall?: RpcCall;
   /** Injected funding graph (tests); defaults to bscFundingGraph. */
   graph?: FundingGraph;
+  /**
+   * Stored hire events (hire-index.ts). When given, the check counts hires as of
+   * `asOfBlock` from the index and scans no logs itself: a 30-day window is
+   * thousands of capped eth_getLogs calls on a public RPC.
+   */
+  index?: {
+    asOfBlock: number;
+    events: (q: { agentIds: number[]; providers: string[]; fromBlock: number; toBlock: number }) => Promise<HireEvent[]>;
+  };
+  /** Wraps the live funding graph, e.g. in the trace cache the board fills (hire-index.ts). */
+  wrapGraph?: (graph: FundingGraph) => FundingGraph;
   log?: { warn: (msg: string) => void };
 }
 
@@ -343,13 +355,30 @@ async function blockTime(rpcCall: RpcCall, rpcUrl: string, block: number): Promi
   return new Date(Number(BigInt(b.timestamp)) * 1000).toISOString();
 }
 
+/**
+ * Pure: the time of `block`, placed between two blocks whose header times are
+ * known, in proportion to its number. Over a 30-day window on BSC this was
+ * within 105 seconds of the header's own time on 11 sampled blocks (2026-12-02);
+ * a fixed 0.45 s per block was up to 21 minutes off.
+ */
+export function interpolateBlockTime(
+  block: number,
+  a: { block: number; time: string },
+  b: { block: number; time: string },
+): string {
+  if (a.block === b.block) return a.time;
+  const [ta, tb] = [Date.parse(a.time), Date.parse(b.time)];
+  // Whole seconds, like a header time.
+  return new Date(Math.round((ta + ((block - a.block) * (tb - ta)) / (b.block - a.block)) / 1000) * 1000).toISOString();
+}
+
 export async function runHireCheck(input: RunHireCheckInput): Promise<HireReport> {
   const rpcs = input.rpcs ?? riskChainRpcs('bsc');
   const rpcUrl = rpcs[0]!.url;
   // Log scans fall back chunk by chunk on their own; point reads use this.
   const logCall = input.rpcCall ?? defaultRpcCall;
   const rpcCall = withRpcFallback(logCall, rpcs);
-  const asOfBlock = input.head - LOG_HEAD_LAG;
+  const asOfBlock = input.index ? input.index.asOfBlock : input.head - LOG_HEAD_LAG;
 
   let owner: string;
   let agentIds: number[];
@@ -372,37 +401,49 @@ export async function runHireCheck(input: RunHireCheckInput): Promise<HireReport
   const distinctWallets = [...new Set(wallets.filter((w): w is string => Boolean(w)))];
 
   const window = hireWindow(asOfBlock);
-  const providers = [...new Set([owner, ...distinctWallets])].map(addressTopic);
-  const [termixLogs, kernelLogs, asOfTime] = await Promise.all([
-    agentIds.length === 0
-      ? Promise.resolve([] as RpcLog[])
-      : scanHireLogs({
-          rpcs,
-          rpcCall: logCall,
-          address: TERMIX_BSC_ESCROWS,
-          topics: [ORDER_CREATED_TOPIC, null, null, agentIds.map(idTopic)],
-          fromBlock: window.from,
-          toBlock: window.to,
-        }),
-    scanHireLogs({
-      rpcs,
-      rpcCall: logCall,
-      address: [ERC8183_BSC_KERNEL],
-      topics: [JOB_CREATED_TOPIC, null, null, providers],
-      fromBlock: window.from,
-      toBlock: window.to,
-    }),
+  const providerAddresses = [...new Set([owner, ...distinctWallets])];
+  const scanned = async (): Promise<HireEvent[]> => {
+    const providers = providerAddresses.map(addressTopic);
+    const [termixLogs, kernelLogs] = await Promise.all([
+      agentIds.length === 0
+        ? Promise.resolve([] as RpcLog[])
+        : scanHireLogs({
+            rpcs,
+            rpcCall: logCall,
+            address: TERMIX_BSC_ESCROWS,
+            topics: [ORDER_CREATED_TOPIC, null, null, agentIds.map(idTopic)],
+            fromBlock: window.from,
+            toBlock: window.to,
+          }),
+      scanHireLogs({
+        rpcs,
+        rpcCall: logCall,
+        address: [ERC8183_BSC_KERNEL],
+        topics: [JOB_CREATED_TOPIC, null, null, providers],
+        fromBlock: window.from,
+        toBlock: window.to,
+      }),
+    ]);
+    return [...termixLogs, ...kernelLogs].map(decodeHireLog).filter((e): e is HireEvent => e !== null);
+  };
+  const [found, asOfTime] = await Promise.all([
+    input.index
+      ? input.index.events({ agentIds, providers: providerAddresses.map((a) => a.toLowerCase()), fromBlock: window.from, toBlock: window.to })
+      : scanned(),
     blockTime(rpcCall, rpcUrl, asOfBlock),
   ]);
 
-  const events = [...termixLogs, ...kernelLogs]
-    .map(decodeHireLog)
-    .filter((e): e is HireEvent => e !== null && e.block >= window.from && e.block <= window.to);
+  const events = found.filter((e) => e.block >= window.from && e.block <= window.to);
   const rows = groupHirers(events);
-  const times = await mapLimit(rows, 4, (r) => blockTime(rpcCall, rpcUrl, r.first_block));
+  // A header read for each hirer the check traces. The number of hirers has no upper bound, so
+  // the rest are placed by block number between the last traced hirer's header time and as_of's.
+  const exact = await mapLimit(rows.slice(0, MAX_TRACED_HIRERS), 4, (r) => blockTime(rpcCall, rpcUrl, r.first_block));
+  const lastExact = exact.length > 0 ? { block: rows[exact.length - 1]!.first_block, time: exact[exact.length - 1]! } : null;
+  const times = rows.map((r, i) =>
+    i < exact.length ? exact[i]! : interpolateBlockTime(r.first_block, lastExact!, { block: asOfBlock, time: asOfTime }),
+  );
 
-  const graph =
-    input.graph ??
+  const live = () =>
     bscFundingGraph({
       alchemyUrl: input.alchemyUrl,
       rpcUrl,
@@ -410,6 +451,7 @@ export async function runHireCheck(input: RunHireCheckInput): Promise<HireReport
       windowFromBlock: asOfBlock - HIRE_WINDOW_DAYS * BLOCKS_PER_DAY,
       log: input.log,
     });
+  const graph = input.graph ?? (input.wrapGraph ? input.wrapGraph(live()) : live());
   const assessments = await assessHirers({
     owner,
     agentWallets: distinctWallets,
