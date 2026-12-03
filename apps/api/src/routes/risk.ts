@@ -19,6 +19,8 @@ import {
   sellerDemandRpcUrl,
   HireCheckError,
   runHireCheck,
+  hireIndexInputs,
+  HireIndexNotReadyError,
   isSanctioned,
   LIST_MATCH_FLAG_IDS,
   withListFlags,
@@ -1027,10 +1029,18 @@ risk.get('/seller-demand', rateLimit({ max: 30, windowSec: 60, prefix: 'rl:risk-
 // GET /api/risk/hires?agent=<ERC-8004 id | 0x owner>&chain=bsc — the paid Set and Earn
 // hire check (packages/decode/src/hire-sources.ts): who hired the agent in the last
 // 30 days, and whether each hirer is the owner, funded by it, shares a funder with it,
-// or none of those within the check's limits. Same cache, budget and "not charged on
-// failure" rules as the seller check.
+// or none of those within the check's limits. Same cache and "not charged on failure"
+// rules as the seller check.
+//
+// Hires come from the index the indexer's Set and Earn board keeps in Redis, as of
+// its last refresh (hire-index.ts): the 30-day window is 5.76M blocks and public BSC
+// RPCs cap eth_getLogs at 1,000 to 5,000, so a scan inside the request never
+// finished. The budget stays under the ~20 s a buyer waits: one who gave up and
+// retried the same payment met the in-flight lock (409 PAYMENT_IN_USE). Funding
+// traces land in the shared cache as they are found, so a retry after a 504 goes on
+// from there.
 const HIRES_CACHE_SEC = 3600;
-const HIRES_BUDGET_MS = 50_000;
+const HIRES_BUDGET_MS = 15_000;
 
 async function hiresCheck(c: Context) {
   const agent = parseHireInput(c.req.query('agent'), c.req.query('chain'));
@@ -1047,12 +1057,21 @@ async function hiresCheck(c: Context) {
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new AppError(504, 'CHECK_TIMEOUT', 'The check did not finish in time. You were not charged; retry shortly.')), HIRES_BUDGET_MS);
   });
+  // The head read and the index read run inside the budget too: Redis retries without limit.
+  const check = async () => {
+    const head = Number(await rpcHead(rpcUrl));
+    const fromIndex = await hireIndexInputs(redis, head);
+    return runHireCheck({ agent, head, alchemyUrl: rpcUrl, ...fromIndex, log: logger });
+  };
   try {
-    const head = await rpcHead(rpcUrl);
-    const data = await Promise.race([runHireCheck({ agent, head: Number(head), alchemyUrl: rpcUrl, log: logger }), timeout]);
+    const data = await Promise.race([check(), timeout]);
     await redis.set(cacheKey, JSON.stringify(data), 'EX', HIRES_CACHE_SEC);
     return c.json({ success: true, data });
   } catch (err) {
+    if (err instanceof HireIndexNotReadyError) {
+      logger.warn({ reason: err.message }, 'hire check: hire index not ready, answered 503');
+      throw new AppError(503, 'INDEX_NOT_READY', 'The hire index is being refreshed. You were not charged; retry later.');
+    }
     if (err instanceof HireCheckError) {
       throw err.code === 'AGENT_NOT_FOUND'
         ? new AppError(404, 'NOT_FOUND', err.message)
