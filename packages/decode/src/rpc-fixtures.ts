@@ -6,7 +6,7 @@ import {
   deriveNodeHead,
   getMaxHeadLagSec,
   riskChainExplorerApiKey,
-  riskChainRpcs,
+  riskChainLogRpcs,
   type RiskChainId,
   type RiskChainRpc,
 } from '@chainward/common';
@@ -40,8 +40,9 @@ import {
 
 export const DEFAULT_RPC_WINDOW_DAYS = 14;
 // Measured 2026-10-03 on rpc.sentio.xyz/bsc: 8 parallel eth_getLogs calls return in
-// the same ~250-800ms as 4; 16+ degrades. A 14-day window is ~540 calls at the
-// 10k-block cap, so 45s covers it at the fast end and truncates (honestly) otherwise.
+// the same ~250-800ms as 4; 16+ degrades. Spans since 2026-12-02: 5,000 blocks on the
+// first log endpoint (1,000 on the others), so a 14-day window is ~1,080 calls: 45s covers
+// it at the fast end and truncates (honestly) otherwise.
 const DEFAULT_SCAN_BUDGET_MS = 45_000;
 const DEFAULT_CONCURRENCY = 8;
 const DEFAULT_MAX_TRANSFERS = 2_000;
@@ -618,8 +619,9 @@ async function fetchFromRpc(
 
 /**
  * Fetch risk-check fixtures for `address` on a public-RPC chain. Tries each RPC
- * in order (env primary, then fallbacks), skipping any whose head is stale or
- * that cannot serve the newest log chunk. Cached per (chain, address) when a
+ * in log-scan order (riskChainLogRpcs: an env primary first, then widest span
+ * first), skipping any whose head is stale or that cannot serve the newest log
+ * chunk. Cached per (chain, address) when a
  * cache is supplied so the API's history gate / teaser and the worker's decode
  * seconds later share one scan.
  */
@@ -632,7 +634,8 @@ export async function fetchRpcFixtures(
   if (cached) return cached;
 
   const rpcCall: RpcCall = opts.rpcCall ?? ((url, method, params, timeoutMs) => jsonRpcResult(url, method, params, timeoutMs));
-  const rpcs = opts.rpcs ?? riskChainRpcs(chain);
+  // The transfer scan is most of the calls, so start on the endpoint with the widest log span.
+  const rpcs = opts.rpcs ?? riskChainLogRpcs(chain);
   const nowMs = (opts.now ?? Date.now)();
   let lastErr: unknown = null;
 
