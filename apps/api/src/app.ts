@@ -27,6 +27,7 @@ import { nearAuthorize } from './routes/nearAuthorize.js';
 import { handleError } from './middleware/errorHandler.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { x402InFlightLock } from './middleware/x402InFlight.js';
+import { x402NoSettleForGoneClient } from './middleware/x402ClientGone.js';
 import { logger } from './lib/logger.js';
 import { apiHomePage, x402DiscoveryDocument, x402OpenApiDocument, x402PublicUrl } from './lib/x402.js';
 import { walletPaid, walletV1 } from './routes/walletLookup.js';
@@ -175,6 +176,8 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
       // only after the handler, so concurrent copies of one payment all ran it.
       app.use(path, x402InFlightLock);
       app.use(path, x402Check);
+      // Inside the payment middleware: no settlement for an answer nobody is waiting for.
+      app.use(path, x402NoSettleForGoneClient);
     }
   }
 

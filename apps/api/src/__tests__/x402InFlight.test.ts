@@ -228,4 +228,86 @@ describe('x402: one signed payment runs one request at a time', () => {
     expect(res.status).toBe(402);
     expect(store.size).toBe(0);
   });
+
+  // The payment middleware settles after the handler whether or not anyone is still
+  // waiting: a buyer whose client gave up (PayAPI's tester stops after 20 s; a wallet
+  // check can run 55 s) was charged for an answer that was never delivered.
+  describe('a buyer who hung up while the handler ran', () => {
+    /** Holds the handler's wallet lookup until `release()`; `inHandler` resolves once it started. */
+    function slowHandler() {
+      let release!: () => void;
+      let reached!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const inHandler = new Promise<void>((r) => (reached = r));
+      const rows = db.rows;
+      db.rows = (params) => {
+        const out = rows(params);
+        if (!params.includes(ADDR)) return out;
+        reached();
+        return gate.then(() => out) as unknown as unknown[];
+      };
+      return { release, inHandler, restore: () => void (db.rows = rows) };
+    }
+    const inFlightKeys = () => [...store.keys()].filter((k) => k.startsWith('x402:inflight:'));
+
+    it('is not charged: no settlement, a 499, and the payment is free to use again', async () => {
+      const slow = slowHandler();
+      const header = paymentHeader(nonce(7));
+      const client = new AbortController();
+      try {
+        const pending = app.request(PATH, { headers: { 'payment-signature': header }, signal: client.signal });
+        await slow.inHandler;
+        client.abort();
+        slow.release();
+        const res = await pending;
+        expect(res.status).toBe(499);
+        expect(res.headers.get('payment-response')).toBeNull();
+        expect(res.headers.get('cache-control')).toBe('no-store');
+        expect(((await res.json()) as { error: { code: string } }).error.code).toBe('CLIENT_CLOSED_REQUEST');
+      } finally {
+        slow.restore();
+      }
+      expect(facilitator.settleCalls).toBe(0);
+      expect(inFlightKeys()).toEqual([]);
+
+      const retried = await app.request(PATH, { headers: { 'payment-signature': header } });
+      expect(retried.status).toBe(200);
+      expect(facilitator.settleCalls).toBe(1);
+    });
+
+    it('still settles and answers 200 when the buyer stayed on the line', async () => {
+      const slow = slowHandler();
+      const client = new AbortController();
+      try {
+        const pending = app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(8)) }, signal: client.signal });
+        await slow.inHandler;
+        slow.release();
+        const res = await pending;
+        expect(res.status).toBe(200);
+        expect(res.headers.get('payment-response')).toBeTruthy();
+      } finally {
+        slow.restore();
+      }
+      expect(facilitator.settleCalls).toBe(1);
+      expect(inFlightKeys()).toHaveLength(1);
+    });
+
+    it('leaves a failed answer as it is when the buyer hung up', async () => {
+      const rows = db.rows;
+      db.rows = (params) => {
+        if (params.includes(ADDR)) throw new Error('database is down');
+        return rows(params);
+      };
+      const client = new AbortController();
+      client.abort();
+      try {
+        const res = await app.request(PATH, { headers: { 'payment-signature': paymentHeader(nonce(9)) }, signal: client.signal });
+        expect(res.status).toBe(500);
+      } finally {
+        db.rows = rows;
+      }
+      expect(facilitator.settleCalls).toBe(0);
+      expect(inFlightKeys()).toEqual([]);
+    });
+  });
 });
