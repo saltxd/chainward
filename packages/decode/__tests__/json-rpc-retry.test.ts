@@ -67,6 +67,27 @@ describe('jsonRpcResult on a rate limit', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('still retries a 429 whose body is an error page, whatever words the page contains', async () => {
+    vi.useFakeTimers();
+    // A proxy's rate-limit page: its CSS says "block" and its text says "limited to".
+    const page = () =>
+      new Response('<html><style>.b{display: block}</style><body>Requests are limited to 10 a second.</body></html>', { status: 429 });
+    const fetchMock = vi.fn().mockImplementation(async () => page());
+    vi.stubGlobal('fetch', fetchMock);
+    const settled = jsonRpcResult('https://rpc.test', 'eth_getLogs', [], 5_000).catch((e: Error) => e);
+    await vi.runAllTimersAsync();
+    expect(((await settled) as Error).message).toBe('eth_getLogs: 429');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('reads a range cap sent as short plain text', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('exceed maximum block range: 5000', { status: 400 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const err = (await jsonRpcResult('https://rpc.test', 'eth_getLogs', [], 5_000).catch((e: Error) => e)) as Error;
+    expect(err.message).toBe('eth_getLogs: exceed maximum block range: 5000');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('does not retry other errors', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('bad gateway', { status: 502 }));
     vi.stubGlobal('fetch', fetchMock);

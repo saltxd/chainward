@@ -104,6 +104,8 @@ const datedKey = (iso: string) => `set-and-earn:board:${iso.slice(0, 10)}`;
 const HISTORY_TTL_SEC = 90 * 86_400;
 /** Stay a few blocks under the head: the public RPC pool can lag. */
 const HEAD_LAG = 5;
+/** A log host further behind the point-read head than this (~90 s) is not used for a run's log scan. */
+const LOG_HOST_MAX_LAG_BLOCKS = 200;
 const SEGMENT_BLOCKS = 200_000;
 const LOG_CONCURRENCY = 4;
 const HEADER_CONCURRENCY = 4;
@@ -143,6 +145,8 @@ export interface SetAndEarnBoardDeps {
   alchemyUrl: string;
   /** Public BSC RPCs for logs, headers, code and nonces; defaults to the chain registry's list. */
   rpcs?: RiskChainRpc[];
+  /** The same endpoints in log-scan order (tests); defaults to `rpcs` when given, else the registry's widest-span-first order. */
+  logRpcs?: RiskChainRpc[];
   rpcCall?: RpcCall;
   /** Injected funding graph (tests); defaults to the hire check's bscFundingGraph. Cached and paced either way. */
   graph?: FundingGraph;
@@ -289,7 +293,7 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
   const sleep = deps.sleep ?? defaultSleep;
   const rpcs = deps.rpcs ?? riskChainRpcs('bsc');
   // Log scans start on the endpoint with the widest span; point reads keep the list's own order.
-  const logRpcs = deps.rpcs ?? riskChainLogRpcs('bsc');
+  const widestFirst = deps.logRpcs ?? deps.rpcs ?? riskChainLogRpcs('bsc');
   const rpcUrl = rpcs[0]!.url;
   const rpcCounts: Record<string, number> = {};
   const baseCall = deps.rpcCall ?? defaultRpcCall;
@@ -345,7 +349,19 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
     );
   };
 
-  const head = Number(BigInt(String(await pointCall(rpcUrl, 'eth_blockNumber', [], RPC_TIMEOUT_MS)))) - HEAD_LAG;
+  const blockNumber = async (call: RpcCall, url: string) => Number(BigInt(String(await call(url, 'eth_blockNumber', [], RPC_TIMEOUT_MS))));
+  const pointHead = await blockNumber(pointCall, rpcUrl);
+  // The logs can come from another host than the head (the widest-span endpoint), and a host
+  // behind the head can answer a range short without an error. So the scan stops at the lower
+  // of the two heads, and a host far behind, or not answering, is left out of this run.
+  const logUrl = widestFirst[0]!.url;
+  const logHead = logUrl === rpcUrl ? pointHead : await blockNumber(logCall, logUrl).catch(() => null);
+  const usableLogHead = logHead !== null && pointHead - logHead <= LOG_HOST_MAX_LAG_BLOCKS ? logHead : null;
+  if (usableLogHead === null) {
+    log.warn({ logHost: new URL(logUrl).host, pointHead, logHead }, 'setAndEarnBoard: log host is behind or not answering; reading logs in point-read order');
+  }
+  const logRpcs = usableLogHead === null ? rpcs : widestFirst;
+  const head = Math.min(pointHead, usableLogHead ?? pointHead) - HEAD_LAG;
 
   /** The campaign's last block, once the head is past it (binary search over headers, ~23 reads, then cached); else null. */
   const campaignEndBlock = async (): Promise<number | null> => {

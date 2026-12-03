@@ -65,25 +65,36 @@ worker then runs the **full** window (14 days, 45 s budget) under its 120 s
 watchdog. Separate cache keys (`…:1d`, `…:14d`).
 
 Measured 2026-10-03 against `rpc.sentio.xyz/bsc`: a quiet wallet's full 14-day
-scan took ~35 s (538 calls); a hub wallet hits the transfer cap in ~2 s.
+scan took ~35 s (538 calls); a hub wallet hits the transfer cap in ~2 s. Since
+2026-12-02 the widest span is 5,000 blocks, so the same window is about 1,080
+calls (not timed again); a scan that runs out of its budget reports the shorter
+window it covered.
 
-## Endpoints (keyless, measured 2026-09-30 / 10-03)
+## Endpoints (keyless, measured 2026-12-02)
+
+The spans change without notice: on 2026-10-03 Sentio read 10,000 blocks per call and
+nownodes far more. Re-measure before relying on this table.
 
 | Endpoint | Logs | Notes |
 |----------|------|-------|
-| `https://rpc.sentio.xyz/bsc` (default) | 10,000-block cap, fast | occasional "block beyond latest" race in its pool → retried 2 blocks lower |
-| `https://public-bsc.nownodes.io` | ~200k-block spans OK, ~4 s/call, 30 s server timeout | fallback |
-| `https://56.rpc.thirdweb.com` | 1,000-block cap | fallback |
+| `https://rpc.sentio.xyz/bsc` (default) | 1,000-block cap; a wider range answers HTTP 429 "public eth_getLogs is limited to 1000 blocks" | archive state; first for point reads; occasional "block beyond latest" race in its pool → retried 2 blocks lower |
+| `https://public-bsc.nownodes.io` | 5,000-block cap, under a second per call | first for log scans; no historical state (an `eth_call` at an old block fails) |
+| `https://56.rpc.thirdweb.com` | 1,000-block cap | archive state; fallback |
 | `bsc-dataseed*.bnbchain.org` | refuses `eth_getLogs` | not used |
-| `bsc-rpc.publicnode.com` | recent ~100k blocks only | not used |
+| `bsc-rpc.publicnode.com` | older ranges come back empty with no error | not used |
+
+Log scans (the wallet check's transfer scan, the Set and Earn board's daily scan) take the
+endpoints widest span first (`riskChainLogRpcs`); point reads keep the order above. An RPC of
+your own in `BSC_RPC_URL` stays first for both. A range cap sent with a rate-limit status is
+split at once, not retried as a busy source.
 
 ## Env vars
 
 | Var | Default | Purpose |
 |-----|---------|---------|
 | `BSC_RPC_URL` | `https://rpc.sentio.xyz/bsc` | primary RPC |
-| `BSC_RPC_LOG_CHUNK_BLOCKS` | `10000` | primary's `eth_getLogs` span cap |
-| `BSC_RPC_FALLBACK_URLS` | nownodes, thirdweb | comma-separated fallbacks |
+| `BSC_RPC_LOG_CHUNK_BLOCKS` | `1000` | primary's `eth_getLogs` span cap |
+| `BSC_RPC_FALLBACK_URLS` | nownodes, thirdweb | comma-separated fallbacks (each read at the primary's default span, 1,000 blocks) |
 | `RISK_RPC_WINDOW_DAYS` | `14` | worker scan window |
 | `RISK_RPC_SCAN_BUDGET_MS` | `45000` | worker scan budget |
 | `RISK_RPC_SCAN_CONCURRENCY` | `8` | chunks in flight |

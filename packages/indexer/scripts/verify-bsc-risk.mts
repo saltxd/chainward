@@ -4,12 +4,12 @@
 //
 //   pnpm --filter @chainward/indexer exec tsx scripts/verify-bsc-risk.mts 0x<address> [...]
 import { fetchRpcFixtures, computeQuickDecodeData, deriveRiskFlags } from '@chainward/decode';
-import { riskChainRpcs } from '@chainward/common';
+import { riskChainLogRpcs } from '@chainward/common';
 
 const addresses = process.argv.slice(2);
 const log = { warn: (o: Record<string, unknown>, m: string) => console.error('[warn]', m, JSON.stringify(o)) };
 
-console.log('rpcs:', riskChainRpcs('bsc').map((r) => `${r.url} (chunk ${r.logChunkBlocks})`).join(', '));
+console.log('rpcs, in log-scan order:', riskChainLogRpcs('bsc').map((r) => `${r.url} (chunk ${r.logChunkBlocks})`).join(', '));
 for (const address of addresses) {
   const t0 = Date.now();
   const fx = await fetchRpcFixtures('bsc', address, { fetchTimeoutMs: 15_000, logger: log });

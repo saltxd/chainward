@@ -256,12 +256,15 @@ export function riskChainRpcs(chain: RiskChainId, env: EnvLike = readEnv()): Ris
 /**
  * The same endpoints ordered for a log scan: widest eth_getLogs span first, so
  * the scan makes the fewest calls. An operator's own primary (the env var)
- * stays first whatever its span.
+ * stays first whatever its span. The registry default repeated in the env is
+ * not an operator's own: the Helm chart always sets it.
  */
 export function riskChainLogRpcs(chain: RiskChainId, env: EnvLike = readEnv()): RiskChainRpc[] {
+  const cfg = RISK_CHAINS[chain].rpc;
   const [primary, ...rest] = riskChainRpcs(chain, env);
   const bySpan = (list: RiskChainRpc[]) => [...list].sort((a, b) => b.logChunkBlocks - a.logChunkBlocks);
-  return env[RISK_CHAINS[chain].rpc.envVar] ? [primary!, ...bySpan(rest)] : bySpan([primary!, ...rest]);
+  const ownPrimary = Boolean(env[cfg.envVar]) && env[cfg.envVar] !== cfg.defaultUrl;
+  return ownPrimary ? [primary!, ...bySpan(rest)] : bySpan([primary!, ...rest]);
 }
 
 /** The explorer API key for a chain, if the chain has an API and the key is set. */

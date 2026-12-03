@@ -493,19 +493,24 @@ export function isBlockRangeCapMessage(text: string): boolean {
   return /\bblocks?\b/i.test(text) && /\brange|limited to/i.test(text);
 }
 
-/** The provider's own words from a non-2xx body: a JSON error's message when there is one, else the text. */
+const PROVIDER_ERROR_MAX_CHARS = 300;
+
+/**
+ * The provider's own words from a non-2xx body: a JSON error's message, or a
+ * short line of plain text. An error page (markup, or anything long) is not the
+ * provider speaking about the request, so it yields nothing.
+ */
 function providerErrorText(raw: string): string {
   try {
     const parsed = JSON.parse(raw) as { message?: unknown; error?: { message?: unknown } | string } | null;
     const nested = typeof parsed?.error === 'object' ? parsed.error?.message : parsed?.error;
     const message = nested ?? parsed?.message;
-    return typeof message === 'string' ? message : raw;
+    return typeof message === 'string' ? message : '';
   } catch {
-    return raw;
+    const text = raw.trim();
+    return text.length <= PROVIDER_ERROR_MAX_CHARS && !text.includes('<') ? text : '';
   }
 }
-
-const PROVIDER_ERROR_MAX_CHARS = 300;
 
 export async function jsonRpcResult<T>(
   rpcUrl: string,

@@ -18,6 +18,7 @@ import {
 } from '../src/hire-sources.js';
 import { MAX_TRACED_HIRERS, type FundingGraph } from '../src/hire-check.js';
 import type { RpcCall } from '../src/rpc-fixtures.js';
+import { jsonRpcResult } from '../src/data-fetch.js';
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const topic = (a: string | number | bigint) =>
@@ -89,29 +90,41 @@ describe('scanHireLogs', () => {
     expect(seen[0]?.topics).toEqual([ORDER_CREATED_TOPIC, null, null, [topic(1)]]);
   });
 
-  it('splits a chunk the endpoint calls too wide, without waiting, when the listed span is out of date', async () => {
+  it('splits a chunk an endpoint refuses with an HTTP 429 range cap, without waiting, when the listed span is out of date', async () => {
+    // Sentio's public BSC RPC on 2026-12-02: more than 1,000 blocks answers HTTP 429 with this body.
     const spans: number[] = [];
-    const rpcCall: RpcCall = async (_url, _method, params) => {
-      const f = params[0] as { fromBlock: string; toBlock: string };
-      const span = Number(f.toBlock) - Number(f.fromBlock) + 1;
-      spans.push(span);
-      // What jsonRpcResult throws for Sentio's HTTP 429 "limited to 1000 blocks".
-      if (span > 1_000) throw new Error('eth_getLogs: public eth_getLogs is limited to 1000 blocks');
-      return [{ address: '0xe1', topics: [], blockNumber: f.fromBlock, transactionHash: '0x' + f.fromBlock, logIndex: '0x0' }];
-    };
-    const started = Date.now();
-    const logs = await scanHireLogs({
-      rpcs: [{ url: 'https://a.test', logChunkBlocks: 10_000 }],
-      rpcCall,
-      address: ['0xe1'],
-      topics: [ORDER_CREATED_TOPIC],
-      fromBlock: 1,
-      toBlock: 4_000,
-    });
-    // 4,000 and 2 x 2,000 are refused, then four 1,000-block reads cover the range once.
-    expect(spans.filter((n) => n > 1_000)).toEqual([4_000, 2_000, 2_000]);
-    expect(logs.map((l) => Number(l.blockNumber)).sort((a, b) => a - b)).toEqual([1, 1_001, 2_001, 3_001]);
-    expect(Date.now() - started).toBeLessThan(200);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: { body: string }) => {
+        const f = (JSON.parse(init.body) as { params: [{ fromBlock: string; toBlock: string }] }).params[0];
+        const span = Number(f.toBlock) - Number(f.fromBlock) + 1;
+        spans.push(span);
+        if (span > 1_000) {
+          return new Response(JSON.stringify({ code: 8, message: 'public eth_getLogs is limited to 1000 blocks' }), { status: 429 });
+        }
+        const log = { address: '0xe1', topics: [], blockNumber: f.fromBlock, transactionHash: '0x' + f.fromBlock, logIndex: '0x0' };
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: [log] }), { status: 200 });
+      }),
+    );
+    try {
+      const started = Date.now();
+      const logs = await scanHireLogs({
+        rpcs: [{ url: 'https://a.test', logChunkBlocks: 10_000 }],
+        // The production caller: the shared JSON-RPC client, with its rate-limit retries.
+        rpcCall: (url, method, params, timeoutMs) => jsonRpcResult(url, method, params, timeoutMs),
+        address: ['0xe1'],
+        topics: [ORDER_CREATED_TOPIC],
+        fromBlock: 1,
+        toBlock: 4_000,
+      });
+      // 4,000 and 2 x 2,000 are refused once each, then four 1,000-block reads cover the range once.
+      expect(spans.filter((n) => n > 1_000)).toEqual([4_000, 2_000, 2_000]);
+      expect(logs.map((l) => Number(l.blockNumber)).sort((a, b) => a - b)).toEqual([1, 1_001, 2_001, 3_001]);
+      // No rate-limit backoff (600 ms and more per refused call) and no per-endpoint retry wait.
+      expect(Date.now() - started).toBeLessThan(300);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('moves a failing chunk to the fallback endpoint', async () => {

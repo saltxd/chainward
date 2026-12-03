@@ -279,17 +279,25 @@ describe('fetchRpcFixtures (bsc)', () => {
   it('starts on the endpoint with the widest log span when no list is given: the scan is most of its calls', async () => {
     const node = fakeBscNode();
     const urls: string[] = [];
-    const fx = await fetchRpcFixtures('bsc', WALLET, {
-      fetchTimeoutMs: 1000,
-      rpcCall: (url, method, params, t) => {
-        urls.push(url);
-        return node.rpcCall(url, method, params, t);
-      },
-      windowDays: 1,
-      explorerApiKey: null,
-    });
-    expect(new Set(urls)).toEqual(new Set(['https://public-bsc.nownodes.io']));
-    expect(fx.window.rpc_url).toBe('https://public-bsc.nownodes.io');
+    // As deployed: the Helm chart sets BSC_RPC_URL to the registry's own default.
+    vi.stubEnv('BSC_RPC_URL', 'https://rpc.sentio.xyz/bsc');
+    vi.stubEnv('BSC_RPC_FALLBACK_URLS', '');
+    vi.stubEnv('BSC_RPC_LOG_CHUNK_BLOCKS', '');
+    try {
+      const fx = await fetchRpcFixtures('bsc', WALLET, {
+        fetchTimeoutMs: 1000,
+        rpcCall: (url, method, params, t) => {
+          urls.push(url);
+          return node.rpcCall(url, method, params, t);
+        },
+        windowDays: 1,
+        explorerApiKey: null,
+      });
+      expect(new Set(urls)).toEqual(new Set(['https://public-bsc.nownodes.io']));
+      expect(fx.window.rpc_url).toBe('https://public-bsc.nownodes.io');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('assembles the Base-shaped fixture set from RPC only, with the window it scanned', async () => {

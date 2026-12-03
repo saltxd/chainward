@@ -109,6 +109,18 @@ describe('risk chain registry', () => {
     ]);
   });
 
+  it("does not take the registry default, repeated in the env, for an operator's own RPC", () => {
+    // The Helm chart always sets BSC_RPC_URL, to the registry's own default.
+    const rpcs = riskChainLogRpcs('bsc', { BSC_RPC_URL: 'https://rpc.sentio.xyz/bsc' });
+    expect(rpcs.map((r) => [r.url, r.logChunkBlocks])).toEqual([
+      ['https://public-bsc.nownodes.io', 5_000],
+      ['https://rpc.sentio.xyz/bsc', 1_000],
+      ['https://56.rpc.thirdweb.com', 1_000],
+    ]);
+    // Point reads keep the registry order either way.
+    expect(riskChainRpcs('bsc', { BSC_RPC_URL: 'https://rpc.sentio.xyz/bsc' })[0]!.url).toBe('https://rpc.sentio.xyz/bsc');
+  });
+
   it('drops a fallback that duplicates the primary and ignores a bad chunk override', () => {
     const rpcs = riskChainRpcs('bsc', {
       BSC_RPC_URL: 'https://public-bsc.nownodes.io',
