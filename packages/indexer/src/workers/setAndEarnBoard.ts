@@ -1,7 +1,7 @@
 import { Worker, type Job } from 'bullmq';
 import { createQueue } from '../lib/queue.js';
 import type Redis from 'ioredis';
-import { RISK_CHAINS, riskChainRpcs, type RiskChainRpc } from '@chainward/common';
+import { RISK_CHAINS, riskChainLogRpcs, riskChainRpcs, type RiskChainRpc } from '@chainward/common';
 import {
   BOARD_MAX_ROWS,
   BSC_IDENTITY_REGISTRY,
@@ -62,11 +62,11 @@ import { logger } from '../lib/logger.js';
 // (sellerDemandRpcUrl); off without it.
 //
 // Incremental: registry and marketplace logs are scanned from Redis cursors on
-// the public BSC RPCs (10,000-block getLogs chunks, 200,000-block segments
-// persisted as they finish), and registrations, hires and completions are kept
-// in Redis, so a daily run reads ~192,000 new blocks: ~20 getLogs per filter,
-// 2 filters, ~40 public calls. A first run over the whole campaign (36 days,
-// ~6.9M blocks) is ~1,400 getLogs, a few minutes at concurrency 4. Every
+// the public BSC RPCs (5,000-block getLogs chunks since 2026-12-02, 200,000-block
+// segments persisted as they finish), and registrations, hires and completions
+// are kept in Redis, so a daily run reads ~192,000 new blocks: ~40 getLogs per
+// filter, 2 filters, ~80 public calls. A first run over the whole campaign (36
+// days, ~6.9M blocks) is ~2,800 getLogs, a few minutes at concurrency 4. Every
 // TermiX hire is kept (~2,000 a day in week one: ~75,000, tens of MB of Redis,
 // by Nov 5). Agents the board shows or traces that weren't seen registering
 // are read from the registry once (3 eth_calls each, ~1,500 on a first run);
@@ -288,6 +288,8 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
   const now = deps.now ?? (() => new Date());
   const sleep = deps.sleep ?? defaultSleep;
   const rpcs = deps.rpcs ?? riskChainRpcs('bsc');
+  // Log scans start on the endpoint with the widest span; point reads keep the list's own order.
+  const logRpcs = deps.rpcs ?? riskChainLogRpcs('bsc');
   const rpcUrl = rpcs[0]!.url;
   const rpcCounts: Record<string, number> = {};
   const baseCall = deps.rpcCall ?? defaultRpcCall;
@@ -375,7 +377,7 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
       const end = Math.min(to, start + SEGMENT_BLOCKS - 1);
       let logs: LogWithData[];
       try {
-        logs = (await scanHireLogs({ rpcs, rpcCall: logCall, ...filter, fromBlock: start, toBlock: end, concurrency: LOG_CONCURRENCY })) as LogWithData[];
+        logs = (await scanHireLogs({ rpcs: logRpcs, rpcCall: logCall, ...filter, fromBlock: start, toBlock: end, concurrency: LOG_CONCURRENCY })) as LogWithData[];
       } catch (err) {
         // Keep what was read; the next run resumes from the cursor.
         log.warn({ err: errMessage(err), start, end }, 'setAndEarnBoard: log scan stopped');
