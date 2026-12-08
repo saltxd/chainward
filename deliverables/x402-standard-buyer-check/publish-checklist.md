@@ -226,7 +226,7 @@ No free tier beyond the first check exists on P, and the decode offers none.
 
 1. **User OK** to publish the lint numbers (M: "article candidate, needs the user's OK").
 2. **Date.** Not before 2026-10-28 (sellers' window). Set `date`, the footer and the `?ref=x-MMDD` tag in `thread.md` to the real day.
-3. **Re-probe** the sellers the day before: `cd ~/.claude/projects/-Users-mburkholz-Forge-chainward/ops/x402lint && python3 -I outreach_reprobe.py out.jsonl && python3 -I outreach_check.py out.jsonl` (one unpaid request per endpoint, 1.2 s apart). The Oct 21 counts stay as the run's numbers; update only the present-tense sentence in mistake 1 ("A day after we wrote to that seller ...") if more fixes landed, and consider a one-line "since then" note.
+3. **Re-probe** the sellers the day before: `cd ~/.claude/projects/-Users-saltxd-Forge-chainward/ops/x402lint && python3 -I outreach_reprobe.py out.jsonl && python3 -I outreach_check.py out.jsonl` (one unpaid request per endpoint, 1.2 s apart). The Oct 21 counts stay as the run's numbers; update only the present-tense sentence in mistake 1 ("A day after we wrote to that seller ...") if more fixes landed, and consider a one-line "since then" note.
 4. **Run the `cast` lines** once (Foundry) and the script once more on a live route.
 5. **Re-fetch P** and diff the watch section against the table above (price, free first check, how to start, limits).
 6. **Slug.** `x402-standard-buyer-check` (the brief suggested `x402-stock-buyer-check`; "standard" matches P's headline). Decide before the first post; X caches by URL.

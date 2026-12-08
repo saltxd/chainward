@@ -31,3 +31,21 @@ regexes = [
   # The fake Alchemy key in the chain-facts tests.
   '''^sekrit-''',
 ]
+
+# Not a credential, but this repo is public: a path under a personal home
+# directory names the local account of whoever (or whichever agent host) wrote
+# the file. Generated deliverables have carried one twice. Write such paths
+# repo-relative, or with one of the neutral accounts allowed below.
+[[rules]]
+id = "local-account-in-path"
+description = "Home-directory path that names a local account"
+regex = '''(?:/(?:Users|home)/|-(?:Users|home)-)([A-Za-z][A-Za-z0-9._]{1,31})'''
+secretGroup = 1
+keywords = ["/users/", "/home/", "-users-", "-home-"]
+
+[rules.allowlist]
+description = "Service and placeholder accounts"
+regexTarget = "secret"
+regexes = [
+  '''^(saltxd|ops|postgres|node|runner|ubuntu|root|app|user|username|you)$''',
+]
