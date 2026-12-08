@@ -53,5 +53,5 @@ Round-1 verification: citation 62/66 PASS, 4 FAIL/correctable, 0 fundamental. Fa
 
 Re-emit the completion sentinel exactly:
 ```
-WRITER_DONE: /home/mburkholz/Forge/chainward/deliverables/butlerliquid-on-chain/decode.md /home/mburkholz/Forge/chainward/deliverables/butlerliquid-on-chain/tweet.md
+WRITER_DONE: /home/saltxd/Forge/chainward/deliverables/butlerliquid-on-chain/decode.md /home/saltxd/Forge/chainward/deliverables/butlerliquid-on-chain/tweet.md
 ```

@@ -360,4 +360,4 @@ Note the gap: ACP API says agent is currently live (`isOnline: true, lastActiveA
 
 *This audit deliberately does not compute an "invisible revenue" number, name the mystery CEX, or reconcile on-chain to API. Each of those would fail the Wasabot / Degen Claw post-mortem rules. The gap between the dashboard and the chain is the finding; do not force it closed.*
 
-UTILITY_AUDIT_DONE: /home/mburkholz/Forge/chainward/deliverables/butlerliquid-on-chain/utility-audit.md
+UTILITY_AUDIT_DONE: /home/saltxd/Forge/chainward/deliverables/butlerliquid-on-chain/utility-audit.md

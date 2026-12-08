@@ -254,4 +254,4 @@ The residual "all other holders" bucket (1.79%) is calculated as `1B – (top-10
 | 24h volume $121.61 | Blockscout token API `volume_24h` | HTTP GET |
 | 45,734 lifetime transfers, 6,156 holders | Blockscout `/api/v2/tokens/0x15dd…/counters` | HTTP GET |
 
-TOKEN_ECONOMICS_DONE: /home/mburkholz/Forge/chainward/deliverables/butlerliquid-on-chain/token-economics.md
+TOKEN_ECONOMICS_DONE: /home/saltxd/Forge/chainward/deliverables/butlerliquid-on-chain/token-economics.md
