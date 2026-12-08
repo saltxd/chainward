@@ -91,8 +91,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(gel@2.2.0)(postgres@3.4.8)
       ioredis:
-        specifier: ^5.4.0
-        version: 5.9.3
+        specifier: ^6.1.0
+        version: 6.1.0
       pino:
         specifier: ^9.5.0
         version: 9.14.0
@@ -173,8 +173,8 @@ importers:
         specifier: ^4.13.23
         version: 4.13.24
       ioredis:
-        specifier: ^5.4.0
-        version: 5.9.3
+        specifier: ^6.1.0
+        version: 6.1.0
       jose:
         specifier: ^6.2.19
         version: 6.3.1
@@ -460,8 +460,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(gel@2.2.0)(postgres@3.4.8)
       ioredis:
-        specifier: ^5.4.0
-        version: 5.9.3
+        specifier: ^6.1.0
+        version: 6.1.0
       pino:
         specifier: ^9.6.0
         version: 9.14.0
@@ -537,8 +537,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(gel@2.2.0)(postgres@3.4.8)
       ioredis:
-        specifier: ^5.4.0
-        version: 5.9.3
+        specifier: ^6.1.0
+        version: 6.1.0
     devDependencies:
       '@types/node':
         specifier: ^22.10.0
@@ -1835,6 +1835,9 @@ packages:
 
   '@ioredis/commands@1.5.0':
     resolution: {integrity: sha512-eUgLqrMf8nJkZxT24JvVRrQya1vZkQh8BBeYNwGDqa5I0VUi8ACx7uFvAaLxintokpTenkK6DASvo/bvNbBGow==}
+
+  '@ioredis/commands@2.4.0':
+    resolution: {integrity: sha512-fyu7ZM5RvtsYZ3pz4DFlPqSGB3aoVD9ir0vL6/TLtRo8EMuC7f0Z+qGBskDkUL/gJs5fzelxityZAfNNUCrVrQ==}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -6462,6 +6465,10 @@ packages:
     resolution: {integrity: sha512-VI5tMCdeoxZWU5vjHWsiE/Su76JGhBvWF1MJnV9ZtGltHk9BmD48oDq8Tj8haZ85aceXZMxLNDQZRVo5QKNgXA==}
     engines: {node: '>=12.22.0'}
 
+  ioredis@6.1.0:
+    resolution: {integrity: sha512-0ooWUoxEiWEcCA0FFBsmCnYHnjiFgWPQwA144NxpQzLIVkW20JUjAoKtMg+7spFn+6OAI68XwpcLcGKW5xe4UA==}
+    engines: {node: '>=20.0.0'}
+
   ip-address@10.7.6:
     resolution: {integrity: sha512-00LYkM6byILa9eQIx6qoaXCM40xTLd56AZ4vyaPW3YTyb49VZYPo5xsiAq4tuQ54GH4R7gVdYScJ1B7B77PuTg==}
     engines: {node: '>= 12'}
@@ -10662,6 +10669,8 @@ snapshots:
 
   '@ioredis/commands@1.5.0': {}
 
+  '@ioredis/commands@2.4.0': {}
+
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -10943,7 +10952,7 @@ snapshots:
       '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
       '@types/debug': 4.1.12
-      debug: 4.3.4
+      debug: 4.4.3
       pony-cause: 2.1.11
       semver: 7.8.6
       uuid: 9.0.1
@@ -18060,6 +18069,16 @@ snapshots:
       lodash.isarguments: 3.1.0
       redis-errors: 1.2.0
       redis-parser: 3.0.0
+      standard-as-callback: 2.1.0
+    transitivePeerDependencies:
+      - supports-color
+
+  ioredis@6.1.0:
+    dependencies:
+      '@ioredis/commands': 2.4.0
+      debug: 4.4.3
+      denque: 2.1.0
+      redis-errors: 1.2.0
       standard-as-callback: 2.1.0
     transitivePeerDependencies:
       - supports-color
