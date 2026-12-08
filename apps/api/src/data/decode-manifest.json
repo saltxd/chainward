@@ -1,6 +1,219 @@
 {
   "decodes": [
     {
+      "slug": "erc8004-base-registry",
+      "title": "Base's ERC-8004 Registry Is 90% One Platform, and Most of Its Five Stars Come in Pairs",
+      "subtitle": "Base added 1.07M agent IDs since Oct 1; 98% are Central City passports. Its 123,072 ratings are all 5 stars, almost all from 8 key pairs.",
+      "date": "2026-12-03",
+      "url": "https://chainward.ai/decodes/erc8004-base-registry",
+      "addresses": [
+        "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432",
+        "0x8004baa17c55a88189ae136b182e5fda19de9b63",
+        "0x0ba5ed0c6aa8c49038f819e587e2633c4a9f428a",
+        "0x2faeb0760d4230ef2ac21496bb4f0b47d634fd4c",
+        "0xbbd1b99822d03a1c46f8b4c063dd1a66fcca1d47",
+        "0x8bf5b18b733a864c17cd92615cd45d833fcfe105",
+        "0xa1392c6af726975769720fcec0d5d0663379fd05",
+        "0x8fe8724cd897bcd2b20a0ac6d4c5dab99a412def",
+        "0x9d77a018d80ca6fe0793832c62896f294725d369",
+        "0x6be4870e13c0668433df755a1c5defbcff0d2baa"
+      ]
+    },
+    {
+      "slug": "anthropic-token-220k-pool",
+      "title": "A Token Named 'Anthropic' Showed $55.7M of Volume. One Wallet Was Behind 99.99% of It.",
+      "subtitle": "Trackers showed $10.3M of liquidity and $55.7M of volume. The real USDC was $220k, the operator's own, and it was withdrawn on Nov 1.",
+      "date": "2026-11-01",
+      "url": "https://chainward.ai/decodes/anthropic-token-220k-pool",
+      "addresses": [
+        "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea",
+        "0x6d5a76d1e0e9ff1d39e84a8ac8365770290f6715",
+        "0xabdab1f958150afc18c5f2f917a9eb542fb73450",
+        "0xeb2018cb61953898e049f24d7439f95d58d92e75",
+        "0xc733c04fe93866ad5a7aa8e7018a07aba11db9f1",
+        "0x5d9f8263936fcea944b72f2b51fe02f6e70f0b94"
+      ]
+    },
+    {
+      "slug": "fbi-608-wallets-that-never-spent",
+      "title": "The FBI Listed 628 Addresses. Not One of the 608 Ethereum Wallets Has Ever Spent.",
+      "subtitle": "All 608 carry nonce 0 at block 26,316,390. Nothing is derived from them yet, and the attacker's own account is not on the list.",
+      "date": "2026-11-01",
+      "url": "https://chainward.ai/decodes/fbi-608-wallets-that-never-spent",
+      "addresses": [
+        "0x09b177e2227c7f351488c182c9b935d7ef7cb194",
+        "0x09b1f2b8662adf1aa17581e119acf6265d21b194",
+        "0xb8c47c38455c92cad28ba40569d0ff409c649cb1",
+        "0x00000000219ab540356cbb839cbe05303d7705fa",
+        "0xe6b97aa1490c93c28a14d86c13c9dc9c950643ed"
+      ]
+    },
+    {
+      "slug": "x402-one-platforms-own-volume",
+      "title": "The x402 Growth Curve Is One Platform's Own Volume",
+      "subtitle": "Base x402 volume is up 22x since Oct 19. We ran DefiLlama's query against the blocks: 95% is one facilitator, which warned about this first.",
+      "date": "2026-10-31",
+      "url": "https://chainward.ai/decodes/x402-one-platforms-own-volume",
+      "addresses": [
+        "0x3be45f576696a2fd5a93c1330cd19f1607ab311d"
+      ]
+    },
+    {
+      "slug": "ax1-console-x402-demand",
+      "title": "About Half of AX1 Console's Agent Runs Were Paid With AX1's Own USDC",
+      "subtitle": "We checked all 677,593 of AX1 Console's x402 payments. About half were paid with USDC that AX1's own wallets gave out as prizes and credit.",
+      "date": "2026-10-30",
+      "url": "https://chainward.ai/decodes/ax1-console-x402-demand",
+      "addresses": [
+        "0x0e15b2ad2b48171487c6c368b7c7146ddb7281b6",
+        "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+        "0x10ba273982ddf5f2a35bc97725848b9dc1d82bb0",
+        "0x162f10a4a373a291d55b04dc1d312779215019bc",
+        "0xea8bbe4f9c4ef9fbaaccafe8ee2e5e5c176995d9",
+        "0xc4e807b8218036d322f70e77d31f0003af0c9fb5",
+        "0xd1a39ec29bb9e3f21c15653c5903a5183669e986",
+        "0xfadc10cbe04085a75df944795caabfcfb75a46f4",
+        "0xf79b27ed5b97bc8b11b1a6f4908aa552b8f04078",
+        "0xa70ffa6bc3407010828ed5fcd918a8b57d3df1d6",
+        "0x85b2e6b53f05f4289b07062bf9f30cfc8808a13a",
+        "0x7cd01dd1956b135755cdce0b07c9decefaa9fbc3",
+        "0xeed165e3a6142f7e1b5720cf97d4a33ba808a06b",
+        "0x3dd6f35c88f3ae22feccbde524caf9874aab1af7",
+        "0x23d137182e9debfe42ceed9f07f2fa7d8460d224"
+      ]
+    },
+    {
+      "slug": "binance-7702-delegation",
+      "title": "Binance's Hot Wallet Was Signed Over to the Attacker for 3 Hours, 49 Minutes and 36 Seconds",
+      "subtitle": "An EIP-7702 delegation installed 3 minutes 24 seconds before the sweep, on 50 authorizations signed minutes earlier. Closed 00:10:35 UTC.",
+      "date": "2026-10-30",
+      "url": "https://chainward.ai/decodes/binance-7702-delegation",
+      "addresses": [
+        "0x53bd38b816c23e74134786c29a8c18d792777998",
+        "0x7c8601d4645b93cea45f71e118a729332e6b5ca0",
+        "0x28c6c06298d514db089934071355e5743bf21d60",
+        "0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c",
+        "0xef010063e842b054bd624a465454d533c33f573e",
+        "0x63e842b054bd624a465454d533c33f573e9c6fae",
+        "0xafbf94c92a8d749988411669fa14d4f8866d9b44",
+        "0x0000000000000000000000000000000000000000",
+        "0xad99264d5532ae0dd04b2004eebda05f25657e70",
+        "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+        "0xd4e08d3ef0cb02a75922913c61984fbf7fe4bbc4",
+        "0xee7ae85f2fe2239e27d9c1e23fffe168d63b4055",
+        "0x0000000000be226afde21672a5e4adc45692e69d",
+        "0x8532fa14acaf483729c449b8458aeddb900543d4",
+        "0x31635438e2aa090a6e40afe91bd1c0452f3bbd73",
+        "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "0x9749292d74fd460982d0912ea9515ea24736c762",
+        "0x9749110a86941480dbefca1efdc0ceb528a0c762",
+        "0x0ddf0480016e6bcb2c1f5d190d221fba1320697e",
+        "0x0ddf2795c768e21415fe758f7962a6cbf111697e"
+      ]
+    },
+    {
+      "slug": "four-agents-one-wallet",
+      "title": "Four Virtuals Agents, One Wallet, 77 Seconds Apart",
+      "subtitle": "One wallet made four Virtuals agents in 77 seconds. All four were top-20 earners, and most of their buyers are the same 1,100 wallets.",
+      "date": "2026-10-29",
+      "url": "https://chainward.ai/decodes/four-agents-one-wallet",
+      "addresses": [
+        "0x476fff09a555c223e98c1e8571676fcca7af9849",
+        "0x3296142323ef5fce90bec4533e8f0dc0f1a2df49",
+        "0xd4d1e8f000bce71b2fe89d59989fcd2cd5128275",
+        "0xa6c9ba866992cfd7fd6460ba912bfa405ada9df0",
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+      ]
+    },
+    {
+      "slug": "x402-standard-buyer-check",
+      "title": "Six Ways a 402 Breaks a Standard x402 Buyer",
+      "subtitle": "A standard x402 buyer read 1,391 live 402s without paying. 39 had a seller mistake: 33 fail, 6 sign payments valid a week or more.",
+      "date": "2026-10-28",
+      "url": "https://chainward.ai/decodes/x402-standard-buyer-check",
+      "addresses": []
+    },
+    {
+      "slug": "solana-drain-48-wallets",
+      "title": "48 Solana Wallets Emptied in 94 Seconds, Each With Its Own Key",
+      "subtitle": "A script holding stolen private keys took 9,408 SOL (about $953,000) from nine owners on Oct 26. Revoking approvals would not have helped. What the chain shows, what Bloom says, and what neither can show yet.",
+      "date": "2026-10-26",
+      "url": "https://chainward.ai/decodes/solana-drain-48-wallets",
+      "addresses": []
+    },
+    {
+      "slug": "address-poisoning-base",
+      "title": "A Look-Alike of Our Wallet Showed Up 104 Seconds After We Got Paid",
+      "subtitle": "One Base wallet copied about 439,000 payments in a week with look-alike addresses, for $53 of gas. It copies plain sends, not x402 payments.",
+      "date": "2026-10-22",
+      "url": "https://chainward.ai/decodes/address-poisoning-base",
+      "addresses": [
+        "0x43b2f01186fda9814c5f40770554ac68fd8304bd",
+        "0xcec19f99cfdaf19108dc7313855f2fe0eff23b9f",
+        "0x49652a25ec3aadf5b4abe30fcb3c61777593989d",
+        "0xfb329dcb45f3e01ef2d65ac9b5404dad3513c57e",
+        "0xd317b0263ae08a0983e45bc8fe4f049f8d861f26",
+        "0xaab62106e03a4a6b5cd7cc0dfc8a76bcb35514aa",
+        "0x5bf08d61e2504f9061a550af8d59a9446c584129",
+        "0x37e06e9414f47c276689e03cac4c1fbf83582080",
+        "0xf66a2af625a26275632cd61ce58531802e306d3c",
+        "0xe181e9466726e97c0d8515d2a26fb0cb8c9995d8",
+        "0xcbd4ce20181059d649a166b68d4152c62bdb355b",
+        "0x5866df92aecf2a262742e36110632735a529e98f",
+        "0x365cfe467f25fd6c46f34fa1dcae39e613a0b975",
+        "0x00045b02d01c66c6262b4fd355180bf9736c52ec",
+        "0xe0a9e6e7e8758a63e5e694480f24e9b19ae78716",
+        "0xda5eaccfd930f5533cdfa4e017e88727fedbf223",
+        "0x4972c8308f3103c9c4f1fe68b47b74daa4d1cd0f",
+        "0xb8ce0d7d9563e21da826d10b14ccd7e079196f49",
+        "0xfc2d416d91198b7e8fde0c2a052a8ebc9372c208",
+        "0x1762abd83b883d68a6d5feb9c2362f90d8ea6944",
+        "0x4660ae05016acc1e28bacad235c645cac831fde2",
+        "0x9a5281d6792e06f010b5f827c16b5ca71bc8f06b",
+        "0x3d8adf8d9abbc822eee3dd5ca2bd2144211091c2",
+        "0xb29fc5f3a4b5bb485fcfc7de5eeaeb53bffce1c7",
+        "0xe594c7dff5130f39aa7f38d946df7fb735f9e5ef",
+        "0x1b1d2149d656f8ca33fb633e6f642b5a2426b53d",
+        "0xd8a366b83fe08be62efec0a3ea548be75c68a070",
+        "0xf9a316b8044e757cf709f390583e671e0c087338",
+        "0x3363ca1cd47afdc1a324572b214be13964e150d5",
+        "0x4f6cc4efbb7d6dbf9bc0fb839e397d373361d75f"
+      ]
+    },
+    {
+      "slug": "venice-on-chain",
+      "title": "Venice's On-Chain Credit Burn Grew 2.35x Since July",
+      "subtitle": "A viral chart says Venice's API calls are up 400% since July. On Base, the swaps Venice runs to burn VVV for credit purchases grew about 2.35x in the same months. Its x402 payments stayed small and uneven, and staked DIEM stayed flat.",
+      "date": "2026-10-21",
+      "url": "https://chainward.ai/decodes/venice-on-chain",
+      "addresses": [
+        "0x4d65504418147bfa6c58c0cc070b46d6762bf225",
+        "0x35bc2414335180e2faf6bef3f85c79e5e24a6370"
+      ]
+    },
+    {
+      "slug": "px402-private-payments",
+      "title": "Private Agent Payments Are Live, and the Pool Has One Paying User",
+      "subtitle": "Two weeks in, px402's pool on Base has two funded reserves, one of them PRXVT's own $1 test. Privacy needs a crowd.",
+      "date": "2026-10-19",
+      "url": "https://chainward.ai/decodes/px402-private-payments",
+      "addresses": [
+        "0xdd31c57e8f7cac78090a516292f0c9dea6c6119f",
+        "0xf48758770e9633cda7ca261ef59c41aecdad0023",
+        "0xa116959ffe4f64b82e294ef2209b34423c078e9f",
+        "0xb1025af12f16dce40b27057d22d0518674857ab8",
+        "0x3a647497dc0d0806991ada9752cafeee34553d1e",
+        "0x6f890cc63aa57da9695528c9f5e3434897b32b8e",
+        "0x6e3e7840ba3b991072eb09482513b17e51591a87",
+        "0x47e5499c44ecf8c78da82b9b64183df1e301a0b4",
+        "0x941204003dae596af0b78ac36d33fb8b9bd8bbc9",
+        "0x4f4ef46861ce93cc42a9352921130a85982561d2",
+        "0xd8f4212c2d13f77d29f7ce791182df8f765d20ce",
+        "0xe17bdf42f57d7050210a3ea9b7b30a98ad263f7e",
+        "0xa4416674f9cbd4b8986b315be5ef3a08a4c08285"
+      ]
+    },
+    {
       "slug": "x402-top-ten-self-funded",
       "title": "Three of the Top Ten x402 Sellers on Agent402's Board Pay Their Own Buyers",
       "subtitle": "On Oct 13, ranks 1, 5 and 7 on Agent402's 7-day x402 leaderboard were sellers whose buyers got their money from the seller. One of them runs a ring of 489 wallets through a facilitator.",
@@ -595,16 +808,346 @@
     }
   ],
   "byAddress": {
+    "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432": [
+      "erc8004-base-registry",
+      "bsc-erc8004-registry",
+      "set-and-earn-week-one"
+    ],
+    "0x8004baa17c55a88189ae136b182e5fda19de9b63": [
+      "erc8004-base-registry"
+    ],
+    "0x0ba5ed0c6aa8c49038f819e587e2633c4a9f428a": [
+      "erc8004-base-registry"
+    ],
+    "0x2faeb0760d4230ef2ac21496bb4f0b47d634fd4c": [
+      "erc8004-base-registry"
+    ],
+    "0xbbd1b99822d03a1c46f8b4c063dd1a66fcca1d47": [
+      "erc8004-base-registry"
+    ],
+    "0x8bf5b18b733a864c17cd92615cd45d833fcfe105": [
+      "erc8004-base-registry"
+    ],
+    "0xa1392c6af726975769720fcec0d5d0663379fd05": [
+      "erc8004-base-registry"
+    ],
+    "0x8fe8724cd897bcd2b20a0ac6d4c5dab99a412def": [
+      "erc8004-base-registry"
+    ],
+    "0x9d77a018d80ca6fe0793832c62896f294725d369": [
+      "erc8004-base-registry"
+    ],
+    "0x6be4870e13c0668433df755a1c5defbcff0d2baa": [
+      "erc8004-base-registry"
+    ],
+    "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea": [
+      "anthropic-token-220k-pool"
+    ],
+    "0x6d5a76d1e0e9ff1d39e84a8ac8365770290f6715": [
+      "anthropic-token-220k-pool"
+    ],
+    "0xabdab1f958150afc18c5f2f917a9eb542fb73450": [
+      "anthropic-token-220k-pool"
+    ],
+    "0xeb2018cb61953898e049f24d7439f95d58d92e75": [
+      "anthropic-token-220k-pool"
+    ],
+    "0xc733c04fe93866ad5a7aa8e7018a07aba11db9f1": [
+      "anthropic-token-220k-pool"
+    ],
+    "0x5d9f8263936fcea944b72f2b51fe02f6e70f0b94": [
+      "anthropic-token-220k-pool"
+    ],
+    "0x09b177e2227c7f351488c182c9b935d7ef7cb194": [
+      "fbi-608-wallets-that-never-spent"
+    ],
+    "0x09b1f2b8662adf1aa17581e119acf6265d21b194": [
+      "fbi-608-wallets-that-never-spent"
+    ],
+    "0xb8c47c38455c92cad28ba40569d0ff409c649cb1": [
+      "fbi-608-wallets-that-never-spent"
+    ],
+    "0x00000000219ab540356cbb839cbe05303d7705fa": [
+      "fbi-608-wallets-that-never-spent"
+    ],
+    "0xe6b97aa1490c93c28a14d86c13c9dc9c950643ed": [
+      "fbi-608-wallets-that-never-spent"
+    ],
+    "0x3be45f576696a2fd5a93c1330cd19f1607ab311d": [
+      "x402-one-platforms-own-volume"
+    ],
+    "0x0e15b2ad2b48171487c6c368b7c7146ddb7281b6": [
+      "ax1-console-x402-demand"
+    ],
+    "0x7284d41b5b852f2bd4c99bdf95043d84452d299c": [
+      "ax1-console-x402-demand",
+      "x402-top-ten-self-funded",
+      "x402-on-base"
+    ],
+    "0x10ba273982ddf5f2a35bc97725848b9dc1d82bb0": [
+      "ax1-console-x402-demand"
+    ],
+    "0x162f10a4a373a291d55b04dc1d312779215019bc": [
+      "ax1-console-x402-demand"
+    ],
+    "0xea8bbe4f9c4ef9fbaaccafe8ee2e5e5c176995d9": [
+      "ax1-console-x402-demand"
+    ],
+    "0xc4e807b8218036d322f70e77d31f0003af0c9fb5": [
+      "ax1-console-x402-demand"
+    ],
+    "0xd1a39ec29bb9e3f21c15653c5903a5183669e986": [
+      "ax1-console-x402-demand"
+    ],
+    "0xfadc10cbe04085a75df944795caabfcfb75a46f4": [
+      "ax1-console-x402-demand"
+    ],
+    "0xf79b27ed5b97bc8b11b1a6f4908aa552b8f04078": [
+      "ax1-console-x402-demand"
+    ],
+    "0xa70ffa6bc3407010828ed5fcd918a8b57d3df1d6": [
+      "ax1-console-x402-demand"
+    ],
+    "0x85b2e6b53f05f4289b07062bf9f30cfc8808a13a": [
+      "ax1-console-x402-demand"
+    ],
+    "0x7cd01dd1956b135755cdce0b07c9decefaa9fbc3": [
+      "ax1-console-x402-demand"
+    ],
+    "0xeed165e3a6142f7e1b5720cf97d4a33ba808a06b": [
+      "ax1-console-x402-demand"
+    ],
+    "0x3dd6f35c88f3ae22feccbde524caf9874aab1af7": [
+      "ax1-console-x402-demand",
+      "x402-on-base"
+    ],
+    "0x23d137182e9debfe42ceed9f07f2fa7d8460d224": [
+      "ax1-console-x402-demand"
+    ],
+    "0x53bd38b816c23e74134786c29a8c18d792777998": [
+      "binance-7702-delegation"
+    ],
+    "0x7c8601d4645b93cea45f71e118a729332e6b5ca0": [
+      "binance-7702-delegation"
+    ],
+    "0x28c6c06298d514db089934071355e5743bf21d60": [
+      "binance-7702-delegation"
+    ],
+    "0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c": [
+      "binance-7702-delegation"
+    ],
+    "0xef010063e842b054bd624a465454d533c33f573e": [
+      "binance-7702-delegation"
+    ],
+    "0x63e842b054bd624a465454d533c33f573e9c6fae": [
+      "binance-7702-delegation"
+    ],
+    "0xafbf94c92a8d749988411669fa14d4f8866d9b44": [
+      "binance-7702-delegation"
+    ],
+    "0x0000000000000000000000000000000000000000": [
+      "binance-7702-delegation"
+    ],
+    "0xad99264d5532ae0dd04b2004eebda05f25657e70": [
+      "binance-7702-delegation"
+    ],
+    "0xdfd5293d8e347dfe59e90efd55b2956a1343963d": [
+      "binance-7702-delegation"
+    ],
+    "0xd4e08d3ef0cb02a75922913c61984fbf7fe4bbc4": [
+      "binance-7702-delegation"
+    ],
+    "0xee7ae85f2fe2239e27d9c1e23fffe168d63b4055": [
+      "binance-7702-delegation",
+      "x402-on-base-two-weeks-later",
+      "x402-on-base"
+    ],
+    "0x0000000000be226afde21672a5e4adc45692e69d": [
+      "binance-7702-delegation"
+    ],
+    "0x8532fa14acaf483729c449b8458aeddb900543d4": [
+      "binance-7702-delegation"
+    ],
+    "0x31635438e2aa090a6e40afe91bd1c0452f3bbd73": [
+      "binance-7702-delegation"
+    ],
+    "0xdac17f958d2ee523a2206206994597c13d831ec7": [
+      "binance-7702-delegation"
+    ],
+    "0x9749292d74fd460982d0912ea9515ea24736c762": [
+      "binance-7702-delegation"
+    ],
+    "0x9749110a86941480dbefca1efdc0ceb528a0c762": [
+      "binance-7702-delegation"
+    ],
+    "0x0ddf0480016e6bcb2c1f5d190d221fba1320697e": [
+      "binance-7702-delegation"
+    ],
+    "0x0ddf2795c768e21415fe758f7962a6cbf111697e": [
+      "binance-7702-delegation"
+    ],
+    "0x476fff09a555c223e98c1e8571676fcca7af9849": [
+      "four-agents-one-wallet"
+    ],
+    "0x3296142323ef5fce90bec4533e8f0dc0f1a2df49": [
+      "four-agents-one-wallet"
+    ],
+    "0xd4d1e8f000bce71b2fe89d59989fcd2cd5128275": [
+      "four-agents-one-wallet"
+    ],
+    "0xa6c9ba866992cfd7fd6460ba912bfa405ada9df0": [
+      "four-agents-one-wallet",
+      "butlerliquid-on-chain",
+      "degen-claw-on-chain",
+      "bridgekitty-on-chain",
+      "live-leaderboard-2026-04"
+    ],
+    "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": [
+      "four-agents-one-wallet",
+      "x402-top-ten-self-funded",
+      "bridgekitty-on-chain"
+    ],
+    "0x43b2f01186fda9814c5f40770554ac68fd8304bd": [
+      "address-poisoning-base"
+    ],
+    "0xcec19f99cfdaf19108dc7313855f2fe0eff23b9f": [
+      "address-poisoning-base"
+    ],
+    "0x49652a25ec3aadf5b4abe30fcb3c61777593989d": [
+      "address-poisoning-base"
+    ],
+    "0xfb329dcb45f3e01ef2d65ac9b5404dad3513c57e": [
+      "address-poisoning-base"
+    ],
+    "0xd317b0263ae08a0983e45bc8fe4f049f8d861f26": [
+      "address-poisoning-base"
+    ],
+    "0xaab62106e03a4a6b5cd7cc0dfc8a76bcb35514aa": [
+      "address-poisoning-base"
+    ],
+    "0x5bf08d61e2504f9061a550af8d59a9446c584129": [
+      "address-poisoning-base"
+    ],
+    "0x37e06e9414f47c276689e03cac4c1fbf83582080": [
+      "address-poisoning-base"
+    ],
+    "0xf66a2af625a26275632cd61ce58531802e306d3c": [
+      "address-poisoning-base"
+    ],
+    "0xe181e9466726e97c0d8515d2a26fb0cb8c9995d8": [
+      "address-poisoning-base"
+    ],
+    "0xcbd4ce20181059d649a166b68d4152c62bdb355b": [
+      "address-poisoning-base"
+    ],
+    "0x5866df92aecf2a262742e36110632735a529e98f": [
+      "address-poisoning-base"
+    ],
+    "0x365cfe467f25fd6c46f34fa1dcae39e613a0b975": [
+      "address-poisoning-base"
+    ],
+    "0x00045b02d01c66c6262b4fd355180bf9736c52ec": [
+      "address-poisoning-base"
+    ],
+    "0xe0a9e6e7e8758a63e5e694480f24e9b19ae78716": [
+      "address-poisoning-base"
+    ],
+    "0xda5eaccfd930f5533cdfa4e017e88727fedbf223": [
+      "address-poisoning-base"
+    ],
+    "0x4972c8308f3103c9c4f1fe68b47b74daa4d1cd0f": [
+      "address-poisoning-base"
+    ],
+    "0xb8ce0d7d9563e21da826d10b14ccd7e079196f49": [
+      "address-poisoning-base"
+    ],
+    "0xfc2d416d91198b7e8fde0c2a052a8ebc9372c208": [
+      "address-poisoning-base"
+    ],
+    "0x1762abd83b883d68a6d5feb9c2362f90d8ea6944": [
+      "address-poisoning-base"
+    ],
+    "0x4660ae05016acc1e28bacad235c645cac831fde2": [
+      "address-poisoning-base"
+    ],
+    "0x9a5281d6792e06f010b5f827c16b5ca71bc8f06b": [
+      "address-poisoning-base"
+    ],
+    "0x3d8adf8d9abbc822eee3dd5ca2bd2144211091c2": [
+      "address-poisoning-base"
+    ],
+    "0xb29fc5f3a4b5bb485fcfc7de5eeaeb53bffce1c7": [
+      "address-poisoning-base"
+    ],
+    "0xe594c7dff5130f39aa7f38d946df7fb735f9e5ef": [
+      "address-poisoning-base"
+    ],
+    "0x1b1d2149d656f8ca33fb633e6f642b5a2426b53d": [
+      "address-poisoning-base"
+    ],
+    "0xd8a366b83fe08be62efec0a3ea548be75c68a070": [
+      "address-poisoning-base"
+    ],
+    "0xf9a316b8044e757cf709f390583e671e0c087338": [
+      "address-poisoning-base"
+    ],
+    "0x3363ca1cd47afdc1a324572b214be13964e150d5": [
+      "address-poisoning-base"
+    ],
+    "0x4f6cc4efbb7d6dbf9bc0fb839e397d373361d75f": [
+      "address-poisoning-base"
+    ],
+    "0x4d65504418147bfa6c58c0cc070b46d6762bf225": [
+      "venice-on-chain"
+    ],
+    "0x35bc2414335180e2faf6bef3f85c79e5e24a6370": [
+      "venice-on-chain"
+    ],
+    "0xdd31c57e8f7cac78090a516292f0c9dea6c6119f": [
+      "px402-private-payments"
+    ],
+    "0xf48758770e9633cda7ca261ef59c41aecdad0023": [
+      "px402-private-payments"
+    ],
+    "0xa116959ffe4f64b82e294ef2209b34423c078e9f": [
+      "px402-private-payments"
+    ],
+    "0xb1025af12f16dce40b27057d22d0518674857ab8": [
+      "px402-private-payments"
+    ],
+    "0x3a647497dc0d0806991ada9752cafeee34553d1e": [
+      "px402-private-payments"
+    ],
+    "0x6f890cc63aa57da9695528c9f5e3434897b32b8e": [
+      "px402-private-payments"
+    ],
+    "0x6e3e7840ba3b991072eb09482513b17e51591a87": [
+      "px402-private-payments"
+    ],
+    "0x47e5499c44ecf8c78da82b9b64183df1e301a0b4": [
+      "px402-private-payments"
+    ],
+    "0x941204003dae596af0b78ac36d33fb8b9bd8bbc9": [
+      "px402-private-payments"
+    ],
+    "0x4f4ef46861ce93cc42a9352921130a85982561d2": [
+      "px402-private-payments"
+    ],
+    "0xd8f4212c2d13f77d29f7ce791182df8f765d20ce": [
+      "px402-private-payments"
+    ],
+    "0xe17bdf42f57d7050210a3ea9b7b30a98ad263f7e": [
+      "px402-private-payments"
+    ],
+    "0xa4416674f9cbd4b8986b315be5ef3a08a4c08285": [
+      "px402-private-payments"
+    ],
     "0x589a2314a2e05f45e40c4823da3ba58d421db3d8": [
       "x402-top-ten-self-funded",
       "x402-on-base-two-weeks-later"
     ],
     "0x0f99fc0cbd7a114b2da171fda5a0167858f7afc2": [
       "x402-top-ten-self-funded"
-    ],
-    "0x7284d41b5b852f2bd4c99bdf95043d84452d299c": [
-      "x402-top-ten-self-funded",
-      "x402-on-base"
     ],
     "0xe9030014f5dae217d0a152f02a043567b16c1abf": [
       "x402-top-ten-self-funded",
@@ -697,10 +1240,6 @@
     ],
     "0x8094fb79556bb4f20f8eccda6a4e1b11c51d7676": [
       "x402-top-ten-self-funded"
-    ],
-    "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": [
-      "x402-top-ten-self-funded",
-      "bridgekitty-on-chain"
     ],
     "0x30c2282e7e238a977ec710cf67a5d1e1a1bfe85f": [
       "x402-closed-six"
@@ -896,10 +1435,6 @@
     "0x6daf035ccd9fcdd5e88058adf9a31df034383f5d": [
       "bankr-staking-who-earns"
     ],
-    "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432": [
-      "bsc-erc8004-registry",
-      "set-and-earn-week-one"
-    ],
     "0x9708738b65a866def24973f5d916dd8a8816208b": [
       "bsc-erc8004-registry",
       "set-and-earn-week-one"
@@ -957,10 +1492,6 @@
     ],
     "0x0beade8a82de601ba91a39330cd163fd9aa7514a": [
       "x402-on-base-two-weeks-later"
-    ],
-    "0xee7ae85f2fe2239e27d9c1e23fffe168d63b4055": [
-      "x402-on-base-two-weeks-later",
-      "x402-on-base"
     ],
     "0xacc7aebf890612432522c7971cf3882272cdb406": [
       "x402-on-base-two-weeks-later"
@@ -1350,9 +1881,6 @@
     "0x171edde4606c9d517282abf105208bcadf37f67b": [
       "x402-on-base"
     ],
-    "0x3dd6f35c88f3ae22feccbde524caf9874aab1af7": [
-      "x402-on-base"
-    ],
     "0x93862e5b2b1fa10a01772e7e9ca7cdc7deb5ca25": [
       "x402-on-base"
     ],
@@ -1422,12 +1950,6 @@
     ],
     "0x0b2b0883f344b6d7b6c7094a13a656ba03b9bfa4": [
       "butlerliquid-on-chain"
-    ],
-    "0xa6c9ba866992cfd7fd6460ba912bfa405ada9df0": [
-      "butlerliquid-on-chain",
-      "degen-claw-on-chain",
-      "bridgekitty-on-chain",
-      "live-leaderboard-2026-04"
     ],
     "0xf70da97812cb96acdf810712aa562db8dfa3dbef": [
       "butlerliquid-on-chain"

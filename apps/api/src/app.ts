@@ -23,13 +23,23 @@ import { telemetry } from './routes/telemetry.js';
 import { x402Board } from './routes/x402Board.js';
 import { setAndEarnBoard } from './routes/setAndEarnBoard.js';
 import { paid, requireKnownSlug } from './routes/paid.js';
+import { nearAuthorize } from './routes/nearAuthorize.js';
 import { handleError } from './middleware/errorHandler.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { x402InFlightLock } from './middleware/x402InFlight.js';
+import { x402NoteChargedGoneClient } from './middleware/x402ClientGone.js';
 import { logger } from './lib/logger.js';
 import { apiHomePage, x402DiscoveryDocument, x402OpenApiDocument, x402PublicUrl } from './lib/x402.js';
 import { walletPaid, walletV1 } from './routes/walletLookup.js';
-import { checkPaidInput, parseCounterpartyInput, parseDatasetAddress, parseHireInput, parseSanctionsAddress, parseSellerInput } from './lib/paidInput.js';
+import { parsePaidTokenInput, tokenCheck, tokenReport } from './routes/tokenCheck.js';
+import {
+  checkPaidInput,
+  parseCounterpartyInput,
+  parseDatasetAddress,
+  parseHireInput,
+  parseSanctionsAddress,
+  parseSellerInput,
+} from './lib/paidInput.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { createServer as createMcpServer } from 'chainward-mcp-server/server';
 
@@ -43,7 +53,11 @@ export interface AppOptions {
 /** The API's Hono app: every middleware and route, with no server, env or process hooks. */
 const INDEX402_VERIFY_HASH = '9ed1abee6b118a2073cf0ffc377486c2ef20dc86e12c5ac125a9dd64eae18183';
 // x402-list.com listing-update ownership proof (one line per issued token; public by design).
-const X402LIST_TOKENS = ['x402list-verify-uDXyA03gPZK-Op9QDLyA6u0zuakvq4DckwYTY-c-imY'];
+const X402LIST_TOKENS = [
+  'x402list-verify-uDXyA03gPZK-Op9QDLyA6u0zuakvq4DckwYTY-c-imY',
+  // 2026-10-20 update: the rug check and the other paid routes.
+  'x402list-verify-0HgDpL961ImJaGy-Epqb7XTII5rr7UCZ7vo1RgaY4po',
+];
 
 export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   const app = new Hono();
@@ -142,6 +156,9 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
       ['/api/risk/counterparty', checkPaidInput((c) => parseCounterpartyInput(c.req.query('address'), c.req.query('chain')))],
       ['/api/risk/ofac', checkPaidInput((c) => parseSanctionsAddress(c.req.query('address')))],
       ['/api/risk/wallet', checkPaidInput((c) => parseCounterpartyInput(c.req.query('address'), c.req.query('chain')))],
+      // The rug check also refuses an address that is not a token (400 NOT_A_TOKEN) here.
+      ['/api/risk/rugcheck', checkPaidInput(parsePaidTokenInput)],
+      ['/api/risk/token', checkPaidInput(parsePaidTokenInput)],
       ['/api/paid/:slug/file', checkPaidInput((c) => requireKnownSlug(c.req.param('slug')))],
       [
         '/api/paid/:slug/check',
@@ -154,6 +171,8 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
     for (const [path, checkInput] of paidPaths) {
       app.use(path, paidGetOnly);
       app.use(path, checkInput);
+      // Logs a settlement whose buyer had disconnected before the answer was sent.
+      app.use(path, x402NoteChargedGoneClient);
       app.use(path, x402PublicUrl);
       // One request per signed payment at a time: the payment middleware settles
       // only after the handler, so concurrent copies of one payment all ran it.
@@ -203,8 +222,12 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   app.route('/api/wallets', wallets);
   app.route('/api/public/agents', publicAgents);
   app.route('/api/public/decodes', publicDecodes);
-  // Before /api/risk, so its /:param routes never see /wallet.
+  // Before /api/risk, so its /:param routes never see /wallet, /rugcheck, /token or /token-report.
   app.route('/api/risk/wallet', walletPaid);
+  app.route('/api/risk/rugcheck', tokenCheck);
+  app.route('/api/risk/token', tokenCheck);
+  // The rug check, free for people on chainward.ai (not a paid path).
+  app.route('/api/risk/token-report', tokenReport);
   app.route('/api/risk', risk);
   app.route('/api/observatory', observatory);
   app.route('/api/digest', digest);
@@ -214,6 +237,8 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   app.route('/api/x402', x402Board);
   app.route('/api/set-and-earn', setAndEarnBoard);
   app.route('/api/paid', paid);
+  // The NEAR payment guard's signed verdict. Free, unlisted, 503 until its key is set.
+  app.route('/api/near', nearAuthorize);
   app.route('/v1', walletV1);
 
   // 404 handler

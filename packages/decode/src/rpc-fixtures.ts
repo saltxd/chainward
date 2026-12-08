@@ -1,9 +1,12 @@
 import {
   RISK_CHAINS,
+  baseBlockSecondsAt,
+  baseBlocksBack,
+  baseSecondsBetween,
   deriveNodeHead,
   getMaxHeadLagSec,
   riskChainExplorerApiKey,
-  riskChainRpcs,
+  riskChainLogRpcs,
   type RiskChainId,
   type RiskChainRpc,
 } from '@chainward/common';
@@ -37,8 +40,9 @@ import {
 
 export const DEFAULT_RPC_WINDOW_DAYS = 14;
 // Measured 2026-10-03 on rpc.sentio.xyz/bsc: 8 parallel eth_getLogs calls return in
-// the same ~250-800ms as 4; 16+ degrades. A 14-day window is ~540 calls at the
-// 10k-block cap, so 45s covers it at the fast end and truncates (honestly) otherwise.
+// the same ~250-800ms as 4; 16+ degrades. Spans since 2026-12-02: 5,000 blocks on the
+// first log endpoint (1,000 on the others), so a 14-day window is ~1,080 calls: 45s covers
+// it at the fast end and truncates (honestly) otherwise.
 const DEFAULT_SCAN_BUDGET_MS = 45_000;
 const DEFAULT_CONCURRENCY = 8;
 const DEFAULT_MAX_TRANSFERS = 2_000;
@@ -160,6 +164,8 @@ export interface ScanLogsInput {
   chunkBlocks: number;
   timeoutMs: number;
   rpcCall: RpcCall;
+  /** Only Transfer logs emitted by these token contracts (an `address` filter); omit for every token. */
+  tokens?: string[];
   concurrency?: number;
   budgetMs?: number;
   /** Stop scanning deeper once this many raw logs are in hand. */
@@ -181,11 +187,12 @@ async function getLogs(
   chunk: LogChunk,
   topics: (string | null)[],
   timeoutMs: number,
+  tokens?: string[],
 ): Promise<RpcLog[]> {
   const res = await rpcCall(
     rpcUrl,
     'eth_getLogs',
-    [{ fromBlock: '0x' + chunk.from.toString(16), toBlock: '0x' + chunk.to.toString(16), topics }],
+    [{ fromBlock: '0x' + chunk.from.toString(16), toBlock: '0x' + chunk.to.toString(16), ...(tokens?.length ? { address: tokens } : {}), topics }],
     timeoutMs,
   );
   return Array.isArray(res) ? (res as RpcLog[]) : [];
@@ -216,8 +223,8 @@ export async function scanTransferLogs(input: ScanLogsInput): Promise<ScanLogsRe
 
   const scanChunk = async (chunk: LogChunk): Promise<RpcLog[]> => {
     const [fromLogs, toLogs] = await Promise.all([
-      getLogs(input.rpcCall, input.rpcUrl, chunk, [TRANSFER_TOPIC, topic], input.timeoutMs),
-      getLogs(input.rpcCall, input.rpcUrl, chunk, [TRANSFER_TOPIC, null, topic], input.timeoutMs),
+      getLogs(input.rpcCall, input.rpcUrl, chunk, [TRANSFER_TOPIC, topic], input.timeoutMs, input.tokens),
+      getLogs(input.rpcCall, input.rpcUrl, chunk, [TRANSFER_TOPIC, null, topic], input.timeoutMs, input.tokens),
     ]);
     return [...fromLogs, ...toLogs];
   };
@@ -410,22 +417,26 @@ async function headAndRate(
   timeoutMs: number,
   nowMs: number,
   blockSecondsEstimate: number,
+  fixedSchedule: boolean,
 ): Promise<{ number: number; hash: string; timestamp: number; ageSeconds: number; blockSeconds: number }> {
   const head = await rpcCall(rpcUrl, 'eth_getBlockByNumber', ['latest', false], timeoutMs);
   const h = head as { number?: string; hash?: string; timestamp?: string } | null;
   const derived = deriveNodeHead(h ? { number: h.number ?? '', timestamp: h.timestamp ?? '' } : null, nowMs);
-  let blockSeconds = blockSecondsEstimate;
-  try {
-    const sampleNum = Math.max(1, derived.headNumber - BLOCK_TIME_SAMPLE_SPAN);
-    const old = (await rpcCall(rpcUrl, 'eth_getBlockByNumber', ['0x' + sampleNum.toString(16), false], timeoutMs)) as {
-      timestamp?: string;
-    } | null;
-    if (old?.timestamp) {
-      const measured = (derived.headTimestamp - parseInt(old.timestamp, 16)) / (derived.headNumber - sampleNum);
-      if (Number.isFinite(measured) && measured > 0) blockSeconds = measured;
+  // Base follows a known two-piece schedule: a sampled average would be wrong across the 2026-11-05 switch.
+  let blockSeconds = fixedSchedule ? baseBlockSecondsAt(derived.headNumber) : blockSecondsEstimate;
+  if (!fixedSchedule) {
+    try {
+      const sampleNum = Math.max(1, derived.headNumber - BLOCK_TIME_SAMPLE_SPAN);
+      const old = (await rpcCall(rpcUrl, 'eth_getBlockByNumber', ['0x' + sampleNum.toString(16), false], timeoutMs)) as {
+        timestamp?: string;
+      } | null;
+      if (old?.timestamp) {
+        const measured = (derived.headTimestamp - parseInt(old.timestamp, 16)) / (derived.headNumber - sampleNum);
+        if (Number.isFinite(measured) && measured > 0) blockSeconds = measured;
+      }
+    } catch {
+      // keep the estimate
     }
-  } catch {
-    // keep the estimate
   }
   return {
     number: derived.headNumber,
@@ -455,7 +466,7 @@ async function fetchFromRpc(
   const log = opts.logger;
   const maxLag = opts.maxHeadLagSec ?? getMaxHeadLagSec();
 
-  const head = await headAndRate(rpcCall, rpc.url, t, nowMs, cfg.blockSecondsEstimate);
+  const head = await headAndRate(rpcCall, rpc.url, t, nowMs, cfg.blockSecondsEstimate, chain === 'base');
   if (head.ageSeconds > maxLag) {
     throw new Error(`rpc-fixtures: ${rpc.url} head is ${head.ageSeconds}s old (> ${maxLag}s)`);
   }
@@ -464,7 +475,13 @@ async function fetchFromRpc(
   const windowDays = windowDaysFor(opts);
   const toBlock = head.number - HEAD_SAFETY_LAG;
   const windowBlocks = Math.round((windowDays * 86_400) / head.blockSeconds);
-  const fromBlock = Math.max(0, toBlock - windowBlocks + 1);
+  const fromBlock =
+    chain === 'base'
+      ? Math.max(0, baseBlocksBack(toBlock, windowDays * 86_400) + 1)
+      : Math.max(0, toBlock - windowBlocks + 1);
+  /** Days spanned by blocks [from, to]. */
+  const daysBetween = (from: number, to: number) =>
+    chain === 'base' ? baseSecondsBetween(from - 1, to) / 86_400 : ((to - from + 1) * head.blockSeconds) / 86_400;
 
   let transfers: { items: NodeTransfer[]; truncated: boolean; source: 'explorer_api' | 'rpc_logs' };
   let window: ScanWindow;
@@ -518,11 +535,11 @@ async function fetchFromRpc(
       head.number,
       head.timestamp,
       opts.maxTransfers ?? DEFAULT_MAX_TRANSFERS,
-      head.blockSeconds,
+      chain === 'base' ? undefined : head.blockSeconds,
     );
     transfers = { items: mapped.items, truncated: scan.truncated || mapped.truncated, source: 'rpc_logs' };
     // What was actually covered: the scanned block span at the measured block rate.
-    const scannedDays = ((toBlock - scan.scannedFromBlock + 1) * head.blockSeconds) / 86_400;
+    const scannedDays = daysBetween(scan.scannedFromBlock, toBlock);
     window = {
       days: scan.truncated ? Math.min(windowDays, Math.max(0, scannedDays)) : windowDays,
       requested_days: windowDays,
@@ -602,8 +619,9 @@ async function fetchFromRpc(
 
 /**
  * Fetch risk-check fixtures for `address` on a public-RPC chain. Tries each RPC
- * in order (env primary, then fallbacks), skipping any whose head is stale or
- * that cannot serve the newest log chunk. Cached per (chain, address) when a
+ * in log-scan order (riskChainLogRpcs: an env primary first, then widest span
+ * first), skipping any whose head is stale or that cannot serve the newest log
+ * chunk. Cached per (chain, address) when a
  * cache is supplied so the API's history gate / teaser and the worker's decode
  * seconds later share one scan.
  */
@@ -616,7 +634,8 @@ export async function fetchRpcFixtures(
   if (cached) return cached;
 
   const rpcCall: RpcCall = opts.rpcCall ?? ((url, method, params, timeoutMs) => jsonRpcResult(url, method, params, timeoutMs));
-  const rpcs = opts.rpcs ?? riskChainRpcs(chain);
+  // The transfer scan is most of the calls, so start on the endpoint with the widest log span.
+  const rpcs = opts.rpcs ?? riskChainLogRpcs(chain);
   const nowMs = (opts.now ?? Date.now)();
   let lastErr: unknown = null;
 

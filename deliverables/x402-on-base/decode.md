@@ -4,7 +4,7 @@ subtitle: "One week of x402 on Base (Sep 15–21): $128,977 settled. At least $5
 plain: "The second-biggest seller on x402 (pay-per-request payments between programs) on Base was paying for its own customers. At least 44% of a week's x402 money on Base went around in a loop."
 date: "2026-09-27"
 slug: "x402-on-base"
-seoTitle: "x402 on Base, One Week On-Chain: Seller-Funded Buyers, Cashback Rings and Round Trips (Sep 15–21)"
+seoTitle: "x402 on Base: The #2 Seller Funded Its Own Buyers"
 ---
 
 # The #2 x402 Seller on Base Funded Its Own Buyers
@@ -105,6 +105,8 @@ Not a loop, but worth knowing: Polymer's settler [`0x66c40946…`](https://base.
 ## Seeded buyers: neither a loop nor independent
 
 The top seller by count, the payTo x402scan lists for `ax1.vc` ([`0x7284d41b…`](https://base.blockscout.com/address/0x7284d41b5b852f2bd4c99bdf95043d84452d299c)), took **108,865 payments of exactly $0.02 from 775 buyers**, none of whom paid any other seller. At least 378 of those buyers were funded by one wallet, [`0x3dd6f35c…`](https://base.blockscout.com/address/0x3dd6f35c88f3ae22feccbde524caf9874aab1af7), which has sent **5,499 transfers of exactly $0.10**, five calls' worth, since at least Sep 18. We found no path from the seller back to that wallet, and the seller has never sent a token. This reads like an app seeding embedded wallets for its users; the chain can't show whether anyone paid for those credits off-chain. We counted it as ambiguous, not as a loop.
+
+> **Update, Oct 30, 2026.** We went back and measured it: about half of AX1 Console's agent runs were paid with AX1's own USDC, and 3,897 of 6,537 wallets made exactly five payments, the size of the free credit, and never paid again. The ambiguity flagged above is resolved in [about half of AX1 Console's agent runs were paid with AX1's own USDC](/decodes/ax1-console-x402-demand).
 
 ---
 

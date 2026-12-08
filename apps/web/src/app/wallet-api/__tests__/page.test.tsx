@@ -9,6 +9,13 @@ describe('/wallet-api', () => {
   const html = renderToStaticMarkup(<WalletApiPage />);
   const text = html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
+  it('documents the address-poisoning decoy hold and its field', () => {
+    expect(text).toContain('poisoning_decoy');
+    expect(text).toMatch(/never sent a transaction/);
+    expect(text).toContain('decoy.copies');
+    expect(text).not.toMatch(/another wallet really paid/);
+  });
+
   it('names the product', () => {
     expect(text).toContain('Wallet screening API');
   });
@@ -36,6 +43,12 @@ describe('/wallet-api', () => {
     for (const field of ['hold', 'review', 'no_flags', 'first_funder', 'age_days', 'sanctioned']) {
       expect(text).toContain(field);
     }
+  });
+
+  it('says a px402 privacy-pool relayer gets review, because the real payer is hidden', () => {
+    expect(text).toContain('a known relayer of the px402 privacy pool');
+    expect(text).toContain('privacy_relay');
+    expect(text).toContain("so the real payer can't be screened");
   });
 
   it('states the limits without promising safety', () => {

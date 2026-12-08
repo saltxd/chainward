@@ -3,6 +3,9 @@ import type { DecodeChain, QuickDecodeResultData, Discrepancy } from './types.js
 import { CLASSIFIER_VERSION } from './types.js';
 import { formatWindowDays, formatWindowSpan } from './rpc-fixtures.js';
 import { OFAC_SEARCH_URL, isSanctioned } from './ofac.js';
+import { privacyRelay } from './privacy-relays.js';
+import { publicLabels, type WalletLabel } from './labels.js';
+import { decoyReason, decoySentence, type Decoy } from './decoy.js';
 
 /**
  * Risk-Check v1 flag derivation.
@@ -38,6 +41,8 @@ export interface RiskFlag {
   evidence: string;
   /** Citation URL (Blockscout / ACP / BaseScan), block-stamped where possible. */
   source: string;
+  /** One sentence for a verdict reason, when the evidence runs long (poisoning_decoy). */
+  summary?: string;
 }
 
 export interface RiskAssessment {
@@ -115,6 +120,9 @@ function notAssessedForChain(chain: DecodeChain, fetchMeta: QuickDecodeResultDat
 
 export type RiskCheckId =
   | 'ofac_sanctioned'
+  | 'privacy_relay'
+  | 'known_label'
+  | 'poisoning_decoy'
   | 'claim_vs_chain_offline'
   | 'dormant_wallet'
   | 'stranded_value'
@@ -156,6 +164,33 @@ export const RISK_CHECKS: readonly RiskCheck[] = [
     id: 'ofac_sanctioned',
     title: 'On the US sanctions list (OFAC)',
     looks_for: 'The address appears on the US Treasury sanctions list',
+  },
+  {
+    // A match on the hand-kept px402 list (privacy-relays.ts), not a chain reading.
+    // Info severity: it changes the verdict to Unknown, not the signal band.
+    id: 'privacy_relay',
+    title: 'Pays for others through a privacy pool (px402)',
+    looks_for: 'A known px402 reserve or relayer, which pays x402 sellers for agents it does not name',
+    base_only: true,
+  },
+  {
+    // A match on ChainWard's public labels (labels.ts), not a chain reading: the API
+    // passes them in on read. Strong labels are medium severity, weak ones info.
+    id: 'known_label',
+    title: 'Labeled in our records',
+    looks_for:
+      'The address in a group our published investigations or detectors found: wallets that appear to be run together, sellers that fund their own buyers, serial token launchers, known services',
+  },
+  {
+    // A reading of the address's own token transfers (decoy.ts), made when the report is built,
+    // through Alchemy's Base transfer index. High severity: the payer is about to pay a copy.
+    id: 'poisoning_decoy',
+    title: 'Looks like an address-poisoning decoy',
+    looks_for:
+      "A look-alike planted in a wallet's history: an address that never sent a transaction, whose newest token transfers are all fake, zero-value or dust, and whose first and last characters match an address that wallet really paid or was paid by",
+    base_only: true,
+    // The gate reads the nonce and code; an unread one leaves the check not assessed.
+    reads_state: ['nonce', 'code'],
   },
   {
     id: 'claim_vs_chain_offline',
@@ -310,6 +345,79 @@ export function withSanctionsFlag(assessment: RiskAssessment, address: string): 
     ...assessment.flags,
   ];
   return { ...assessment, flags, band: computeBand(flags), signal_density: signalDensity(flags) };
+}
+
+/**
+ * The assessment with the privacy_relay flag when the address is a known px402
+ * reserve or relayer on this chain (privacy-relays.ts): right after a sanctions
+ * flag, otherwise first. Idempotent; any other address gets the assessment back
+ * unchanged. Info severity, so band and density stay as they were.
+ */
+export function withPrivacyRelayFlag(assessment: RiskAssessment, address: string, chain: string): RiskAssessment {
+  const relay = privacyRelay(address, chain);
+  if (!relay || assessment.flags.some((f) => f.id === 'privacy_relay')) return assessment;
+  const evidence =
+    relay.role === 'reserve'
+      ? `This is ${relay.name}. Agents deposit into it and PRXVT relayers pay sellers for them, so the agent behind a payment does not appear on chain.`
+      : `This is ${relay.name}. It pays x402 sellers from its own USDC for agents that deposited into the px402 pool, so the agent behind a payment does not appear on chain.`;
+  const flag: RiskFlag = { id: 'privacy_relay', severity: 'info', title: CHECK_TITLE.privacy_relay, evidence, source: relay.source };
+  const at = assessment.flags[0]?.id === 'ofac_sanctioned' ? 1 : 0;
+  const flags = [...assessment.flags.slice(0, at), flag, ...assessment.flags.slice(at)];
+  return { ...assessment, flags, band: computeBand(flags), signal_density: signalDensity(flags) };
+}
+
+/**
+ * The assessment with one known_label flag for the address's strongest public label
+ * (labels.ts): after the OFAC and relay flags, otherwise first. A strong label is medium
+ * severity, a weak one info. Private labels are ignored. Idempotent; a wallet with no
+ * public label gets the assessment back unchanged.
+ */
+export function withLabelFlags(assessment: RiskAssessment, labels: readonly WalletLabel[]): RiskAssessment {
+  const shown = publicLabels(labels);
+  const lead = shown[0];
+  if (!lead || assessment.flags.some((f) => f.id === 'known_label')) return assessment;
+  const more = shown.length - 1;
+  const flag: RiskFlag = {
+    id: 'known_label',
+    severity: lead.strength === 'strong' ? 'medium' : 'info',
+    title: CHECK_TITLE.known_label,
+    evidence: more > 0 ? `${lead.sentence} Plus ${more} more label${more === 1 ? '' : 's'}.` : lead.sentence,
+    source: lead.source_url ?? lead.evidence_url ?? '',
+  };
+  let at = 0;
+  while (at < assessment.flags.length && (assessment.flags[at]!.id === 'ofac_sanctioned' || assessment.flags[at]!.id === 'privacy_relay')) at++;
+  const flags = [...assessment.flags.slice(0, at), flag, ...assessment.flags.slice(at)];
+  return { ...assessment, flags, band: computeBand(flags), signal_density: signalDensity(flags) };
+}
+
+/**
+ * The assessment with the poisoning_decoy flag when decoy.ts found the address to be a
+ * look-alike planted by an address-poisoning bot: after a sanctions flag, otherwise first.
+ * The worker applies it when it builds the report, from its own reads of the address's
+ * transfers. Idempotent; without a finding the assessment comes back unchanged.
+ */
+export function withDecoyFlag(assessment: RiskAssessment, decoy: Decoy | null, address: string, chain: DecodeChain): RiskAssessment {
+  if (!decoy || assessment.flags.some((f) => f.id === 'poisoning_decoy')) return assessment;
+  const flag: RiskFlag = {
+    id: 'poisoning_decoy',
+    severity: 'high',
+    title: CHECK_TITLE.poisoning_decoy,
+    evidence: decoySentence(decoy),
+    summary: decoyReason(decoy),
+    source: chain === 'base' ? blockscoutAddressUrl(address) : riskChainAddressUrl(chain, address),
+  };
+  const at = assessment.flags[0]?.id === 'ofac_sanctioned' ? 1 : 0;
+  const flags = [...assessment.flags.slice(0, at), flag, ...assessment.flags.slice(at)];
+  return { ...assessment, flags, band: computeBand(flags), signal_density: signalDensity(flags) };
+}
+
+/**
+ * Both list matches (OFAC, then the px402 relays), which need no chain read.
+ * deriveRiskFlags ends here and the API applies it to stored reports on read,
+ * so a report filed before an address was listed still says so.
+ */
+export function withListFlags(assessment: RiskAssessment, address: string, chain: string): RiskAssessment {
+  return withPrivacyRelayFlag(withSanctionsFlag(assessment, address), address, chain);
 }
 
 function blockscoutAddressUrl(address: string): string {
@@ -505,8 +613,9 @@ export function deriveRiskFlags(data: QuickDecodeResultData): RiskAssessment {
   }
 
   // ofac_sanctioned (high), put first <- the address is on the OFAC SDN snapshot.
-  // Reads no transfers and no head, so it fires even when every source failed.
-  return withSanctionsFlag(
+  // privacy_relay (info), next <- the address is a known px402 reserve or relayer.
+  // Both read no transfers and no head, so they fire even when every source failed.
+  return withListFlags(
     {
       band: computeBand(flags),
       flags,
@@ -515,5 +624,6 @@ export function deriveRiskFlags(data: QuickDecodeResultData): RiskAssessment {
       signal_density: signalDensity(flags),
     },
     address,
+    chain,
   );
 }

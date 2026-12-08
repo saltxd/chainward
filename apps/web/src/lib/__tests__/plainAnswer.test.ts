@@ -141,6 +141,28 @@ describe('plainAnswer', () => {
     expect(down!.advice).toBe('Re-check in a minute.');
   });
 
+  // A px402 relayer is busy and has sent hundreds of transactions: without its own
+  // case the third answer would read Inactive or No track record, which is wrong.
+  it('the third answer says Payer hidden for a px402 privacy relay, whatever its activity', () => {
+    const relay = {
+      id: 'privacy_relay',
+      severity: 'info' as const,
+      title: 'Pays for others through a privacy pool (px402)',
+      evidence: 'This is px402 relayer A (PRXVT).',
+      source: 'https://basescan.org/tx/0xf4',
+    };
+    const reason = "Payments from this address come through the px402 privacy pool: the real payer is hidden and can't be screened.";
+    const verdict = { label: 'unknown', text: 'Payer hidden', reason, limits: 'x' };
+    for (const window of [{ transfers_30d: 0, sent_tx_count: 700 }, { transfers_30d: 0, sent_tx_count: 0 }, { transfers_unavailable: 'all sources failed' }, {}]) {
+      const a = plainAnswer(report({ verdict, flags: [relay], window }), NOW);
+      expect(a!.label).toBe('unknown');
+      expect(a!.word).toBe('Payer hidden');
+      expect(a!.headline).toBe("We can't see who is really paying.");
+      expect(a!.why).toBe(reason);
+      expect(a!.advice).toBe('If you need to know who is behind it, ask them to pay from their own wallet.');
+    }
+  });
+
   it('Hold on the US sanctions list: says so plainly, even next to another high flag and with no activity', () => {
     const ofac = {
       id: 'ofac_sanctioned',
@@ -161,6 +183,24 @@ describe('plainAnswer', () => {
     );
     expect(a!.word).toBe('Hold');
     expect(a!.why).toBe('This address is on the US Treasury sanctions list. Paying it may be illegal for US persons.');
+  });
+
+  it('Hold on an address-poisoning decoy: says so plainly and names no address to pay', () => {
+    const summary =
+      'It looks like an address-poisoning decoy: a never-used address made to match the first and last characters of a real one, so it gets copied from wallet history by mistake. Get the full address from whoever you are paying.';
+    const decoy = { id: 'poisoning_decoy', severity: 'high' as const, title: 'Looks like an address-poisoning decoy', evidence: 'This address has never sent a transaction.', summary, source: '' };
+    const a = plainAnswer(
+      report({
+        band: 'high-signal',
+        verdict: { label: 'hold', text: 'Hold', reason: summary, limits: 'x' },
+        flags: [decoy],
+        window: { transfers_30d: 0, unique_counterparties_30d: 0, latest_transfer_at: null },
+      }),
+      NOW,
+    );
+    expect(a!.word).toBe('Hold');
+    expect(a!.why).toBe('This address was made to look like another one, and it has never been used. Get the full address from whoever you are paying.');
+    expect(a!.why).not.toMatch(/0x[0-9a-f]/i);
   });
 
   it('falls back to the server reason for an unmapped Hold flag', () => {

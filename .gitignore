@@ -132,3 +132,70 @@ deliverables/x402-closed-six/scripts/
 deliverables/x402-closed-six/data/
 deliverables/x402-closed-six/publish-checklist.md
 deliverables/x402-closed-six/verification.md
+
+# wrangler/miniflare local state (created by any wrangler command run without --remote)
+.wrangler/
+
+# Railway breach research (Oct 26): full victim addresses, never commit
+deliverables/railway-breach-agent-wallets/data/
+deliverables/railway-breach-agent-wallets/scripts/
+deliverables/railway-breach-agent-wallets/findings.md
+
+# AX1 Console research (Oct 26): payer wallets, never commit
+deliverables/ax1-console-x402-demand/data/
+deliverables/ax1-console-x402-demand/scripts/
+deliverables/ax1-console-x402-demand/findings.md
+
+# Right-of-reply drafts are correspondence, never commit
+deliverables/*/right-of-reply.txt
+deliverables/four-agents-one-wallet/data/
+deliverables/four-agents-one-wallet/scripts/
+deliverables/four-agents-one-wallet/findings.md
+deliverables/otto-ai-trade-execution/data/
+deliverables/otto-ai-trade-execution/scripts/
+deliverables/otto-ai-trade-execution/findings.md
+deliverables/virtuals-shared-buyer-crowds/data/
+deliverables/virtuals-shared-buyer-crowds/scripts/
+deliverables/virtuals-shared-buyer-crowds/findings.md
+deliverables/who-can-spend-your-wallet/data/
+deliverables/who-can-spend-your-wallet/scripts/
+deliverables/who-can-spend-your-wallet/findings.md
+deliverables/binance-incident-oct2026/data/
+deliverables/binance-incident-oct2026/scripts/
+deliverables/binance-7702-delegation/data/
+deliverables/binance-7702-delegation/scripts/
+
+# Limitless referral fleet decode: wallet lists, leaderboard captures and scan output stay private
+deliverables/limitless-referral-fleet/data/
+deliverables/limitless-referral-fleet/scripts/
+deliverables/limitless-referral-fleet/findings.md
+
+# Decode raw scans and scripts stay local, one block per decode.
+deliverables/x402-one-platforms-own-volume/data/
+deliverables/x402-one-platforms-own-volume/scripts/
+deliverables/x402-one-platforms-own-volume/findings.md
+deliverables/who-can-spend-your-wallet/data/
+deliverables/who-can-spend-your-wallet/scripts/
+deliverables/who-can-spend-your-wallet/findings.md
+deliverables/virtuals-shared-buyer-crowds/data/
+deliverables/virtuals-shared-buyer-crowds/scripts/
+deliverables/virtuals-shared-buyer-crowds/findings.md
+deliverables/x402-concentration-six-facilitators/data/
+deliverables/x402-concentration-six-facilitators/scripts/
+deliverables/x402-concentration-six-facilitators/findings.md
+
+# Internal ops notes: research, verification passes, commercial strategy.
+# This repo is PUBLIC. Nothing under ops/ is meant to ship, and an
+# accidental `git add .` would publish unreleased findings and the
+# reasoning behind drafts that are still held.
+ops/
+
+# FBI TraderTraitor derived-address decode: address pulls and expansion scripts stay local
+deliverables/fbi-608-wallets-that-never-spent/data/
+deliverables/fbi-608-wallets-that-never-spent/scripts/
+deliverables/fbi-608-wallets-that-never-spent/findings.md
+
+# "Anthropic" token $220k pool pull (Nov 1): wallet lists, swap scans and scripts stay local
+deliverables/anthropic-token-220k-pool/data/
+deliverables/anthropic-token-220k-pool/scripts/
+deliverables/anthropic-token-220k-pool/findings.md

@@ -1,10 +1,13 @@
-import { Worker, Queue, type Job } from 'bullmq';
+import { Worker, type Job } from 'bullmq';
+import { createQueue } from '../lib/queue.js';
 import type Redis from 'ioredis';
-import { RISK_CHAINS, riskChainRpcs, type RiskChainRpc } from '@chainward/common';
+import { RISK_CHAINS, riskChainLogRpcs, riskChainRpcs, type RiskChainRpc } from '@chainward/common';
 import {
   BOARD_MAX_ROWS,
   BSC_IDENTITY_REGISTRY,
   HIRE_CONTRACTS,
+  HIRE_INDEX_KEYS,
+  HIRE_INDEX_RESCAN_BLOCKS,
   HIRE_TOPICS,
   HIRE_WINDOW_DAYS,
   MIN_DISTINCT_HIRERS,
@@ -20,8 +23,10 @@ import {
   assessHirers,
   boardOrder,
   bscFundingGraph,
+  cachedFundingGraph,
   describeRegistryAgent,
   groupHirers,
+  hireIndexEntries,
   hireKey,
   hiresByAgent,
   jobKey,
@@ -36,7 +41,7 @@ import {
   type AgentRegistration,
   type AgentVerdict,
   type BoardHire,
-  type FirstFunder,
+  type FundingCacheCounters,
   type FundingGraph,
   type HireSummary,
   type LogWithData,
@@ -57,11 +62,11 @@ import { logger } from '../lib/logger.js';
 // (sellerDemandRpcUrl); off without it.
 //
 // Incremental: registry and marketplace logs are scanned from Redis cursors on
-// the public BSC RPCs (10,000-block getLogs chunks, 200,000-block segments
-// persisted as they finish), and registrations, hires and completions are kept
-// in Redis, so a daily run reads ~192,000 new blocks: ~20 getLogs per filter,
-// 2 filters, ~40 public calls. A first run over the whole campaign (36 days,
-// ~6.9M blocks) is ~1,400 getLogs, a few minutes at concurrency 4. Every
+// the public BSC RPCs (5,000-block getLogs chunks since 2026-12-02, 200,000-block
+// segments persisted as they finish), and registrations, hires and completions
+// are kept in Redis, so a daily run reads ~192,000 new blocks: ~40 getLogs per
+// filter, 2 filters, ~80 public calls. A first run over the whole campaign (36
+// days, ~6.9M blocks) is ~2,800 getLogs, a few minutes at concurrency 4. Every
 // TermiX hire is kept (~2,000 a day in week one: ~75,000, tens of MB of Redis,
 // by Nov 5). Agents the board shows or traces that weren't seen registering
 // are read from the registry once (3 eth_calls each, ~1,500 on a first run);
@@ -86,24 +91,21 @@ const QUEUE = 'set-and-earn-board';
 export const SET_AND_EARN_KEYS = {
   latest: 'set-and-earn:board:latest',
   registryCursor: 'set-and-earn:cursor:registry',
-  hiresCursor: 'set-and-earn:cursor:hires',
+  hiresCursor: HIRE_INDEX_KEYS.cursor,
   /** Hash: agent id → AgentRegistration JSON. */
   registrations: 'set-and-earn:registrations',
-  /** Hash: `${tx}:${logIndex}` → BoardHire JSON. */
-  hires: 'set-and-earn:hires',
+  /** Hash: `${tx}:${logIndex}` → BoardHire JSON. The paid hire check reads it per agent (hire-index.ts). */
+  hires: HIRE_INDEX_KEYS.hires,
   /** Set of jobKey(contract, order/job id) for completed hires. */
   completions: 'set-and-earn:completions',
 } as const;
 const datedKey = (iso: string) => `set-and-earn:board:${iso.slice(0, 10)}`;
-const funderKey = (address: string) => `set-and-earn:funder:${address}`;
-/** A direct hirer↔owner transfer, cached per direction: 'found' lasts 30 days, 'none yet' is re-asked after a day. */
-const pairKey = (from: string, to: string) => `set-and-earn:pair:${from}:${to}`;
-const PAIR_NONE_TTL_SEC = 86_400;
 
 const HISTORY_TTL_SEC = 90 * 86_400;
-const FUNDER_TTL_SEC = 30 * 86_400;
 /** Stay a few blocks under the head: the public RPC pool can lag. */
 const HEAD_LAG = 5;
+/** A log host further behind the point-read head than this (~90 s) is not used for a run's log scan. */
+const LOG_HOST_MAX_LAG_BLOCKS = 200;
 const SEGMENT_BLOCKS = 200_000;
 const LOG_CONCURRENCY = 4;
 const HEADER_CONCURRENCY = 4;
@@ -120,8 +122,8 @@ const MINT_LOOKUPS_PER_RUN = 100;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const RPC_TIMEOUT_MS = 15_000;
 const BSC_BLOCK_MS = RISK_CHAINS.bsc.blockSecondsEstimate * 1000;
-/** Each run re-reads this many blocks below its cursors (~15 min): a pool node behind the head can return a range short without an error. */
-const RESCAN_BLOCKS = 2_000;
+/** Each run re-reads this many blocks below its cursors (~15 min): a pool node behind the head can return a range short without an error. The paid hire check stops the same distance short of the cursor. */
+const RESCAN_BLOCKS = HIRE_INDEX_RESCAN_BLOCKS;
 /** Last block at or before the campaign's end, found once the head passes it. */
 const END_BLOCK_KEY = 'set-and-earn:end-block';
 const END_MS = Date.parse(SET_AND_EARN_END);
@@ -143,6 +145,8 @@ export interface SetAndEarnBoardDeps {
   alchemyUrl: string;
   /** Public BSC RPCs for logs, headers, code and nonces; defaults to the chain registry's list. */
   rpcs?: RiskChainRpc[];
+  /** The same endpoints in log-scan order (tests); defaults to `rpcs` when given, else the registry's widest-span-first order. */
+  logRpcs?: RiskChainRpc[];
   rpcCall?: RpcCall;
   /** Injected funding graph (tests); defaults to the hire check's bscFundingGraph. Cached and paced either way. */
   graph?: FundingGraph;
@@ -213,97 +217,45 @@ function pacer(perSec: number, sleep: (ms: number) => Promise<void>) {
   };
 }
 
-interface TraceCounters {
-  alchemy_lookups: number;
-  funding_cache_hits: number;
-}
-
-/**
- * The funding graph behind a Redis cache (30 days per address) and an in-run
- * memo. First funders are stored as {from, block} (the same-hub rule compares
- * blocks); "no funder yet" is not cached, since a later transfer would change it.
- */
-function cachedGraph(
-  base: FundingGraph,
-  redis: Redis,
-  pace: <T>(fn: () => Promise<T>) => Promise<T>,
-  counters: TraceCounters,
-): FundingGraph {
-  const inflight = new Map<string, Promise<unknown>>();
-  const once = <T>(key: string, fn: () => Promise<T>): Promise<T> => {
-    let p = inflight.get(key) as Promise<T> | undefined;
-    if (!p) {
-      p = fn();
-      inflight.set(key, p);
-      // A failed lookup is retried on the agent's second attempt, not replayed.
-      p.catch(() => inflight.delete(key));
-    }
-    return p;
-  };
-  const lookup = async <T>(
-    address: string,
-    field: string,
-    codec: { read: (raw: string) => T; write: (v: T) => string | null },
-    compute: () => Promise<T>,
-    alchemy: boolean,
-  ): Promise<T> => {
-    const key = funderKey(address);
-    const raw = await redis.hget(key, field);
-    if (raw !== null) {
-      counters.funding_cache_hits += 1;
-      return codec.read(raw);
-    }
-    if (alchemy) counters.alchemy_lookups += 1;
-    const value = alchemy ? await pace(compute) : await compute();
-    const stored = codec.write(value);
-    if (stored !== null) {
-      await redis.hset(key, field, stored);
-      // 30 days from the address's first lookup; later fields don't extend it, so hub and contract flags age out too.
-      if ((await redis.ttl(key)) < 0) await redis.expire(key, FUNDER_TTL_SEC);
-    }
-    return value;
-  };
-  const flag = { read: (r: string) => r === '1', write: (v: boolean) => (v ? '1' : '0') };
-  const funder = {
-    read: (r: string) => JSON.parse(r) as FirstFunder,
-    write: (v: FirstFunder | null) => (v ? JSON.stringify({ from: v.from, block: v.block }) : null),
-  };
-  return {
-    firstFunder: (kind, address) => {
-      const a = address.toLowerCase();
-      return once(`f:${kind}:${a}`, () => lookup(a, kind, funder, () => base.firstFunder(kind, a), true));
-    },
-    isHub: (address) => {
-      const a = address.toLowerCase();
-      return once(`h:${a}`, () => lookup(a, 'hub', flag, () => base.isHub(a), true));
-    },
-    isContract: (address) => {
-      const a = address.toLowerCase();
-      return once(`c:${a}`, () => lookup(a, 'contract', flag, () => base.isContract(a), false));
-    },
-    hasTransfer: (from, to) => {
-      const f = from.toLowerCase();
-      const t = to.toLowerCase();
-      return once(`t:${f}>${t}`, async () => {
-        const key = pairKey(f, t);
-        const cached = await redis.get(key);
-        if (cached !== null) {
-          counters.funding_cache_hits += 1;
-          return cached === '1';
-        }
-        counters.alchemy_lookups += 1;
-        const found = await pace(() => base.hasTransfer(f, t));
-        await redis.set(key, found ? '1' : '0', 'EX', found ? FUNDER_TTL_SEC : PAIR_NONE_TTL_SEC);
-        return found;
-      });
-    },
-  };
-}
+type TraceCounters = FundingCacheCounters;
 
 async function hsetMany(redis: Redis, key: string, entries: Array<[string, string]>): Promise<void> {
   for (let i = 0; i < entries.length; i += HSET_BATCH) {
     await redis.hset(key, Object.fromEntries(entries.slice(i, i + HSET_BATCH)));
   }
+}
+
+const SADD_BATCH = 500;
+
+/** Lists each hire under its agent or provider, for the paid hire check's per-agent read. Listing a hire twice changes nothing. */
+async function writeHireIndex(redis: Redis, hires: BoardHire[]): Promise<void> {
+  const byKey = new Map<string, string[]>();
+  for (const [key, member] of hireIndexEntries(hires)) {
+    const members = byKey.get(key);
+    if (members) members.push(member);
+    else byKey.set(key, [member]);
+  }
+  for (const [key, members] of byKey) {
+    for (let i = 0; i < members.length; i += SADD_BATCH) await redis.sadd(key, ...members.slice(i, i + SADD_BATCH));
+  }
+}
+
+/** Lists every given hire and marks the lists as covering the stored hires. */
+async function listStoredHires(redis: Redis, hires: BoardHire[]): Promise<void> {
+  await writeHireIndex(redis, hires);
+  await redis.set(HIRE_INDEX_KEYS.ready, '1');
+}
+
+/**
+ * Builds the per-agent and per-provider lists from the stored hires when they
+ * do not exist yet, so the paid check can answer before the next board run.
+ * Every board run lists the stored hires again whether or not this ran.
+ */
+export async function ensureHireIndex(redis: Redis): Promise<{ built: boolean; hires: number }> {
+  if (await redis.exists(HIRE_INDEX_KEYS.ready)) return { built: false, hires: 0 };
+  const hires = Object.values(await redis.hgetall(SET_AND_EARN_KEYS.hires)).map((json) => JSON.parse(json) as BoardHire);
+  await listStoredHires(redis, hires);
+  return { built: true, hires: hires.length };
 }
 
 async function readCursor(redis: Redis, key: string): Promise<number> {
@@ -340,6 +292,8 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
   const now = deps.now ?? (() => new Date());
   const sleep = deps.sleep ?? defaultSleep;
   const rpcs = deps.rpcs ?? riskChainRpcs('bsc');
+  // Log scans start on the endpoint with the widest span; point reads keep the list's own order.
+  const widestFirst = deps.logRpcs ?? deps.rpcs ?? riskChainLogRpcs('bsc');
   const rpcUrl = rpcs[0]!.url;
   const rpcCounts: Record<string, number> = {};
   const baseCall = deps.rpcCall ?? defaultRpcCall;
@@ -395,7 +349,19 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
     );
   };
 
-  const head = Number(BigInt(String(await pointCall(rpcUrl, 'eth_blockNumber', [], RPC_TIMEOUT_MS)))) - HEAD_LAG;
+  const blockNumber = async (call: RpcCall, url: string) => Number(BigInt(String(await call(url, 'eth_blockNumber', [], RPC_TIMEOUT_MS))));
+  const pointHead = await blockNumber(pointCall, rpcUrl);
+  // The logs can come from another host than the head (the widest-span endpoint), and a host
+  // behind the head can answer a range short without an error. So the scan stops at the lower
+  // of the two heads, and a host far behind, or not answering, is left out of this run.
+  const logUrl = widestFirst[0]!.url;
+  const logHead = logUrl === rpcUrl ? pointHead : await blockNumber(logCall, logUrl).catch(() => null);
+  const usableLogHead = logHead !== null && pointHead - logHead <= LOG_HOST_MAX_LAG_BLOCKS ? logHead : null;
+  if (usableLogHead === null) {
+    log.warn({ logHost: new URL(logUrl).host, pointHead, logHead }, 'setAndEarnBoard: log host is behind or not answering; reading logs in point-read order');
+  }
+  const logRpcs = usableLogHead === null ? rpcs : widestFirst;
+  const head = Math.min(pointHead, usableLogHead ?? pointHead) - HEAD_LAG;
 
   /** The campaign's last block, once the head is past it (binary search over headers, ~23 reads, then cached); else null. */
   const campaignEndBlock = async (): Promise<number | null> => {
@@ -427,7 +393,7 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
       const end = Math.min(to, start + SEGMENT_BLOCKS - 1);
       let logs: LogWithData[];
       try {
-        logs = (await scanHireLogs({ rpcs, rpcCall: logCall, ...filter, fromBlock: start, toBlock: end, concurrency: LOG_CONCURRENCY })) as LogWithData[];
+        logs = (await scanHireLogs({ rpcs: logRpcs, rpcCall: logCall, ...filter, fromBlock: start, toBlock: end, concurrency: LOG_CONCURRENCY })) as LogWithData[];
       } catch (err) {
         // Keep what was read; the next run resumes from the cursor.
         log.warn({ err: errMessage(err), start, end }, 'setAndEarnBoard: log scan stopped');
@@ -457,6 +423,10 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
   const hires = new Map<string, BoardHire>(
     Object.entries(await redis.hgetall(SET_AND_EARN_KEYS.hires)).map(([k, json]) => [k, JSON.parse(json) as BoardHire]),
   );
+  // Every run lists all stored hires again, not only the ones it scans: a hire that reached the
+  // hash without its list entry (another pod writing during a rollout) would otherwise stay out
+  // of every paid count with no error.
+  await listStoredHires(redis, [...hires.values()]);
   const completions = new Set(await redis.smembers(SET_AND_EARN_KEYS.completions));
   const knownJobs = new Set([...hires.values()].map((h) => jobKey(h.contract, h.job)));
   await scanForward(
@@ -470,7 +440,9 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
         knownJobs.add(jobKey(h.contract, h.job));
       }
       for (const c of found.completions) completions.add(c);
+      // The hash first, then the per-agent lists: a listed hire is always stored.
       await hsetMany(redis, SET_AND_EARN_KEYS.hires, found.hires.map((h) => [hireKey(h), JSON.stringify(h)]));
+      await writeHireIndex(redis, found.hires);
       if (found.completions.length) await redis.sadd(SET_AND_EARN_KEYS.completions, ...found.completions);
     },
   );
@@ -547,7 +519,7 @@ export async function runSetAndEarnBoard(deps: SetAndEarnBoardDeps): Promise<{ b
       windowFromBlock: asOfBlock - HIRE_WINDOW_DAYS * SELLER_BLOCKS_PER_DAY.bsc,
       log: warnLog,
     });
-  const graph = cachedGraph(baseGraph, redis, pace, counters);
+  const graph = cachedFundingGraph(baseGraph, redis, { pace, counters });
   const previous = previousRows(await redis.get(SET_AND_EARN_KEYS.latest));
 
   const check = async (s: AgentHireStats, reg: AgentRegistration): Promise<HireSummary> => {
@@ -663,7 +635,7 @@ export function createSetAndEarnBoardWorker() {
 }
 
 export async function setupSetAndEarnBoardSchedule(redis: Redis) {
-  const queue = new Queue(QUEUE, { connection: redis });
+  const queue = createQueue(QUEUE, redis);
   for (const job of await queue.getRepeatableJobs()) {
     await queue.removeRepeatableByKey(job.key);
   }

@@ -1,4 +1,5 @@
-import { Queue, Worker } from 'bullmq';
+import { Worker } from 'bullmq';
+import { createQueue } from '../lib/queue.js';
 import type Redis from 'ioredis';
 import { createPublicClient, createWalletClient, http, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -20,6 +21,7 @@ import {
 } from '@chainward/common';
 import {
   HireCheckError,
+  hireIndexInputs,
   jsonRpcResult,
   runHireCheck,
   sellerDemandRpcUrl,
@@ -604,6 +606,13 @@ class Run {
       const v = order[k];
       if (typeof v === 'string' && v.trim()) texts.push(v);
     }
+    // TermiX appends the buyer's text to the listing copy in `scope`; only the part after the marker is theirs.
+    const scope = order.scope;
+    const at = typeof scope === 'string' ? scope.indexOf(BUYER_REQUIREMENTS) : -1;
+    if (at >= 0) {
+      const req = (scope as string).slice(at + BUYER_REQUIREMENTS.length).trim();
+      if (req) texts.push(req);
+    }
     const convId = conversationId(order);
     if (!convId) {
       this.d.log.warn({ orderId: order.id }, 'TermiX order has no conversation id; cannot read the buyer note');
@@ -652,6 +661,7 @@ class Run {
 }
 
 const SYSTEM_KINDS = new Set(['SYSTEM', 'ORDER_EVENT', 'OFFER_EVENT']);
+const BUYER_REQUIREMENTS = 'Buyer requirements:';
 
 function isFromBuyer(m: Record<string, unknown>, buyer: Set<string>): boolean {
   if (typeof m.kind === 'string' && SYSTEM_KINDS.has(m.kind)) return false;
@@ -720,12 +730,21 @@ function hireCheckRunner(config: TermixProviderConfig, redis: Redis) {
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error('hire check did not finish in time')), HIRES_BUDGET_MS);
     });
-    try {
+    // The head read and the index read run inside the budget too.
+    const check = async () => {
       const head = Number(BigInt(await jsonRpcResult<string>(config.alchemyUrl, 'eth_blockNumber', [], 10_000)));
-      const report = await Promise.race([
-        runHireCheck({ agent: target, head, alchemyUrl: config.alchemyUrl, log: { warn: (msg) => logger.warn({ msg: redact(msg) }, 'hire check') } }),
-        timeout,
-      ]);
+      // Hires come from the board's stored index, as the paid x402 check's do (hire-index.ts).
+      const fromIndex = await hireIndexInputs(redis, head);
+      return runHireCheck({
+        agent: target,
+        head,
+        alchemyUrl: config.alchemyUrl,
+        ...fromIndex,
+        log: { warn: (msg) => logger.warn({ msg: redact(msg) }, 'hire check') },
+      });
+    };
+    try {
+      const report = await Promise.race([check(), timeout]);
       await redis.set(HIRES_CACHE_KEY(target), JSON.stringify(report), 'EX', HIRES_CACHE_SEC);
       return report;
     } finally {
@@ -764,7 +783,7 @@ export function createTermixProviderWorker(env: Record<string, string | undefine
 }
 
 export async function setupTermixProviderSchedule(redis: Redis, env: Record<string, string | undefined> = process.env) {
-  const queue = new Queue(QUEUE, { connection: redis });
+  const queue = createQueue(QUEUE, redis);
   for (const job of await queue.getRepeatableJobs()) await queue.removeRepeatableByKey(job.key);
   const cfg = termixProviderConfig(env);
   if (cfg.enabled) {

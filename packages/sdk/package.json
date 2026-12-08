@@ -1,7 +1,12 @@
 {
   "name": "@chainward/sdk",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "ChainWard TypeScript SDK — programmatic access to agent monitoring & alerts on Base",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saltxd/chainward.git",
+    "directory": "packages/sdk"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,7 +28,7 @@
   "devDependencies": {
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
-    "vitest": "^4.0.18"
+    "vitest": "^4.1.12"
   },
   "keywords": [
     "chainward",

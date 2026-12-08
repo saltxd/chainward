@@ -142,12 +142,22 @@ export default function DocsPage() {
               <td>Couldn&apos;t check</td>
               <td>The data sources were down, so activity could not be read. Try again later.</td>
             </tr>
+            <tr>
+              <td>
+                <code>unknown</code>
+              </td>
+              <td>Payer hidden</td>
+              <td>
+                A known relayer of the px402 privacy pool: it pays for agents it does not name, so the
+                real payer can&apos;t be screened.
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
       <p>
         Branch on <code>label</code>, not <code>text</code>: the <code>unknown</code> label
-        has three wordings. The seller check uses <code>real_demand</code>,{' '}
+        has four wordings. The seller check uses <code>real_demand</code>,{' '}
         <code>self_funded_demand</code>, <code>mixed</code> and{' '}
         <code>not_enough_data</code>; the hire check uses <code>hired_by_others</code>,{' '}
         <code>hired_by_own_circle</code> and <code>not_enough_data</code>. Their text is
@@ -248,6 +258,39 @@ export default function DocsPage() {
             </tr>
             <tr>
               <td>
+                <code>GET /api/risk/rugcheck?token=</code>
+              </td>
+              <td>0.02 USDC</td>
+              <td>
+                <strong>A rug check on a Base token, before you buy it.</strong> Who launched
+                it and how (Clanker&apos;s factory and Virtuals&apos; bonding curve are named when
+                their contracts confirm the token), mints after the first issuance and how many
+                went to the launch wallet, and what the launch wallet did: sanctions, its age at
+                launch, its first funder, the share of supply it holds, whether it sent out 90%
+                or more of the tokens it got at launch (within the hour or later), and how many tokens it
+                launched through Clanker, Doppler and Zora in the busiest 24 hours around this one (5 or more answers{' '}
+                <code>review</code>). When a launch was made for another wallet (Clanker&apos;s
+                token admin, Zora&apos;s payout recipient or Doppler&apos;s vesting beneficiary), the
+                wallet checks run on that wallet. Verdict{' '}
+                <code>hold</code>, <code>review</code> or <code>no_flags</code>, which is not a
+                clearance. It reads liquidity the launch wallet pulled from its pool (<code>hold</code> when it took back most of it); it is not a honeypot or holder check. An address that is not
+                a token answers 400 <code>NOT_A_TOKEN</code> and is never charged: an empty
+                address, or a contract that is not an ERC-20, is refused before payment. A token
+                whose name or symbol passes for USDC, USDT or another well-known token through
+                look-alike or hidden characters answers <code>hold</code>{' '}
+                (<code>imitates_known_token</code>), even when it is not a full ERC-20. Every
+                answer carries <code>checked_at</code>, <code>cached</code> and{' '}
+                <code>age_seconds</code>, so you can tell a cached answer from a fresh one. Also
+                at <code>/api/risk/token?address=</code>. People can run it free on the site: paste
+                the token at <a href="/rugcheck">chainward.ai/rugcheck</a>. It also lists the
+                labels our published investigations put on the launch wallet, and a strong one
+                answers <code>review</code>. A launch wallet that launched 5 or more tokens
+                through Clanker, Doppler or Zora within a day of a launch is labeled a serial
+                launcher until 30 days after that launch, and the other checks show that label.
+              </td>
+            </tr>
+            <tr>
+              <td>
                 <code>GET /api/risk/x402?address=</code>
               </td>
               <td>0.05 USDC</td>
@@ -255,7 +298,11 @@ export default function DocsPage() {
                 <strong>The counterparty check.</strong> The verdict with its reason, then
                 the full report, no older than 24 hours (a fresh check runs if needed). Add{' '}
                 <code>&amp;chain=bsc</code> for a BNB Chain address; payment is still USDC
-                on Base. <code>/api/risk/x402/&lt;address&gt;</code> also works.
+                on Base. <code>/api/risk/x402/&lt;address&gt;</code> also works. Like a
+                sanctions match, a strong label from our published investigations or detectors
+                answers <code>hold</code>, with the label as the reason (for example, one of a
+                group of wallets that appear to be run together); a wallet with no label is not
+                cleared.
               </td>
             </tr>
             <tr>
@@ -321,10 +368,16 @@ export default function DocsPage() {
       <p>
         The <code>PAYMENT-REQUIRED</code> header is base64-encoded JSON. Its{' '}
         <code>amount</code> is in USDC&apos;s smallest unit (6 decimals): 10000 is 0.01
-        USDC, 50000 is 0.05, 100000 is 0.10 and 10000000 is 10. The JSON body says the
+        USDC, 20000 is 0.02, 50000 is 0.05, 100000 is 0.10 and 10000000 is 10. The JSON body says the
         price in plain words. Discovery files for x402 clients:{' '}
         <a href="/.well-known/x402">/.well-known/x402</a> and{' '}
         <a href="/openapi.json">/openapi.json</a>.
+      </p>
+      <p>
+        Sell over x402 yourself? A standard buyer (<code>@x402/fetch</code> with its default
+        settings) can try your paid endpoints every day, without paying, and we email you the day a
+        payment would fail, with the field to fix: the{' '}
+        <a href="/x402/watch">x402 endpoint watch</a>. First check free, then $10 a month in USDC on Base.
       </p>
       <h3>Or pay from this page</h3>
       <p>

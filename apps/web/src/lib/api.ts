@@ -448,6 +448,8 @@ export interface RiskFlag {
   title: string;
   evidence: string;
   source: string;
+  /** One sentence for a verdict reason, when the evidence runs long (poisoning_decoy). */
+  summary?: string;
 }
 
 export interface RiskFreshness {
@@ -623,6 +625,10 @@ export const publicApi = {
     fetchApi<{ success: true; data: { report: RiskReport } }>(
       `/api/risk/report/${address}${chain && chain !== 'base' ? `?chain=${chain}` : ''}`,
     ),
+  // The rug check, free for people: who launched a Base token and what the launch wallet did
+  // next. A wallet answers not_a_contract / not_a_token, and the page shows the wallet report.
+  getTokenReport: (address: string) =>
+    fetchApi<{ success: true; data: TokenReport }>(`/api/risk/token-report/${address}`),
   // Public, SEO-indexed library. distinct: 'address' → latest filing per (address, chain).
   listReports: (params?: {
     sort?: string;
@@ -643,6 +649,53 @@ export const publicApi = {
     );
   },
 };
+
+/** GET /api/risk/token-report/:address (data): the rug check for a Base token. */
+export interface TokenReport {
+  token: string;
+  chain: 'base';
+  verdict: { label: 'hold' | 'review' | 'no_flags'; reason: string };
+  token_info: { name: string | null; symbol: string | null; decimals: number | null; total_supply: number | null };
+  /** When its name or symbol passes for a well-known token: which one, and that token's real contract on Base. */
+  imitation?: { imitates: string; real: string | null } | null;
+  launch: {
+    block: number;
+    time: string | null;
+    tx: string | null;
+    /** The wallet that sent the launch transaction. */
+    creator: string | null;
+    /** The contract the launch called (a factory, router or EntryPoint); null for a direct deploy. */
+    via: string | null;
+    launcher: 'clanker' | 'virtuals' | null;
+    launcher_note: string | null;
+    /** Clanker: the token's admin at launch; another wallet than the creator when a service launched it. */
+    token_admin: string | null;
+    /** The wallet the launch was made for, when the receipt names one that did not send it; the creator facts describe it. */
+    made_for?: { address: string; named_as: 'token_admin' | 'payout_recipient' | 'vesting_beneficiary' } | null;
+  } | null;
+  creator: {
+    address: string;
+    /** Which wallet these facts describe (absent on answers cached before it). */
+    role?: 'launch_wallet' | 'made_for';
+    type: 'wallet' | 'contract';
+    sanctioned: boolean;
+    first_seen: string | null;
+    age_days_at_launch: number | null;
+    sent_txs: number;
+    first_funder: { address: string; tx: string; sanctioned: boolean; exchange_or_hub: boolean; busy?: boolean; funded_wallets: number | null } | null;
+    holds_pct: number | null;
+    launch_tokens: { received: number; sent_pct: number; first_send_after_sec: number | null; sent_90pct_after_sec: number | null; sent_now_pct?: number | null } | null;
+    clanker_launches_24h: number | null;
+    /** Its launches in the 24 hours with the most of them that include this one, by launchpad (absent on older answers). */
+    launches_24h?: { total: number; by_launchpad: Record<'clanker' | 'doppler' | 'zora' | 'virtuals' | 'other', number>; span_sec: number; capped: boolean } | null;
+    /** Its public labels from our investigations and detectors, strongest first (absent on answers cached before labels). */
+    labels?: Array<{ kind: string; strength: 'strong' | 'weak'; sentence: string; source_url: string | null }>;
+  } | null;
+  supply: { mints_after_launch: number; minted_after_launch: number | null; to_creator: number; minted_to_creator: number | null; capped: boolean };
+  flags: string[];
+  as_of_block: number;
+  limits: string;
+}
 
 export interface PaidFileMeta {
   slug: string;

@@ -93,7 +93,7 @@ export const RISK_CHAINS: Record<RiskChainId, RiskChain> = {
     chainId: 8453,
     nativeSymbol: 'ETH',
     nativeDecimals: 18,
-    blockSecondsEstimate: 2,
+    blockSecondsEstimate: 0.2, // 200 ms since 2026-11-05 (2 s before); window maths uses baseBlocks.ts
     rpc: {
       envVar: 'SENTINEL_RPC',
       defaultUrl: 'https://mainnet.base.org',
@@ -139,16 +139,20 @@ export const RISK_CHAINS: Record<RiskChainId, RiskChain> = {
     blockSecondsEstimate: 0.45,
     rpc: {
       envVar: 'BSC_RPC_URL',
-      // Keyless, full log history + archive state; 10,000-block eth_getLogs cap.
+      // Spans and state measured 2026-12-02 (they were 10,000 and 50,000 on 2026-10-03).
+      // Keyless, full log history + archive state. eth_getLogs: 1,000 blocks; 1,001 answers
+      // HTTP 429 "public eth_getLogs is limited to 1000 blocks". First for point reads.
       defaultUrl: 'https://rpc.sentio.xyz/bsc',
       logChunkEnvVar: 'BSC_RPC_LOG_CHUNK_BLOCKS',
-      defaultLogChunkBlocks: 10_000,
+      defaultLogChunkBlocks: 1_000,
       fallbackEnvVar: 'BSC_RPC_FALLBACK_URLS',
       defaultFallbacks: [
-        // Full history, ~200k-block spans OK but ~4s per call and a 30s server timeout.
-        { url: 'https://public-bsc.nownodes.io', logChunkBlocks: 50_000 },
-        // Full history, 1,000-block cap.
+        // Full log history, 5,000-block spans in under a second: first for log scans
+        // (riskChainLogRpcs). No historical state: an eth_call at an old block fails.
+        { url: 'https://public-bsc.nownodes.io', logChunkBlocks: 5_000 },
+        // Full history + archive state, 1,000-block spans.
         { url: 'https://56.rpc.thirdweb.com', logChunkBlocks: 1_000 },
+        // Not bsc-rpc.publicnode.com: it answers older log ranges with an empty list and no error.
       ],
     },
     explorer: {
@@ -247,6 +251,20 @@ export function riskChainRpcs(chain: RiskChainId, env: EnvLike = readEnv()): Ris
         .map((url) => ({ url, logChunkBlocks: cfg.defaultLogChunkBlocks }))
     : cfg.defaultFallbacks;
   return [primary, ...fallbacks.filter((f) => f.url !== primary.url)];
+}
+
+/**
+ * The same endpoints ordered for a log scan: widest eth_getLogs span first, so
+ * the scan makes the fewest calls. An operator's own primary (the env var)
+ * stays first whatever its span. The registry default repeated in the env is
+ * not an operator's own: the Helm chart always sets it.
+ */
+export function riskChainLogRpcs(chain: RiskChainId, env: EnvLike = readEnv()): RiskChainRpc[] {
+  const cfg = RISK_CHAINS[chain].rpc;
+  const [primary, ...rest] = riskChainRpcs(chain, env);
+  const bySpan = (list: RiskChainRpc[]) => [...list].sort((a, b) => b.logChunkBlocks - a.logChunkBlocks);
+  const ownPrimary = Boolean(env[cfg.envVar]) && env[cfg.envVar] !== cfg.defaultUrl;
+  return ownPrimary ? [primary!, ...bySpan(rest)] : bySpan([primary!, ...rest]);
 }
 
 /** The explorer API key for a chain, if the chain has an API and the key is set. */

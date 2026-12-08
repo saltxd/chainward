@@ -23,6 +23,7 @@ interface AcpAgent {
   category: string | null;
   twitterHandle: string | null;
   grossAgenticAmount: number;
+  revenue: number;
   successfulJobCount: number;
   successRate: number;
   uniqueBuyerCount: number;
@@ -78,14 +79,51 @@ function readDecodedAgents(): Set<string> {
 
 // ── ACP fetch ────────────────────────────────────────────────────────────
 
+/** Statuses worth another try: rate limiting, upstream wobble, and the 401 the
+ * gateway intermittently returns on an endpoint that needs no auth. We saw a
+ * single 401 kill a whole run on 2026-10-31, then the same URL answer 200
+ * minutes later, so a bare throw here takes out the caller for no reason. */
+const RETRYABLE = new Set([401, 408, 425, 429, 500, 502, 503, 504]);
+const MAX_ATTEMPTS = 4;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchAgentPage(page: number): Promise<AcpListResponse> {
+  const url = `${ACP_API}/agents?pagination%5Bpage%5D=${page}&pagination%5BpageSize%5D=50&sort=grossAgenticAmount:desc`;
+
+  let lastError = '';
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch (err) {
+      // Network-level failure (DNS, reset, timeout) is retryable too.
+      lastError = err instanceof Error ? err.message : String(err);
+      if (attempt === MAX_ATTEMPTS) break;
+      await sleep(500 * 2 ** (attempt - 1));
+      continue;
+    }
+
+    if (res.ok) return (await res.json()) as AcpListResponse;
+
+    lastError = `ACP API ${res.status}`;
+    // A non-retryable status is a real answer: fail now rather than hammer it.
+    if (!RETRYABLE.has(res.status)) throw new Error(lastError);
+    if (attempt === MAX_ATTEMPTS) break;
+
+    const backoff = 500 * 2 ** (attempt - 1);
+    console.warn(`  ${lastError} on page ${page}, retry ${attempt}/${MAX_ATTEMPTS - 1} in ${backoff}ms`);
+    await sleep(backoff);
+  }
+
+  throw new Error(`${lastError} on page ${page} after ${MAX_ATTEMPTS} attempts`);
+}
+
 async function fetchTopAgents(n: number): Promise<AcpAgent[]> {
   const out: AcpAgent[] = [];
   let page = 1;
   while (out.length < n) {
-    const url = `${ACP_API}/agents?pagination%5Bpage%5D=${page}&pagination%5BpageSize%5D=50&sort=grossAgenticAmount:desc`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`ACP API ${res.status}`);
-    const json = (await res.json()) as AcpListResponse;
+    const json = await fetchAgentPage(page);
     out.push(...json.data);
     if (page >= json.meta.pagination.pageCount) break;
     page++;
@@ -127,10 +165,28 @@ function computeScore(agent: AcpAgent, medianAgdpPerJob: number): ScoreResult {
       ? Math.min(Math.abs(Math.log10(agdpPerJob) - Math.log10(medianAgdpPerJob)), 4) / 4
       : 0;
 
-  // 2. Brand-vs-on-chain mismatch — large aGDP, tiny actual wallet.
-  // Captures the AIXBT pattern (info agent earning peanuts despite high reported aGDP).
+  // 2. Reported aGDP against reported wallet balance.
+  //
+  // CAUTION: both inputs are ACP API fields. Nothing here reads the chain, so
+  // this signal must never be described as an on-chain mismatch.
+  //
+  // It has one large false-positive class, found the hard way in Oct 2026.
+  // When aGDP dwarfs revenue, aGDP is NOTIONAL (trade volume, tokens
+  // transferred, perp position size) rather than money the agent kept. Those
+  // agents are routinely non-custodial: funds sit in the user's own wallet, so
+  // a walletBalance of "0" is the correct and expected state, not a red flag.
+  // Otto AI topped this list on exactly that basis ($18.3M aGDP, $2.0K revenue,
+  // $0 wallet) and turned out to be a legitimate non-custodial trade executor.
+  // test_owl (a transfer utility) and Sympson (perps) are the same shape.
+  const revenue = agent.revenue ?? 0;
+  const notionalVolume = revenue > 0 && agent.grossAgenticAmount / revenue > 50;
+
+  // Known remaining weakness: an agent that simply sweeps its earnings to an
+  // owner wallet also shows a low balance, so this signal still rewards normal
+  // treasury hygiene. Treat a high score here as "worth a look", never as
+  // evidence of a false claim.
   const mismatch =
-    agent.grossAgenticAmount > 1000 && balance < 100
+    agent.grossAgenticAmount > 1000 && balance < 100 && !notionalVolume
       ? Math.min(Math.log10(agent.grossAgenticAmount + 1) / 9, 1)
       : 0;
 
@@ -138,8 +194,24 @@ function computeScore(agent: AcpAgent, medianAgdpPerJob: number): ScoreResult {
   const audience = Math.min(Math.log10(agent.uniqueBuyerCount + 1) / 4, 1);
 
   // 4. Recency — currently active = more interesting.
+  //
+  // The ACP API returns 2999-12-31T00:00:00.000Z as a placeholder when it has
+  // no real last-active timestamp. Read literally that is ~973 years in the
+  // future, every `days < N` test passes, and the agent scores maximum recency
+  // for having no activity data at all. In Oct 2026 that was three of the top
+  // ten, including the #1 and #2 candidates. Treat any date more than a day
+  // ahead as the placeholder it is; under a day is ordinary clock skew.
   const days = daysSince(agent.lastActiveAt);
-  const recency = days < 7 ? 1.0 : days < 30 ? 0.5 : days < 90 ? 0.2 : 0.0;
+  const recencyKnown = Number.isFinite(days) && days > -1;
+  const recency = !recencyKnown
+    ? 0
+    : days < 7
+      ? 1.0
+      : days < 30
+        ? 0.5
+        : days < 90
+          ? 0.2
+          : 0.0;
 
   const total = outlier * 0.30 + mismatch * 0.30 + audience * 0.25 + recency * 0.15;
 
@@ -150,11 +222,16 @@ function computeScore(agent: AcpAgent, medianAgdpPerJob: number): ScoreResult {
       outlier * 0.30,
     ],
     [
-      `claim-vs-onchain mismatch ($${(agent.grossAgenticAmount / 1e6).toFixed(1)}M aGDP, wallet $${balance.toFixed(2)})`,
+      `reported aGDP vs reported balance ($${(agent.grossAgenticAmount / 1e6).toFixed(1)}M aGDP, API walletBalance $${balance.toFixed(2)}, unverified)`,
       mismatch * 0.30,
     ],
     [`high audience pull (${agent.uniqueBuyerCount.toLocaleString()} unique buyers)`, audience * 0.25],
-    [`recently active (${days.toFixed(0)}d ago)`, recency * 0.15],
+    [
+      recencyKnown
+        ? `recently active (${Math.max(days, 0).toFixed(0)}d ago)`
+        : 'last-active unknown (API placeholder date)',
+      recency * 0.15,
+    ],
   ];
   const top = signals.sort((a, b) => b[1] - a[1])[0];
 

@@ -32,6 +32,11 @@ import {
   REGISTERED_TOPIC,
   SET_AND_EARN_START_BLOCK,
   TERMIX_BSC_ESCROWS,
+  HIRE_INDEX_KEYS,
+  HIRE_INDEX_RESCAN_BLOCKS,
+  hireIndexInputs,
+  readHireIndex,
+  type BoardHire,
   type FundingGraph,
   type FirstFunder,
   type RpcCall,
@@ -41,6 +46,7 @@ import type Redis from 'ioredis';
 import {
   SET_AND_EARN_KEYS,
   buildSetAndEarnBoard,
+  ensureHireIndex,
   envNumber,
   runSetAndEarnBoard,
   setupSetAndEarnBoardSchedule,
@@ -76,6 +82,9 @@ class FakeRedis {
   }
   async hgetall(k: string) {
     return Object.fromEntries(this.hashes.get(k) ?? []);
+  }
+  async hmget(k: string, ...fields: string[]) {
+    return fields.map((f) => this.hashes.get(k)?.get(f) ?? null);
   }
   async sadd(k: string, ...members: string[]) {
     const s = this.sets.get(k) ?? new Set<string>();
@@ -324,6 +333,56 @@ describe('runSetAndEarnBoard', () => {
     expect(redis.hashes.get(`set-and-earn:funder:${F(1)}`)?.get('native')).toBeUndefined();
   });
 
+  it('lists every stored hire under its agent or provider, so the paid check reads one agent without the whole hash', async () => {
+    const chain = campaignChain();
+    await run(chain, fakeGraph(FUNDERS).graph);
+
+    expect(redis.strings.get(HIRE_INDEX_KEYS.ready)).toBe('1');
+    const hires = [...redis.hashes.get(SET_AND_EARN_KEYS.hires)!.values()].map((json) => JSON.parse(json) as BoardHire);
+    expect(hires).toHaveLength(6);
+    for (const h of hires) {
+      const key = h.agent_id !== null ? HIRE_INDEX_KEYS.agent(h.agent_id) : HIRE_INDEX_KEYS.provider(h.provider!);
+      expect(redis.sets.get(key)?.has(`${h.tx}:${h.log_index}`)).toBe(true);
+    }
+    // Read back the way the paid check does: agent A's three TermiX hires, as of the scan's last block.
+    const inputs = await hireIndexInputs(redis as never, chain.head);
+    // ...less the last 2,000 blocks, which the next run reads again before they count.
+    expect(inputs.index!.asOfBlock).toBe(chain.head - 5 - HIRE_INDEX_RESCAN_BLOCKS);
+    const events = await readHireIndex(redis as never, { agentIds: [A], providers: [], fromBlock: B, toBlock: chain.head });
+    expect(events).toHaveLength(3);
+    expect(new Set(events.map((e) => e.source))).toEqual(new Set(['termix_escrow']));
+  });
+
+  it('lists every stored hire again on each run, so one stored without a list entry is repaired', async () => {
+    const chain = campaignChain();
+    await run(chain, fakeGraph(FUNDERS).graph);
+    // What a rollout can leave: another pod stored hires after the lists were built. The
+    // marker says ready, the hash has the hires, the lists do not.
+    for (const key of [...redis.sets.keys()]) if (key.startsWith('set-and-earn:hire-index:')) redis.sets.delete(key);
+    expect(redis.strings.get(HIRE_INDEX_KEYS.ready)).toBe('1');
+    // The hires sit far below the 2,000 blocks the next run reads again, so a rescan does not re-list them.
+    chain.head += 50_000;
+
+    await run(chain, fakeGraph(FUNDERS).graph);
+    const hires = [...redis.hashes.get(SET_AND_EARN_KEYS.hires)!.values()].map((json) => JSON.parse(json) as BoardHire);
+    for (const h of hires) {
+      const key = h.agent_id !== null ? HIRE_INDEX_KEYS.agent(h.agent_id) : HIRE_INDEX_KEYS.provider(h.provider!);
+      expect(redis.sets.get(key)?.has(`${h.tx}:${h.log_index}`)).toBe(true);
+    }
+  });
+
+  it('builds the per-agent lists once from hires stored before they existed', async () => {
+    const chain = campaignChain();
+    await run(chain, fakeGraph(FUNDERS).graph);
+    // A store written by the previous release: the hash and its cursor, no lists.
+    for (const key of [...redis.sets.keys()]) if (key.startsWith('set-and-earn:hire-index:')) redis.sets.delete(key);
+    redis.strings.delete(HIRE_INDEX_KEYS.ready);
+
+    expect(await ensureHireIndex(redis as unknown as Redis)).toEqual({ built: true, hires: 6 });
+    expect(await readHireIndex(redis as never, { agentIds: [A], providers: [], fromBlock: B, toBlock: chain.head })).toHaveLength(3);
+    expect(await ensureHireIndex(redis as unknown as Redis)).toEqual({ built: false, hires: 0 });
+  });
+
   it('caches a direct hirer-owner transfer for 30 days and asks again after a day when there was none', async () => {
     const chain = campaignChain();
     const first = fakeGraph(FUNDERS, { transfers: [[H(1), OA]] });
@@ -429,6 +488,56 @@ describe('runSetAndEarnBoard', () => {
     expect(stored().rows.find((r) => r.agent_id === BEE)).toMatchObject({ hires_total: 3, distinct_hirers: 3 });
     // Re-reading is idempotent: nothing is counted twice.
     expect(stored().totals.hires.total).toBe(7);
+  });
+
+  describe('logs read from another host than the head (the widest-span endpoint)', () => {
+    const LOGS = { url: 'https://logs.test', logChunkBlocks: 50_000 };
+    /** The log host is `lag` blocks behind: its head says so and its getLogs answers stop there, without an error. */
+    const withLaggingLogHost = (chain: FakeChain, lag: number) => {
+      const logHostCalls: string[] = [];
+      const rpcCall: RpcCall = async (url, method, params, t) => {
+        if (url !== LOGS.url) return chain.rpcCall(url, method, params, t);
+        logHostCalls.push(method);
+        if (method === 'eth_blockNumber') return toHex(chain.head - lag);
+        const out = await chain.rpcCall(url, method, params, t);
+        if (method !== 'eth_getLogs') return out;
+        return (out as Array<{ blockNumber: string }>).filter((l) => Number(BigInt(l.blockNumber)) <= chain.head - lag);
+      };
+      return { rpcCall, logHostCalls };
+    };
+
+    it('stops the scan at the log host\'s head, so a hire it has not seen yet is not skipped', async () => {
+      const chain = campaignChain();
+      const { rpcCall, logHostCalls } = withLaggingLogHost(chain, 100);
+      chain.order(8, H(8), BEE, chain.head - 50);
+      await run(chain, fakeGraph(FUNDERS).graph, { logRpcs: [LOGS, ...RPCS], rpcCall });
+      expect(logHostCalls).toContain('eth_getLogs');
+      expect(redis.strings.get(SET_AND_EARN_KEYS.hiresCursor)).toBe(String(chain.head - 100 - 5));
+      expect(stored().as_of.block).toBe(chain.head - 100 - 5);
+      expect(stored().rows.find((r) => r.agent_id === BEE)?.hires_total).toBe(2);
+    });
+
+    it('leaves out a log host far behind the head and reads the logs in the point-read order', async () => {
+      const chain = campaignChain();
+      // Further behind than the next run's re-read (2,000 blocks) would repair.
+      const { rpcCall, logHostCalls } = withLaggingLogHost(chain, 3_000);
+      chain.order(8, H(8), BEE, chain.head - 2_500);
+      await run(chain, fakeGraph(FUNDERS).graph, { logRpcs: [LOGS, ...RPCS], rpcCall });
+      expect(logHostCalls).toEqual(['eth_blockNumber']);
+      expect(redis.strings.get(SET_AND_EARN_KEYS.hiresCursor)).toBe(String(chain.head - 5));
+      expect(stored().rows.find((r) => r.agent_id === BEE)?.hires_total).toBe(3);
+    });
+
+    it('reads the logs in the point-read order when the log host does not answer for its head', async () => {
+      const chain = campaignChain();
+      const rpcCall: RpcCall = async (url, method, params, t) => {
+        if (url === LOGS.url) throw new Error('upstream 502');
+        return chain.rpcCall(url, method, params, t);
+      };
+      await run(chain, fakeGraph(FUNDERS).graph, { logRpcs: [LOGS, ...RPCS], rpcCall });
+      expect(redis.strings.get(SET_AND_EARN_KEYS.hiresCursor)).toBe(String(chain.head - 5));
+      expect(stored().rows.find((r) => r.agent_id === BEE)?.hires_total).toBe(2);
+    });
   });
 
   it('lists agents registered by the campaign\'s end only, while their hires keep counting', async () => {

@@ -82,8 +82,8 @@ export default function WalletApiPage() {
 
               <h2>Get a key</h2>
               <p>
-                <Link href="/login">Sign in with your wallet</Link>, then create a key under{' '}
-                <Link href="/settings">Settings</Link>, API keys. Every account gets 1,000 lookups a month
+                <Link href="/login" prefetch={false}>Sign in with your wallet</Link>, then create a key under{' '}
+                <Link href="/settings" prefetch={false}>Settings</Link>, API keys. Every account gets 1,000 lookups a month
                 for free, cached answers included; the <code>X-Quota-Remaining</code> header counts down.
                 Need more? Email{' '}
                 <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
@@ -102,12 +102,19 @@ export default function WalletApiPage() {
               <ul>
                 <li>
                   <strong>hold</strong>: the wallet, or the wallet that first funded it, is on the OFAC
-                  sanctions list (<code>sanctioned</code>, <code>first_funder.sanctioned</code>).
+                  sanctions list (<code>sanctioned</code>, <code>first_funder.sanctioned</code>), or on Base it
+                  looks like an address-poisoning decoy (<code>poisoning_decoy</code>): it never sent a
+                  transaction, its newest token transfers are all fakes, and its first and last characters match
+                  an address that a wallet in those fakes really paid or was paid by. <code>decoy.copies</code> is
+                  that address when exactly one matches: evidence, not the address to pay. Get any address from
+                  whoever you are paying.
                 </li>
                 <li>
                   <strong>review</strong>: first seen less than 7 days ago (<code>age_days</code>), no
-                  history at all, or its first funder has funded 5 or more wallets and is not an exchange
-                  or other busy hub.
+                  history at all, its first funder has funded 5 or more wallets and is not an exchange
+                  or other busy hub, or it is a known relayer of the px402 privacy pool
+                  (<code>privacy_relay</code>), which pays for agents it does not name, so the real payer
+                  can&apos;t be screened.
                 </li>
                 <li>
                   <strong>no_flags</strong>: none of those matched.

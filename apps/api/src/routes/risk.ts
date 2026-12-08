@@ -13,14 +13,19 @@ import {
   alchemyTransferSource,
   analyzeSellerDemand,
   DEMAND_WINDOW_DAYS,
-  SELLER_BLOCKS_PER_DAY,
+  sellerWindowStartBlock,
   SELLER_STABLECOINS,
   sellerDemandOptions,
   sellerDemandRpcUrl,
   HireCheckError,
   runHireCheck,
+  hireIndexInputs,
+  HireIndexNotReadyError,
   isSanctioned,
-  withSanctionsFlag,
+  LIST_MATCH_FLAG_IDS,
+  withListFlags,
+  withLabelFlags,
+  type WalletLabel,
   type RiskAssessment,
 } from '@chainward/decode';
 import {
@@ -43,6 +48,7 @@ import { WalletLookupService } from '../services/walletLookupService.js';
 import { extractProvenance, type ReportProvenance } from '../lib/reportProvenance.js';
 import { buildCoverage, sourcesUnavailable, type ReportCoverage } from '../lib/reportCoverage.js';
 import { reportVerdict } from '../lib/reportVerdict.js';
+import { labelsFor, publicLabelsForRows } from '../lib/labels.js';
 import { parseCounterpartyInput, parseHireInput, parseSanctionsAddress, parseSellerInput } from '../lib/paidInput.js';
 import { sanctionsAnswer } from '../lib/sanctionsCheck.js';
 
@@ -110,7 +116,7 @@ interface FreshnessInfo {
   ttl_state: 'fresh' | 'stale';
 }
 
-interface ReportPayload {
+export interface ReportPayload {
   address: string;
   chain: string;
   /** Pay / Hold / Unknown with the one reason; the flags are the evidence, `not_assessed` the limits. */
@@ -203,10 +209,29 @@ function noHistoryVerdict(windowDays: number): Verdict<CounterpartyVerdictLabel>
   );
 }
 
-function rowToReport(row: RiskReportRow): ReportPayload {
-  // The sanctions list is checked on read too, so a report filed before the
-  // address was listed still carries the flag and the Hold.
-  const assessment = withSanctionsFlag(row.riskAssessment as RiskAssessment, row.walletAddress);
+/**
+ * The list matches applied on read: the sanctions list, the px402 relays, and the
+ * address's public labels, so a report filed before a match still carries it.
+ */
+function onRead(row: RiskReportRow, labels: readonly WalletLabel[]): RiskAssessment {
+  return withLabelFlags(withListFlags(row.riskAssessment as RiskAssessment, row.walletAddress, row.chain), labels);
+}
+
+/** True when the answer is Hold from a list alone (OFAC, or a strong public label): no chain read needed. */
+async function listHold(address: string, chain: string): Promise<boolean> {
+  return isSanctioned(address) || (await labelsFor(address, chain)).some((l) => l.strength === 'strong');
+}
+
+/** A stored report as served, with today's list matches and labels. */
+async function servedReport(row: RiskReportRow): Promise<ReportPayload> {
+  return rowToReport(row, await labelsFor(row.walletAddress, row.chain));
+}
+
+function rowToReport(row: RiskReportRow, labels: readonly WalletLabel[] = []): ReportPayload {
+  // The sanctions list, the px402 relay list and the labels are checked on read too,
+  // so a report filed before the address was listed still carries the flag and the
+  // Hold (or Payer hidden).
+  const assessment = onRead(row, labels);
   return {
     address: row.walletAddress,
     chain: row.chain,
@@ -255,24 +280,23 @@ function reportPath(address: string, chain: string): string {
   return chain === CHAIN ? `/report/${address}` : `/report/${address}?chain=${chain}`;
 }
 
-function rowToCard(row: RiskReportRow): ReportCard {
-  // Same reading as rowToReport: the sanctions list is applied on read, so a
-  // card filed before the address was listed still says Hold and names why.
-  const assessment = withSanctionsFlag(row.riskAssessment as RiskAssessment, row.walletAddress);
+function rowToCard(row: RiskReportRow, labels: readonly WalletLabel[] = []): ReportCard {
+  // Same reading as rowToReport: the list matches are applied on read, so a card
+  // filed before the address was listed still gives the answer and names why.
+  const assessment = onRead(row, labels);
   const { label, text } = reportVerdict(assessment, row.reportData);
   const stored = (row.topFlags as TopFlagPreview[] | null) ?? [];
-  const sanctions = assessment.flags.find((f) => f.id === 'ofac_sanctioned');
-  const topFlags =
-    sanctions && !stored.some((f) => f.id === sanctions.id)
-      ? [{ id: sanctions.id, severity: sanctions.severity, title: sanctions.title }, ...stored].slice(0, 3)
-      : stored;
+  const added = assessment.flags
+    .filter((f) => LIST_MATCH_FLAG_IDS.has(f.id) && !stored.some((s) => s.id === f.id))
+    .map((f) => ({ id: f.id, severity: f.severity, title: f.title }));
+  const topFlags = added.length ? [...added, ...stored].slice(0, 3) : stored;
   return {
     address: row.walletAddress,
     chain: row.chain,
     agent_name: row.agentName ?? undefined,
     verdict: { label, text },
     band: row.band,
-    flag_count: topFlags === stored ? row.flagCount : row.flagCount + 1,
+    flag_count: row.flagCount + added.length,
     top_severity: topSeverity(topFlags),
     top_flags: topFlags,
     as_of_date: new Date(row.generatedAt).toISOString(),
@@ -498,6 +522,20 @@ const globalDecodeBudget = budget({
   scope: 'global',
 });
 
+/**
+ * Spends one free decode from the caller's allowance and from the global one, or answers
+ * 429 and spends neither. Shared by the free check and the free NEAR authorize route.
+ */
+export async function spendFreeDecode(c: Context): Promise<void> {
+  const refundClient = await decodeBudget.spend(c);
+  try {
+    await globalDecodeBudget.spend(c);
+  } catch (err) {
+    await refundClient();
+    throw err;
+  }
+}
+
 // POST /api/risk/check — submit a target for a (free) risk check.
 risk.post(
   '/check',
@@ -529,7 +567,7 @@ risk.post(
     if (!force_recheck) {
       const cached = await latestReport(address, chain);
       if (cached) {
-        const report = rowToReport(cached);
+        const report = await servedReport(cached);
         if (report.freshness.ttl_state === 'fresh') {
           return c.json({ success: true, data: { status: 'ready', report } });
         }
@@ -555,8 +593,8 @@ risk.post(
     // Gate on history BEFORE enqueue.
     // Chains without Blockscout / a lookup provider (BSC) gate on one cached RPC
     // fixture fetch — nonce, balances, code, and the bounded transfer window.
-    // A sanctioned address is checked even with no history: the answer is Hold either way.
-    const sanctioned = isSanctioned(address);
+    // A sanctioned or strongly labeled address is checked even with no history: the answer is Hold either way.
+    const sanctioned = await listHold(address, chain);
     let rpcFixtures: RpcFixtures | undefined;
     if (chain !== CHAIN) {
       const pre = await rpcChainPrecheck(chain, address);
@@ -586,13 +624,7 @@ risk.post(
     }
 
     // 3. Enqueue the full (free) decode. The worker caches a public report.
-    const refundClient = await decodeBudget.spend(c);
-    try {
-      await globalDecodeBudget.spend(c);
-    } catch (err) {
-      await refundClient();
-      throw err;
-    }
+    await spendFreeDecode(c);
     const { riskCheck } = getQueues();
     const job = await riskCheck.add(
       'risk-check',
@@ -647,7 +679,7 @@ risk.get(
       if (parsedId) {
         const cached = await latestReport(parsedId.address, parsedId.chain);
         if (cached) {
-          return c.json({ success: true, data: { status: 'ready', report: rowToReport(cached) } });
+          return c.json({ success: true, data: { status: 'ready', report: await servedReport(cached) } });
         }
       }
       throw new AppError(404, 'NOT_FOUND', 'No such risk check');
@@ -658,7 +690,7 @@ risk.get(
     if (state === 'completed') {
       const cached = await latestReport(job.data.walletAddress, jobChain.success ? jobChain.data : CHAIN);
       if (cached) {
-        return c.json({ success: true, data: { status: 'ready', report: rowToReport(cached) } });
+        return c.json({ success: true, data: { status: 'ready', report: await servedReport(cached) } });
       }
       // Completed but the row was suppressed (e.g. lock-held no-op) — treat as ready-less pending.
       return c.json({ success: true, data: { status: 'pending' } });
@@ -727,7 +759,7 @@ risk.get(
       WHERE lower(wallet_address) = ${address} AND chain = ${chain}
     `)) as unknown as Array<{ views: number }>;
     const totalViews = (agg?.views ?? cached.viewCount) + (counted ? 1 : 0);
-    const report = rowToReport({ ...cached, viewCount: totalViews });
+    const report = await servedReport({ ...cached, viewCount: totalViews });
     // Attestation is Base-only (EAS); off-base there is nothing to carry forward.
     if (!report.attestation && RISK_CHAINS[chain].sources.attestation) {
       const [prev] = await db
@@ -789,8 +821,8 @@ risk.get(
       success: true,
       data: {
         address,
-        // The verdict follows today's sanctions list; the attested fields below stay as published.
-        verdict: reportVerdict(withSanctionsFlag(assessment, address), row.reportData),
+        // The verdict follows today's sanctions and px402 relay lists; the attested fields below stay as published.
+        verdict: reportVerdict(withLabelFlags(withListFlags(assessment, address, row.chain), await labelsFor(address, row.chain)), row.reportData),
         band: assessment.band,
         flag_ids: assessment.flags.map((f) => f.id),
         as_of_block: row.asOfBlock,
@@ -816,25 +848,46 @@ async function paidCheck(c: Context, rawAddress: string | undefined) {
   const started = Date.now();
   // ?chain=bsc checks a BNB Chain address; payment is still USDC on Base.
   const { address, chain } = parseCounterpartyInput(rawAddress, c.req.query('chain'));
+  return c.json({ success: true, data: await runCounterpartyCheck(address, chain, { started }) });
+}
 
-  // A sanctioned address is answered Hold from the list alone: unread sources or
-  // no history on the chain never turn that into "not charged" or no_history.
-  const sanctioned = isSanctioned(address);
+/** The counterparty check's answer: a report no older than the TTL, or no history to judge. */
+export type CounterpartyCheckAnswer =
+  | { status: 'ready'; report: ReportPayload }
+  | { status: 'no_history'; address: string; chain?: RiskChainId; verdict: Verdict<CounterpartyVerdictLabel>; disclaimer: string };
+
+/**
+ * The counterparty check, sold over x402 as GET /api/risk/x402 (and /counterparty) and run
+ * free by POST /api/near/authorize. Answers from a fresh report, or runs a decode and waits
+ * for it. `beforeDecode` runs only when a decode is about to be queued: a free caller spends
+ * its decode allowance there. Throws 503 SOURCES_UNAVAILABLE or 504 CHECK_TIMEOUT when no
+ * report could be built, so a paid caller is never charged for one.
+ */
+export async function runCounterpartyCheck(
+  address: string,
+  chain: RiskChainId,
+  opts: { started?: number; beforeDecode?: () => Promise<void> } = {},
+): Promise<CounterpartyCheckAnswer> {
+  const started = opts.started ?? Date.now();
+
+  // A sanctioned or strongly labeled address is answered Hold from the list alone:
+  // unread sources or no history on the chain never turn that into "not charged" or no_history.
+  // The labels are read once and used for the answer too: a second read that failed must
+  // not turn this Hold into a charged Pay.
+  const labels = await labelsFor(address, chain);
+  const sanctioned = isSanctioned(address) || labels.some((l) => l.strength === 'strong');
 
   const cached = await latestReport(address, chain);
   // A cached report whose transfer list could not be read is never resold; the
   // sources may be back, so it gets a fresh decode like a stale one.
   if (cached && computeTtlState(cached) === 'fresh' && (sanctioned || !sourcesUnavailable(cached.reportData))) {
-    return c.json({ success: true, data: { status: 'ready', report: rowToReport(cached) } });
+    return { status: 'ready', report: rowToReport(cached, labels) };
   }
 
   if (chain !== CHAIN) {
     const pre = await rpcChainPrecheck(chain, address);
     if (!pre.history && !sanctioned) {
-      return c.json({
-        success: true,
-        data: { status: 'no_history', address, chain, verdict: noHistoryVerdict(pre.fixtures.window.days), disclaimer: DISCLAIMER },
-      });
+      return { status: 'no_history', address, chain, verdict: noHistoryVerdict(pre.fixtures.window.days), disclaimer: DISCLAIMER };
     }
   } else if (!sanctioned) {
     const history = await checkHistory(address);
@@ -843,11 +896,12 @@ async function paidCheck(c: Context, rawAddress: string | undefined) {
       const active =
         lookup.transactions.length > 0 || lookup.balances.some((b) => hexToNumber(b.tokenBalance) > 0n);
       if (!active) {
-        return c.json({ success: true, data: { status: 'no_history', address, verdict: NO_HISTORY_VERDICT, disclaimer: DISCLAIMER } });
+        return { status: 'no_history', address, verdict: NO_HISTORY_VERDICT, disclaimer: DISCLAIMER };
       }
     }
   }
 
+  await opts.beforeDecode?.();
   const { riskCheck } = getQueues();
   const job = await riskCheck.add(
     'risk-check',
@@ -874,7 +928,7 @@ async function paidCheck(c: Context, rawAddress: string | undefined) {
             'The on-chain sources this check reads were unavailable, so the report could not be built. You were not charged; retry shortly.',
           );
         }
-        return c.json({ success: true, data: { status: 'ready', report: rowToReport(fresh) } });
+        return { status: 'ready', report: rowToReport(fresh, labels) };
       }
       break;
     }
@@ -897,7 +951,14 @@ export async function rpcHead(rpcUrl: string): Promise<bigint> {
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }),
     signal: AbortSignal.timeout(10_000),
   });
-  const body = (await res.json()) as { result?: string; error?: { message?: string } };
+  // A rate limit (HTTP 429, or JSON-RPC error code 429) gets the same message jsonRpcResult
+  // uses, so the route answers 503 "not charged, retry" instead of a 500.
+  if (res.status === 429) {
+    await res.body?.cancel();
+    throw new Error('eth_blockNumber: 429');
+  }
+  const body = (await res.json()) as { result?: string; error?: { code?: number; message?: string } };
+  if (body.error?.code === 429) throw new Error('eth_blockNumber: 429');
   if (body.error || typeof body.result !== 'string') {
     throw new Error(`eth_blockNumber: ${body.error?.message ?? 'no result'}`);
   }
@@ -908,8 +969,11 @@ export async function rpcHead(rpcUrl: string): Promise<bigint> {
 export { sellerDemandRpcUrl };
 
 /** The transfer index refused every retry: the check could not read its sources. Nobody is charged. */
-function isSourceThrottled(err: unknown): boolean {
-  return err instanceof Error && /transfer source throttled|throttl/i.test(err.message);
+// "transfer source throttled" comes from the Alchemy transfer reader after its own retries;
+// "<method>: 429" is what jsonRpcResult (and rpcHead) throw once a plain RPC call is still rate-limited.
+// Both mean no report was built, so the buyer gets a 503 and is not charged, never a 500.
+export function isSourceThrottled(err: unknown): boolean {
+  return err instanceof Error && /throttl|^[a-z_]+: 429$/i.test(err.message);
 }
 
 const SOURCES_THROTTLED = () =>
@@ -938,7 +1002,7 @@ async function sellerDemandCheck(c: Context) {
   });
   try {
     const head = await rpcHead(rpcUrl);
-    const fromBlock = head - BigInt(DEMAND_WINDOW_DAYS * SELLER_BLOCKS_PER_DAY[chain]);
+    const fromBlock = sellerWindowStartBlock(chain, head, DEMAND_WINDOW_DAYS);
     const source = alchemyTransferSource(rpcUrl, fromBlock, logger, SELLER_STABLECOINS[chain]);
     // On Base, payers behind facilitator proxies (Meridian, Fluxa) come from x402scan, verified on receipts.
     const report = await Promise.race([analyzeSellerDemand(address, source, sellerDemandOptions(chain, rpcUrl)), timeout]);
@@ -965,10 +1029,18 @@ risk.get('/seller-demand', rateLimit({ max: 30, windowSec: 60, prefix: 'rl:risk-
 // GET /api/risk/hires?agent=<ERC-8004 id | 0x owner>&chain=bsc — the paid Set and Earn
 // hire check (packages/decode/src/hire-sources.ts): who hired the agent in the last
 // 30 days, and whether each hirer is the owner, funded by it, shares a funder with it,
-// or none of those within the check's limits. Same cache, budget and "not charged on
-// failure" rules as the seller check.
+// or none of those within the check's limits. Same cache and "not charged on failure"
+// rules as the seller check.
+//
+// Hires come from the index the indexer's Set and Earn board keeps in Redis, as of
+// its last refresh (hire-index.ts): the 30-day window is 5.76M blocks and public BSC
+// RPCs cap eth_getLogs at 1,000 to 5,000, so a scan inside the request never
+// finished. The budget stays under the ~20 s a buyer waits: one who gave up and
+// retried the same payment met the in-flight lock (409 PAYMENT_IN_USE). Funding
+// traces land in the shared cache as they are found, so a retry after a 504 goes on
+// from there.
 const HIRES_CACHE_SEC = 3600;
-const HIRES_BUDGET_MS = 50_000;
+const HIRES_BUDGET_MS = 15_000;
 
 async function hiresCheck(c: Context) {
   const agent = parseHireInput(c.req.query('agent'), c.req.query('chain'));
@@ -985,12 +1057,21 @@ async function hiresCheck(c: Context) {
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new AppError(504, 'CHECK_TIMEOUT', 'The check did not finish in time. You were not charged; retry shortly.')), HIRES_BUDGET_MS);
   });
+  // The head read and the index read run inside the budget too: Redis retries without limit.
+  const check = async () => {
+    const head = Number(await rpcHead(rpcUrl));
+    const fromIndex = await hireIndexInputs(redis, head);
+    return runHireCheck({ agent, head, alchemyUrl: rpcUrl, ...fromIndex, log: logger });
+  };
   try {
-    const head = await rpcHead(rpcUrl);
-    const data = await Promise.race([runHireCheck({ agent, head: Number(head), alchemyUrl: rpcUrl, log: logger }), timeout]);
+    const data = await Promise.race([check(), timeout]);
     await redis.set(cacheKey, JSON.stringify(data), 'EX', HIRES_CACHE_SEC);
     return c.json({ success: true, data });
   } catch (err) {
+    if (err instanceof HireIndexNotReadyError) {
+      logger.warn({ reason: err.message }, 'hire check: hire index not ready, answered 503');
+      throw new AppError(503, 'INDEX_NOT_READY', 'The hire index is being refreshed. You were not charged; retry later.');
+    }
     if (err instanceof HireCheckError) {
       throw err.code === 'AGENT_NOT_FOUND'
         ? new AppError(404, 'NOT_FOUND', err.message)
@@ -1087,11 +1168,12 @@ risk.get(
         .where(publicFilter);
       const total = totalRows[0]?.total ?? 0;
 
+      const cardLabels = await publicLabelsForRows(rows);
       return c.json({
         success: true,
         data: {
           reports: rows.map((row) => ({
-            ...rowToCard(row),
+            ...rowToCard(row, cardLabels.get(`${row.chain}:${row.walletAddress.toLowerCase()}`) ?? []),
             report_count: filingCounts.get(`${row.chain}:${row.walletAddress}`) ?? 1,
           })),
           pagination: { limit, offset, total },
@@ -1113,10 +1195,11 @@ risk.get(
       .where(publicFilter);
     const total = countRows[0]?.total ?? 0;
 
+    const cardLabels = await publicLabelsForRows(rows);
     return c.json({
       success: true,
       data: {
-        reports: rows.map(rowToCard),
+        reports: rows.map((row) => rowToCard(row, cardLabels.get(`${row.chain}:${row.walletAddress.toLowerCase()}`) ?? [])),
         pagination: { limit, offset, total },
       },
     });

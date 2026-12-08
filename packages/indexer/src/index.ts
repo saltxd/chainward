@@ -18,7 +18,7 @@ import { createWebhookHealthWorker, setupWebhookHealthSchedule } from './workers
 import { createRiskCheckWorker } from './workers/riskCheck.js';
 import { createRiskAttestWorker, setupRiskAttestSchedule } from './workers/riskAttest.js';
 import { createX402BoardWorker, setupX402BoardSchedule } from './workers/x402Board.js';
-import { createSetAndEarnBoardWorker, setupSetAndEarnBoardSchedule } from './workers/setAndEarnBoard.js';
+import { createSetAndEarnBoardWorker, ensureHireIndex, setupSetAndEarnBoardSchedule } from './workers/setAndEarnBoard.js';
 import { createTermixProviderWorker, setupTermixProviderSchedule } from './workers/termixProvider.js';
 
 // Validate env on startup
@@ -62,6 +62,15 @@ await setupWebhookHealthSchedule(redis);
 await setupRiskAttestSchedule(redis);
 await setupX402BoardSchedule(redis);
 await setupSetAndEarnBoardSchedule(redis);
+// The paid hire check reads stored hires per agent. Build those lists once from
+// what an earlier release stored; every board run keeps them current after that.
+void ensureHireIndex(redis)
+  .then((r) => {
+    if (r.built) logger.info({ hires: r.hires }, 'Hire index: per-agent lists built');
+  })
+  .catch((err: unknown) => {
+    logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'Hire index: build failed; the next board run retries');
+  });
 await setupTermixProviderSchedule(redis);
 
 // Observatory cache warmer — was previously in the api process but moved here

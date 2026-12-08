@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   HIRE_METHOD,
   HIRE_LIMITS,
+  HIRE_REPORT_LIMITS,
   assessHirers,
   buildHireReport,
   groupHirers,
@@ -309,7 +310,10 @@ describe('buildHireReport', () => {
     expect(HIRE_METHOD).toMatch(/4 hops/);
     expect(HIRE_METHOD).toMatch(/30-day/);
     expect(HIRE_METHOD).toMatch(/stablecoin transfers of at least \$0\.01/);
-    expect(report.limits).toBe(HIRE_LIMITS);
+    // The shared limits (the board shows them too), then what holds for a report's per-hirer rows only.
+    expect(report.limits).toBe(HIRE_REPORT_LIMITS);
+    expect(report.limits.slice(0, HIRE_LIMITS.length)).toEqual(HIRE_LIMITS);
+    expect(report.limits.at(-1)).toMatch(/first_hire_at .*placed by block number/);
     expect(HIRE_LIMITS.join(' ')).toMatch(/independent_within_limits.*no link .*within these limits.*not .*proven independen/i);
   });
 

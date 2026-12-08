@@ -4,7 +4,7 @@ subtitle: "On Oct 13, ranks 1, 5 and 7 on Agent402's 7-day x402 leaderboard were
 plain: "Three of the ten biggest sellers on a public x402 leaderboard (ranks 1, 5 and 7) are paid mostly with their own money. They fund wallets that then buy from them, and the leaderboard counts it as sales. If you pick a seller by rank, check where its buyers' money came from first."
 date: "2026-10-13"
 slug: "x402-top-ten-self-funded"
-seoTitle: "x402 Leaderboard Check: Three of Agent402's Top Ten Sellers Fund Their Own Buyers (X Pay, keyring-agent, BotPay), Oct 2026"
+seoTitle: "x402 Leaderboard: 3 of Agent402's Top 10 Pay Their Buyers"
 ---
 
 # Three of the Top Ten x402 Sellers on Agent402's Board Pay Their Own Buyers
@@ -108,6 +108,8 @@ For the other seven we ran the same trace: where the payTo's USDC went, and whet
 - **Storm Station 247 (#10):** two payers; we did not trace it.
 
 "No loop found" means the wallets this seller funded did not come back as buyers within the hops we walk. It does not mean the demand is real.
+
+> **Update, Oct 30, 2026.** That caveat turned out to matter for AX1 Console (#3). Looking at who funded the buyers rather than where the payTo's money went, about half of its runs were paid with AX1's own USDC. The loop was on the inbound side, which this trace does not walk. See [about half of AX1 Console's agent runs were paid with AX1's own USDC](/decodes/ax1-console-x402-demand).
 
 ## What a rank is worth
 

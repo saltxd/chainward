@@ -3,6 +3,10 @@ import { z } from 'zod';
 import type { WebhookProvider, NormalizedActivity } from '@chainward/common';
 import { logger } from '../../lib/logger.js';
 
+function isEthCategory(category: string): boolean {
+  return category === 'external' || category === 'internal';
+}
+
 const activitySchema = z.object({
   fromAddress: z.string().regex(/^0x[a-fA-F0-9]{40}$/i),
   toAddress: z.string().regex(/^0x[a-fA-F0-9]{40}$/i),
@@ -11,12 +15,44 @@ const activitySchema = z.object({
   value: z.number(),
   asset: z.string(),
   category: z.string(),
+  // ETH activity (external/internal) carries rawContract with no `address`;
+  // only token transfers name a contract.
   rawContract: z.object({
     rawValue: z.string(),
-    address: z.string(),
-    decimals: z.number(),
+    address: z.string().nullish(),
+    decimals: z.number().nullish(),
   }).optional(),
-});
+}).refine(
+  // A token transfer we cannot attribute to a contract, or scale, is unusable.
+  (a) => isEthCategory(a.category) || (a.rawContract?.address != null && a.rawContract.decimals != null),
+  { path: ['rawContract'], message: 'token transfer without a contract address or decimals' },
+);
+
+// NFT transfers carry a token id instead of an amount (no `value`, `asset` or
+// `decimals`). We track balances and spend, so they are out of scope.
+function isNftActivity(raw: unknown): boolean {
+  if (typeof raw !== 'object' || raw === null) return false;
+  const a = raw as { erc721TokenId?: unknown; erc1155Metadata?: unknown };
+  return a.erc721TokenId != null || a.erc1155Metadata != null;
+}
+
+// A zero-value internal call moves no ETH and is not the wallet's own
+// transaction, so there is nothing to record. Tokens it moved arrive as their
+// own activities.
+//
+// A zero-value external activity is a contract call (an approval, a claim, a
+// call that reverts) and is kept: the indexer stores it as one row with its gas
+// and status, only for the monitored wallet that sent it, and only when the
+// wallet sent no tokens in it (those token legs already show the transaction
+// and carry its gas). See walletLegs and walletSentTokens in the indexer's
+// processors/baseProcessor.ts.
+//
+// Known gap: Alchemy does not document whether it sends reverted transactions.
+// A reverted call is recorded as failed when it arrives; one that never
+// arrives leaves no row.
+function isZeroValueInternalCall(a: { category: string; value: number }): boolean {
+  return a.category === 'internal' && a.value === 0;
+}
 
 // Envelope is validated separately from activities so one malformed activity
 // can't discard the rest of the batch.
@@ -129,7 +165,12 @@ export class AlchemyWebhookProvider implements WebhookProvider {
 
     const normalized: NormalizedActivity[] = [];
     let skipped = 0;
+    let ignored = 0;
     for (const rawActivity of body.event.activity) {
+      if (isNftActivity(rawActivity)) {
+        ignored++;
+        continue;
+      }
       const activity = activitySchema.safeParse(rawActivity);
       if (!activity.success) {
         skipped++;
@@ -140,6 +181,10 @@ export class AlchemyWebhookProvider implements WebhookProvider {
         continue;
       }
       const a = activity.data;
+      if (isZeroValueInternalCall(a)) {
+        ignored++;
+        continue;
+      }
       normalized.push({
         txHash: a.hash,
         blockNumber: parseInt(a.blockNum, 16),
@@ -157,6 +202,12 @@ export class AlchemyWebhookProvider implements WebhookProvider {
       logger.warn(
         { skipped, kept: normalized.length, webhookEventId: body.id },
         'Alchemy webhook batch contained malformed activities',
+      );
+    }
+    if (ignored > 0) {
+      logger.debug(
+        { ignored, kept: normalized.length, webhookEventId: body.id },
+        'Ignored NFT transfers and zero-value internal calls in Alchemy webhook batch',
       );
     }
     return normalized;

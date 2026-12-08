@@ -1,4 +1,5 @@
-import { Worker, Queue, type Job } from 'bullmq';
+import { Worker, type Job } from 'bullmq';
+import { createQueue } from '../lib/queue.js';
 import {
   alchemyTransferSource,
   analyzeSellerDemand,
@@ -8,6 +9,7 @@ import {
 } from '@chainward/decode';
 import { getRedis } from '../lib/redis.js';
 import { logger } from '../lib/logger.js';
+import { baseLookbackStart } from '../lib/baseWindow.js';
 
 // ─── x402 seller board ────────────────────────────────────────────────────────
 //
@@ -86,7 +88,7 @@ export async function buildX402Board(): Promise<Record<string, unknown>> {
   if (!rpcUrl) return { skipped: 'no_rpc' };
 
   const head = await baseHead(rpcUrl);
-  const source = alchemyTransferSource(rpcUrl, head - BigInt(DEMAND_WINDOW_DAYS * 43_200), logger);
+  const source = alchemyTransferSource(rpcUrl, baseLookbackStart(head, DEMAND_WINDOW_DAYS), logger);
   const options = sellerDemandOptions('base', rpcUrl);
   const sellers = await topSellers();
 
@@ -141,7 +143,7 @@ export function createX402BoardWorker() {
 }
 
 export async function setupX402BoardSchedule(redis: import('ioredis').default) {
-  const queue = new Queue(QUEUE, { connection: redis });
+  const queue = createQueue(QUEUE, redis);
   for (const job of await queue.getRepeatableJobs()) {
     await queue.removeRepeatableByKey(job.key);
   }

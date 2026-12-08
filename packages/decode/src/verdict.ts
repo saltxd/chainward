@@ -1,6 +1,8 @@
 import type { HireSummary } from './hire-check.js';
 import type { RiskBand, RiskFlag } from './risk-flags.js';
 import { formatWindowSpan } from './rpc-fixtures.js';
+import { PRIVACY_RELAY_LIMITS, PRIVACY_RELAY_REASON } from './privacy-relays.js';
+import { LABEL_LIMITS } from './labels.js';
 
 // One line a buyer can act on, on top of each check. The evidence sits under it
 // and the limits one line below, so the verdict never claims more than the
@@ -161,6 +163,8 @@ export interface CounterpartyActivity {
 
 const COUNTERPARTY_LIMITS = 'On-chain behavior only. Absence of flags is not a clearance of the counterparty.';
 const SANCTIONS_LIMITS = 'Matched against the US Treasury OFAC SDN list only; other countries’ sanctions lists are not checked.';
+// Anyone can send transfers to an unused address, so the finding can be planted on a real one too.
+const DECOY_LIMITS = 'Read from transfer history. Anyone can send transfers to an unused address, so confirm the full address with whoever gave it to you.';
 
 const SEVERITY_ORDER: Record<RiskFlag['severity'], number> = { high: 3, medium: 2, low: 1, info: 0 };
 /** Silence past which survival classifies a wallet dormant (survival.ts). */
@@ -185,6 +189,19 @@ export function counterpartyVerdict(
   if (sanctioned) {
     return { label: 'hold', text: 'Hold', reason: `${sanctioned.title}: ${sanctioned.evidence}`, limits: SANCTIONS_LIMITS };
   }
+  // A px402 relayer pays for agents it does not name, so its own record (busy,
+  // quiet, flagged or not) is not the payer's. Also a list match: no chain read needed.
+  if (assessment.flags.some((f) => f.id === 'privacy_relay')) {
+    return { label: 'unknown', text: 'Payer hidden', reason: PRIVACY_RELAY_REASON, limits: PRIVACY_RELAY_LIMITS };
+  }
+  // A decoy comes from the check's own reads of the address's transfers, made when the report
+  // was built: it holds even when the activity sources were down. The payer meant someone else.
+  const decoy = assessment.flags.find((f) => f.id === 'poisoning_decoy');
+  if (decoy) return { label: 'hold', text: 'Hold', reason: decoy.summary ?? `${decoy.title}: ${decoy.evidence}`, limits: DECOY_LIMITS };
+  // A strong label from our published investigations or detectors is a list match too:
+  // it holds without a chain read. A weak one (a known service, a link by timing only) is a note.
+  const known = assessment.flags.find((f) => f.id === 'known_label' && f.severity === 'medium');
+  if (known) return { label: 'hold', text: 'Hold', reason: known.evidence, limits: LABEL_LIMITS };
   if (opts.transfersUnavailable) {
     return {
       label: 'unknown',

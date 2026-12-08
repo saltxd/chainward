@@ -1,12 +1,14 @@
 import { Worker, type Job } from 'bullmq';
+import { createQueue } from '../lib/queue.js';
 import { erc20Abi, formatEther, formatUnits, type Address } from 'viem';
 import { agentRegistry, balanceSnapshots } from '@chainward/db';
 import { TRACKED_TOKENS } from '@chainward/common';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
 import { getBaseClient } from '../lib/viem.js';
-import { getEthPrice, getUsdPrices } from '../processors/priceResolver.js';
+import { getUsdPrices } from '../processors/priceResolver.js';
 import { logger } from '../lib/logger.js';
+import { buildSnapshotRows } from '../lib/snapshotRows.js';
 
 const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11' as const;
 const multicall3Abi = [{
@@ -57,10 +59,9 @@ export function createBalancePollerWorker() {
   return worker;
 }
 
-/** Set up repeatable balance polling jobs — user agents every 15 min, observatory every 2 hours */
+/** Set up repeatable balance polling jobs: user agents every 15 min, observatory once a day (its chart shows one point per day) */
 export async function setupBalancePolling(redis: import('ioredis').default) {
-  const { Queue } = await import('bullmq');
-  const queue = new Queue('balance-poll', { connection: redis });
+  const queue = createQueue('balance-poll', redis);
 
   const existing = await queue.getRepeatableJobs();
   for (const job of existing) {
@@ -80,12 +81,12 @@ export async function setupBalancePolling(redis: import('ioredis').default) {
     'poll-observatory',
     { type: 'poll-observatory' },
     {
-      repeat: { every: 2 * 60 * 60 * 1000 },
+      repeat: { every: 24 * 60 * 60 * 1000 },
       jobId: 'balance-poll-observatory',
     },
   );
 
-  logger.info('Balance polling scheduled (users: 15min, observatory: 2h)');
+  logger.info('Balance polling scheduled (users: 15min, observatory: 24h)');
   await queue.close();
 }
 
@@ -177,7 +178,7 @@ async function batchGetTokenBalances(
   return result;
 }
 
-/** Poll observatory agents — ETH only, all batched via multicall */
+/** Poll observatory agents: ETH + tracked tokens, all batched via multicall */
 async function pollObservatoryBalances() {
   const db = getDb();
   const agents = await db.select().from(agentRegistry);
@@ -186,29 +187,17 @@ async function pollObservatoryBalances() {
   if (obsAgents.length === 0) return;
 
   const wallets = obsAgents.map((a) => a.walletAddress);
-  const ethPrice = await getEthPrice();
+  const tokens = TRACKED_TOKENS.base;
+  const prices = await getUsdPrices(['ETH', ...tokens.map((t) => t.symbol)]);
 
-  logger.info({ count: obsAgents.length, rpcCalls: Math.ceil(wallets.length / MULTICALL_CHUNK) },
+  logger.info({ count: obsAgents.length, calls: Math.ceil(wallets.length * (1 + tokens.length) / MULTICALL_CHUNK) },
     'Polling observatory balances via multicall');
 
-  const ethBalances = await batchGetEthBalances(wallets);
-  const now = new Date();
-
-  // Batch insert all snapshots
-  const rows: Array<typeof balanceSnapshots.$inferInsert> = [];
-  for (const [wallet, balance] of ethBalances) {
-    const ethAmount = parseFloat(formatEther(balance));
-    rows.push({
-      timestamp: now,
-      chain: 'base',
-      walletAddress: wallet,
-      tokenAddress: null,
-      tokenSymbol: 'ETH',
-      balanceRaw: balance.toString(),
-      balanceUsd: ethPrice ? (ethAmount * ethPrice).toFixed(6) : null,
-      snapshotType: 'periodic',
-    });
-  }
+  const [ethBalances, tokenBalances] = await Promise.all([
+    batchGetEthBalances(wallets),
+    batchGetTokenBalances(wallets, tokens),
+  ]);
+  const rows = buildSnapshotRows({ wallets, ethBalances, tokenBalances, tokens, prices, now: new Date() });
 
   if (rows.length > 0) {
     // Insert in batches to avoid hitting PG param limits (65535 / 8 columns ≈ 8191 rows max)
