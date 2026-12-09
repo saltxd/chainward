@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { QUEUE_DEFAULT_JOB_OPTIONS, queueOptions } from '../queue.js';
+import { QUEUE_DEFAULT_JOB_OPTIONS, queueOptions, syncSchedules } from '../queue.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -60,5 +60,38 @@ describe('indexer queues keep a bounded number of finished jobs', () => {
       .map((file) => ({ file: relative(SRC, file), found: bypasses(readFileSync(file, 'utf8')) }))
       .filter(({ found }) => found.length > 0);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('syncSchedules', () => {
+  function fakeQueue(existing: string[]) {
+    return {
+      getJobSchedulers: vi.fn(async () => existing.map((key) => ({ key }))),
+      removeJobScheduler: vi.fn(async (_id: string) => true),
+      upsertJobScheduler: vi.fn(async (..._args: unknown[]) => ({})),
+    };
+  }
+
+  it('upserts the declared schedules and removes every other one', async () => {
+    // A BullMQ 5 repeatable shows up as a scheduler keyed by its hash.
+    const queue = fakeQueue(['daily', 'gone', '26a7abd958dcf785cbc1f62042aa1780']);
+    await syncSchedules(queue as never, [{ id: 'daily', name: 'run', data: { type: 'x' }, repeat: { pattern: '0 3 * * *' } }]);
+    expect(queue.removeJobScheduler.mock.calls.map((c) => c[0])).toEqual(['gone', '26a7abd958dcf785cbc1f62042aa1780']);
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith('daily', { pattern: '0 3 * * *' }, { name: 'run', data: { type: 'x' }, opts: undefined });
+  });
+
+  it('starts an every schedule at the next multiple of its interval, as BullMQ 5 repeatables ran', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 0, 1, 7, 40) });
+    try {
+      const queue = fakeQueue([]);
+      await syncSchedules(queue as never, [{ id: 'six-hourly', name: 'sync', data: {}, repeat: { every: 6 * 60 * 60 * 1000 } }]);
+      expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
+        'six-hourly',
+        { every: 6 * 60 * 60 * 1000, startDate: Date.UTC(2026, 0, 1, 12) },
+        expect.anything(),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

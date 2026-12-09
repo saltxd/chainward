@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql, eq, ne } from 'drizzle-orm';
 import { agentRegistry } from '@chainward/db';
 import { getRedis } from '../lib/redis.js';
@@ -56,30 +56,12 @@ export function createIntelligenceWorker() {
 export async function setupIntelligenceSchedule(redis: import('ioredis').default) {
   const queue = createQueue('intelligence', redis);
 
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
-  // Protocol stats: weekly on Sunday at midnight UTC
-  await queue.add(
-    'protocol-stats-weekly',
-    { type: 'protocol-stats' },
-    {
-      repeat: { pattern: '0 0 * * 0' },
-      jobId: 'protocol-stats-weekly',
-    },
-  );
-
-  // Agent classification: weekly on Sunday at 1am UTC
-  await queue.add(
-    'agent-classification-weekly',
-    { type: 'agent-classification' },
-    {
-      repeat: { pattern: '0 1 * * 0' },
-      jobId: 'agent-classification-weekly',
-    },
-  );
+  await syncSchedules(queue, [
+    // Protocol stats: weekly on Sunday at midnight UTC
+    { id: 'protocol-stats-weekly', name: 'protocol-stats-weekly', data: { type: 'protocol-stats' }, repeat: { pattern: '0 0 * * 0' } },
+    // Agent classification: weekly on Sunday at 1am UTC
+    { id: 'agent-classification-weekly', name: 'agent-classification-weekly', data: { type: 'agent-classification' }, repeat: { pattern: '0 1 * * 0' } },
+  ]);
 
   logger.info('Intelligence schedule configured (weekly protocol stats + classification)');
   await queue.close();

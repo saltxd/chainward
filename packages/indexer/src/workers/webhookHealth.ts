@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
@@ -176,20 +176,10 @@ export function createWebhookHealthWorker() {
 export async function setupWebhookHealthSchedule(redis: import('ioredis').default) {
   const queue = createQueue('webhook-health', redis);
 
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
   // Every 5 minutes
-  await queue.add(
-    'webhook-health-check',
-    {},
-    {
-      repeat: { every: 5 * 60 * 1000 },
-      jobId: 'webhook-health-check',
-    },
-  );
+  await syncSchedules(queue, [
+    { id: 'webhook-health-check', name: 'webhook-health-check', data: {}, repeat: { every: 5 * 60 * 1000 } },
+  ]);
 
   logger.info('Webhook health schedule configured (every 5 minutes)');
   await queue.close();

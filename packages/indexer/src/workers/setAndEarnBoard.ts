@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import type Redis from 'ioredis';
 import { RISK_CHAINS, riskChainLogRpcs, riskChainRpcs, type RiskChainRpc } from '@chainward/common';
 import {
@@ -636,10 +636,9 @@ export function createSetAndEarnBoardWorker() {
 
 export async function setupSetAndEarnBoardSchedule(redis: Redis) {
   const queue = createQueue(QUEUE, redis);
-  for (const job of await queue.getRepeatableJobs()) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-  await queue.add('set-and-earn-board-daily', {}, { repeat: { pattern: '0 6 * * *', tz: 'UTC' }, jobId: 'set-and-earn-board-daily' });
+  await syncSchedules(queue, [
+    { id: 'set-and-earn-board-daily', name: 'set-and-earn-board-daily', data: {}, repeat: { pattern: '0 6 * * *', tz: 'UTC' } },
+  ]);
   if (!(await redis.exists(SET_AND_EARN_KEYS.latest))) {
     await queue.add('set-and-earn-board-initial', {}, { jobId: `set-and-earn-board-initial-${Date.now()}` });
   }

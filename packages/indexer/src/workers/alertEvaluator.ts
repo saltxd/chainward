@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { eq, and, desc, sql, gt, lt, or } from 'drizzle-orm';
 import { alertConfigs, alertEvents, transactions, balanceSnapshots, agentRegistry } from '@chainward/db';
 import { getRedis } from '../lib/redis.js';
@@ -76,19 +76,9 @@ export function createAlertEvaluatorWorker() {
 export async function setupAlertSchedule(redis: import('ioredis').default) {
   const queue = createQueue('alert-evaluate', redis);
 
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
-  await queue.add(
-    'scheduled-eval',
-    { type: 'scheduled' },
-    {
-      repeat: { every: 5 * 60 * 1000 },
-      jobId: 'alert-scheduled-repeatable',
-    },
-  );
+  await syncSchedules(queue, [
+    { id: 'alert-scheduled-repeatable', name: 'scheduled-eval', data: { type: 'scheduled' }, repeat: { every: 5 * 60 * 1000 } },
+  ]);
 
   logger.info('Alert schedule evaluation set up (every 5 minutes)');
   await queue.close();

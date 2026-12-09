@@ -8,8 +8,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../lib/logger.js', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 const queue = vi.hoisted(() => ({
   add: vi.fn(async (..._args: unknown[]) => ({})),
-  getRepeatableJobs: vi.fn(async () => [{ key: 'old-repeat' }]),
-  removeRepeatableByKey: vi.fn(async (_key: string) => true),
+  getJobSchedulers: vi.fn(async () => [{ key: 'old-repeat' }]),
+  removeJobScheduler: vi.fn(async (_key: string) => true),
+  upsertJobScheduler: vi.fn(async (..._args: unknown[]) => ({})),
   close: vi.fn(async () => undefined),
 }));
 vi.mock('bullmq', () => ({
@@ -282,13 +283,14 @@ describe('setupTermixProviderSchedule', () => {
       TERMIX_PROVIDER_PRIVATE_KEY: KEY,
       SELLER_DEMAND_RPC_URL: 'https://base-mainnet.g.alchemy.com/v2/k',
     });
-    expect(queue.removeRepeatableByKey).toHaveBeenCalledWith('old-repeat');
-    expect(queue.add).toHaveBeenCalledWith('termix-provider', {}, expect.objectContaining({ repeat: { every: 120_000 } }));
+    expect(queue.removeJobScheduler).toHaveBeenCalledWith('old-repeat');
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith('termix-provider', expect.objectContaining({ every: 120_000 }), expect.objectContaining({ name: 'termix-provider' }));
   });
 
   it('clears the schedule and adds nothing when disabled', async () => {
     await setupTermixProviderSchedule(redis as unknown as Redis, {});
-    expect(queue.removeRepeatableByKey).toHaveBeenCalledWith('old-repeat');
+    expect(queue.removeJobScheduler).toHaveBeenCalledWith('old-repeat');
+    expect(queue.upsertJobScheduler).not.toHaveBeenCalled();
     expect(queue.add).not.toHaveBeenCalled();
   });
 });

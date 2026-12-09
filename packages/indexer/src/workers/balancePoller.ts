@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { erc20Abi, formatEther, formatUnits, type Address } from 'viem';
 import { agentRegistry, balanceSnapshots } from '@chainward/db';
 import { TRACKED_TOKENS } from '@chainward/common';
@@ -63,28 +63,10 @@ export function createBalancePollerWorker() {
 export async function setupBalancePolling(redis: import('ioredis').default) {
   const queue = createQueue('balance-poll', redis);
 
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
-  await queue.add(
-    'poll-users',
-    { type: 'poll' },
-    {
-      repeat: { every: 15 * 60 * 1000 },
-      jobId: 'balance-poll-users',
-    },
-  );
-
-  await queue.add(
-    'poll-observatory',
-    { type: 'poll-observatory' },
-    {
-      repeat: { every: 24 * 60 * 60 * 1000 },
-      jobId: 'balance-poll-observatory',
-    },
-  );
+  await syncSchedules(queue, [
+    { id: 'balance-poll-users', name: 'poll-users', data: { type: 'poll' }, repeat: { every: 15 * 60 * 1000 } },
+    { id: 'balance-poll-observatory', name: 'poll-observatory', data: { type: 'poll-observatory' }, repeat: { every: 24 * 60 * 60 * 1000 } },
+  ]);
 
   logger.info('Balance polling scheduled (users: 15min, observatory: 24h)');
   await queue.close();

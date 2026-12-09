@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import {
   alchemyTransferSource,
   analyzeSellerDemand,
@@ -144,11 +144,8 @@ export function createX402BoardWorker() {
 
 export async function setupX402BoardSchedule(redis: import('ioredis').default) {
   const queue = createQueue(QUEUE, redis);
-  for (const job of await queue.getRepeatableJobs()) {
-    await queue.removeRepeatableByKey(job.key);
-  }
   // Mondays 06:00 UTC, after the weekend's settlements land.
-  await queue.add('x402-board-weekly', {}, { repeat: { pattern: '0 6 * * 1', tz: 'UTC' }, jobId: 'x402-board-weekly' });
+  await syncSchedules(queue, [{ id: 'x402-board-weekly', name: 'x402-board-weekly', data: {}, repeat: { pattern: '0 6 * * 1', tz: 'UTC' } }]);
   if (!(await redis.exists(X402_BOARD_LATEST_KEY))) {
     await queue.add('x402-board-initial', {}, { jobId: `x402-board-initial-${Date.now()}` });
   }

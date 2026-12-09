@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { acpEcosystemMetrics, type Database } from '@chainward/db';
 import { agentSlug } from '@chainward/common';
@@ -432,29 +432,14 @@ export function createAcpSyncWorker() {
 export async function setupAcpSyncSchedule(redis: import('ioredis').default) {
   const queue = createQueue('acp-sync', redis);
 
-  // Remove existing repeatable jobs
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
-  // Agent sync every 6 hours
-  await queue.add('sync-agents', { type: 'agents' }, {
-    repeat: { every: 6 * 60 * 60 * 1000 },
-    jobId: 'acp-agents-sync',
-  });
-
-  // Interaction sync every 6 hours (offset by 1 hour)
-  await queue.add('sync-interactions', { type: 'interactions' }, {
-    repeat: { every: 6 * 60 * 60 * 1000 },
-    jobId: 'acp-interactions-sync',
-  });
-
-  // Metrics snapshot daily
-  await queue.add('sync-metrics', { type: 'metrics' }, {
-    repeat: { every: 24 * 60 * 60 * 1000 },
-    jobId: 'acp-metrics-sync',
-  });
+  await syncSchedules(queue, [
+    // Agent sync every 6 hours
+    { id: 'acp-agents-sync', name: 'sync-agents', data: { type: 'agents' }, repeat: { every: 6 * 60 * 60 * 1000 } },
+    // Interaction sync every 6 hours (offset by 1 hour)
+    { id: 'acp-interactions-sync', name: 'sync-interactions', data: { type: 'interactions' }, repeat: { every: 6 * 60 * 60 * 1000 } },
+    // Metrics snapshot daily
+    { id: 'acp-metrics-sync', name: 'sync-metrics', data: { type: 'metrics' }, repeat: { every: 24 * 60 * 60 * 1000 } },
+  ]);
 
   // Trigger initial sync immediately
   await queue.add('initial-agents', { type: 'agents' }, { jobId: 'acp-initial-agents' });

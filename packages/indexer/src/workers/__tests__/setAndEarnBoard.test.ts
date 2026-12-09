@@ -10,8 +10,9 @@ const redisRef = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('../../lib/redis.js', () => ({ getRedis: () => redisRef.current }));
 const queue = vi.hoisted(() => ({
   add: vi.fn(async (..._args: unknown[]) => ({})),
-  getRepeatableJobs: vi.fn(async () => [{ key: 'old-repeat' }]),
-  removeRepeatableByKey: vi.fn(async (_key: string) => true),
+  getJobSchedulers: vi.fn(async () => [{ key: 'old-repeat' }]),
+  removeJobScheduler: vi.fn(async (_key: string) => true),
+  upsertJobScheduler: vi.fn(async (..._args: unknown[]) => ({})),
   close: vi.fn(async () => undefined),
 }));
 vi.mock('bullmq', () => ({
@@ -682,17 +683,18 @@ describe('buildSetAndEarnBoard', () => {
 describe('setupSetAndEarnBoardSchedule', () => {
   beforeEach(() => {
     queue.add.mockClear();
-    queue.removeRepeatableByKey.mockClear();
+    queue.removeJobScheduler.mockClear();
+    queue.upsertJobScheduler.mockClear();
   });
 
   it('runs daily at 06:00 UTC and once now when there is no board yet', async () => {
     const redis = new FakeRedis();
     await setupSetAndEarnBoardSchedule(redis as unknown as Redis);
-    expect(queue.removeRepeatableByKey).toHaveBeenCalledWith('old-repeat');
-    expect(queue.add).toHaveBeenCalledWith(
+    expect(queue.removeJobScheduler).toHaveBeenCalledWith('old-repeat');
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
       'set-and-earn-board-daily',
-      {},
-      { repeat: { pattern: '0 6 * * *', tz: 'UTC' }, jobId: 'set-and-earn-board-daily' },
+      { pattern: '0 6 * * *', tz: 'UTC' },
+      expect.objectContaining({ name: 'set-and-earn-board-daily', data: {} }),
     );
     expect(queue.add.mock.calls.some((c) => c[0] === 'set-and-earn-board-initial')).toBe(true);
   });
@@ -701,6 +703,7 @@ describe('setupSetAndEarnBoardSchedule', () => {
     const redis = new FakeRedis();
     await redis.set(SET_AND_EARN_KEYS.latest, '{}');
     await setupSetAndEarnBoardSchedule(redis as unknown as Redis);
-    expect(queue.add.mock.calls.map((c) => c[0])).toEqual(['set-and-earn-board-daily']);
+    expect(queue.upsertJobScheduler).toHaveBeenCalledTimes(1);
+    expect(queue.add).not.toHaveBeenCalled();
   });
 });

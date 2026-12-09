@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { type Database } from '@chainward/db';
 import { agentSlug } from '@chainward/common';
@@ -80,20 +80,10 @@ export function createRegistryScoutWorker() {
 export async function setupRegistryScoutSchedule(redis: import('ioredis').default) {
   const queue = createQueue('registry-scout', redis);
 
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
   // Every 6 hours — low priority background scan
-  await queue.add(
-    'scan-registrations',
-    { type: 'scan-registrations' },
-    {
-      repeat: { pattern: '0 */6 * * *' },
-      jobId: 'registry-scout-scan',
-    },
-  );
+  await syncSchedules(queue, [
+    { id: 'registry-scout-scan', name: 'scan-registrations', data: { type: 'scan-registrations' }, repeat: { pattern: '0 */6 * * *' } },
+  ]);
 
   logger.info('Registry scout schedule configured (every 6h)');
   await queue.close();
