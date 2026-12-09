@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { eq, sql } from 'drizzle-orm';
 import {
   createPublicClient,
@@ -274,10 +274,7 @@ export function createRiskAttestWorker() {
 
 export async function setupRiskAttestSchedule(redis: import('ioredis').default) {
   const queue = createQueue(QUEUE, redis);
-  for (const job of await queue.getRepeatableJobs()) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-  await queue.add('risk-attest-sweep', {}, { repeat: { every: 10 * 60 * 1000 }, jobId: 'risk-attest-sweep' });
+  await syncSchedules(queue, [{ id: 'risk-attest-sweep', name: 'risk-attest-sweep', data: {}, repeat: { every: 10 * 60 * 1000 } }]);
   logger.info('Risk attest schedule configured (every 10 minutes)');
   await queue.close();
 }

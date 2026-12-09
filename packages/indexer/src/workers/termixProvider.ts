@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import type Redis from 'ioredis';
 import { createPublicClient, createWalletClient, http, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -784,10 +784,13 @@ export function createTermixProviderWorker(env: Record<string, string | undefine
 
 export async function setupTermixProviderSchedule(redis: Redis, env: Record<string, string | undefined> = process.env) {
   const queue = createQueue(QUEUE, redis);
-  for (const job of await queue.getRepeatableJobs()) await queue.removeRepeatableByKey(job.key);
   const cfg = termixProviderConfig(env);
+  // Off: no schedule, so syncing an empty list removes one an earlier run made.
+  await syncSchedules(
+    queue,
+    cfg.enabled ? [{ id: QUEUE, name: QUEUE, data: {}, repeat: { every: EVERY_MS }, opts: { removeOnComplete: 100, removeOnFail: 100 } }] : [],
+  );
   if (cfg.enabled) {
-    await queue.add(QUEUE, {}, { repeat: { every: EVERY_MS }, jobId: QUEUE, removeOnComplete: 100, removeOnFail: 100 });
     logger.info({ agent: cfg.config.agentTokenId, maxJobsPerRun: cfg.config.maxJobsPerRun }, 'TermiX provider scheduled (every 2 minutes)');
   } else {
     logger.info({ reason: cfg.reason }, 'TermiX provider off');

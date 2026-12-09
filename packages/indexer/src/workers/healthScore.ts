@@ -7,7 +7,7 @@ import type { HealthInputs } from './healthScore-formula.js';
 // ─── Worker + DB integration ─────────────────────────────────────────────────
 
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
@@ -179,20 +179,10 @@ export function createHealthScoreWorker() {
 export async function setupHealthScoreSchedule(redis: import('ioredis').default) {
   const queue = createQueue('health-score', redis);
 
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
   // Daily at 04:00 UTC
-  await queue.add(
-    'health-score-daily',
-    {},
-    {
-      repeat: { pattern: '0 4 * * *' },
-      jobId: 'health-score-daily',
-    },
-  );
+  await syncSchedules(queue, [
+    { id: 'health-score-daily', name: 'health-score-daily', data: {}, repeat: { pattern: '0 4 * * *' } },
+  ]);
 
   logger.info('Health score schedule configured (daily at 04:00 UTC)');
   await queue.close();

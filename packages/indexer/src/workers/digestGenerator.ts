@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { renderDigestDiscord, type DigestSummary } from '@chainward/common';
 import { getRedis } from '../lib/redis.js';
@@ -1144,23 +1144,12 @@ export function createDigestWorker() {
 export async function setupDigestSchedule(redis: import('ioredis').default) {
   const queue = createQueue('digest', redis);
 
-  // Remove existing repeatable jobs
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
-  // Snapshot ACP data every Monday at 00:00 UTC (before digest generation)
-  await queue.add('snapshot-acp', { type: 'snapshot' }, {
-    repeat: { pattern: '0 0 * * 1' },
-    jobId: 'acp-snapshot-repeatable',
-  });
-
-  // Generate digest every Monday at 01:00 UTC
-  await queue.add('generate-digest', { type: 'digest' }, {
-    repeat: { pattern: '0 1 * * 1' },
-    jobId: 'weekly-digest-repeatable',
-  });
+  await syncSchedules(queue, [
+    // Snapshot ACP data every Monday at 00:00 UTC (before digest generation)
+    { id: 'acp-snapshot-repeatable', name: 'snapshot-acp', data: { type: 'snapshot' }, repeat: { pattern: '0 0 * * 1' } },
+    // Generate digest every Monday at 01:00 UTC
+    { id: 'weekly-digest-repeatable', name: 'generate-digest', data: { type: 'digest' }, repeat: { pattern: '0 1 * * 1' } },
+  ]);
 
   logger.info('Digest schedule configured (Monday 00:00 snapshot, Monday 01:00 digest)');
   await queue.close();

@@ -1,5 +1,5 @@
 import { Worker, type Job } from 'bullmq';
-import { createQueue } from '../lib/queue.js';
+import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
@@ -236,16 +236,10 @@ export function createAcpWalletTracerWorker() {
 export async function setupAcpWalletTracerSchedule(redis: import('ioredis').default) {
   const queue = createQueue('acp-wallet-tracer', redis);
 
-  const existing = await queue.getRepeatableJobs();
-  for (const job of existing) {
-    await queue.removeRepeatableByKey(job.key);
-  }
-
   // Run daily at 03:00 UTC (after ACP sync at 00:00/06:00 and digest at 01:00)
-  await queue.add('trace-top', { type: 'trace', topN: 200 }, {
-    repeat: { pattern: '0 3 * * *' },
-    jobId: 'acp-tracer-daily',
-  });
+  await syncSchedules(queue, [
+    { id: 'acp-tracer-daily', name: 'trace-top', data: { type: 'trace', topN: 200 }, repeat: { pattern: '0 3 * * *' } },
+  ]);
 
   logger.info('ACP wallet tracer scheduled (daily 03:00 UTC, top 200 agents)');
   await queue.close();
