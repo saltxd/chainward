@@ -14,7 +14,7 @@ import { V1_EVM, V1_SOLANA, chainLabel, chainName, evmCaip2 } from './networks.j
 import type { ProbeRecord } from './probe.js';
 import { factsFor, onchainDomain, type TokenBook } from './tokens.js';
 
-export const STOCK_BUYER = '@x402/fetch and @x402/evm 2.27.0, default settings';
+export const STOCK_BUYER = '@x402/fetch and @x402/evm 2.33.0, default settings';
 const WATCH_PAGE = 'chainward.ai/x402/watch';
 
 /** The class names on the watch page, for "Yesterday it failed: ...". */

@@ -11,10 +11,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@x402/core": "2.27.0",
-    "@x402/evm": "2.27.0",
-    "@x402/fetch": "2.27.0",
-    "viem": "2.56.9"
+    "@x402/core": "2.33.0",
+    "@x402/evm": "2.33.0",
+    "@x402/fetch": "2.33.0",
+    "viem": "2.58.10"
   },
   "devDependencies": {
     "@types/node": "22.19.13",

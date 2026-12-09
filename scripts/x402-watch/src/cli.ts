@@ -10,7 +10,7 @@
 import { Store, defaultHome } from './store.js';
 import { runCheck, runDaily } from './watch.js';
 
-const HELP = `x402-watch: a stock x402 buyer (@x402/fetch and @x402/evm 2.27.0, default settings)
+const HELP = `x402-watch: a stock x402 buyer (@x402/fetch and @x402/evm 2.33.0, default settings)
 tries each paid endpoint once a day, without paying, and writes a report when one breaks
 or recovers. Reports are files; nothing is sent.
 
