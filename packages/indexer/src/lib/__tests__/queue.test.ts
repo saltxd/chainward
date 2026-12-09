@@ -15,7 +15,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('indexer queues keep a bounded number of finished jobs', () => {
-  // Redis runs with maxmemory 200 MB and noeviction: once full, every queue
+  // Redis runs with a hard maxmemory and noeviction: once full, every queue
   // write fails and indexing and alerts stop for every customer. A queue made
   // without defaultJobOptions keeps every completed and failed job forever.
   it('caps completed and failed jobs by count', () => {

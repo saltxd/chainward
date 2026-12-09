@@ -35,7 +35,11 @@ spec:
           image: {{ .Values.redis.image }}
           ports:
             - containerPort: 6379
-          command: ["redis-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction"]
+          # noeviction: a full Redis refuses every write and all queues stop, so keep headroom. Most of the
+          # data is the Set-and-Earn index, which grows with chain activity (130 MB of 200 MB on 2026-12-09).
+          # Keep maxmemory at about 75% of the memory limit below and raise the two together; the
+          # ChainWardRedisMemoryHigh alert measures against the limit.
+          command: ["redis-server", "--appendonly", "yes", "--maxmemory", "300mb", "--maxmemory-policy", "noeviction"]
           volumeMounts:
             - name: redisdata
               mountPath: /data
@@ -58,10 +62,10 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 128Mi
+              memory: 192Mi
             limits:
               cpu: 200m
-              memory: 256Mi
+              memory: 384Mi
   volumeClaimTemplates:
     - metadata:
         name: redisdata
