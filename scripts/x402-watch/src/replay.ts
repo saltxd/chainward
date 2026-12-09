@@ -1,6 +1,6 @@
 /**
- * The stock buyer, replayed offline: @x402/fetch 2.27.0's wrapFetchWithPayment over
- * @x402/evm 2.27.0's registerExactEvmScheme, signing with a throwaway key. Its fetch
+ * The stock buyer, replayed offline: @x402/fetch 2.33.0's wrapFetchWithPayment over
+ * @x402/evm 2.33.0's registerExactEvmScheme, signing with a throwaway key. Its fetch
  * is ours: the first call hands back the recorded 402, the paid retry is captured and
  * answered locally. Nothing is signed for or sent to any seller, and no RPC is used.
  * (The lint run's sim.mjs, through the same code path @x402/fetch takes.)

@@ -7,7 +7,7 @@ It writes files only. Nothing is emailed or posted; sending a report is a separa
 ## How it checks
 
 1. **One unpaid request per endpoint per UTC day.** `GET`, or `POST` with `{}` (or a sample body from the seller). User agent `chainward-x402-lint/1.0 (+https://chainward.ai)`; no payment headers or credentials; redirects recorded, never followed; 10 s timeout; body read up to 256 KiB; one request at a time, at least 1.2 s apart. A second request the same day reuses the first answer (`--force` overrides, for a re-check the seller asked for). Hosts resolving to private, loopback, link-local or CGNAT addresses are refused.
-2. **The stock buyer, replayed offline.** The recorded 402 goes through `@x402/fetch` 2.27.0's `wrapFetchWithPayment` over `@x402/evm` 2.27.0's `registerExactEvmScheme`, signing with a throwaway key. Its fetch is ours: it hands back the recorded 402 and captures the paid retry. Nothing reaches the seller; no RPC is used. Two buyers:
+2. **The stock buyer, replayed offline.** The recorded 402 goes through `@x402/fetch` 2.33.0's `wrapFetchWithPayment` over `@x402/evm` 2.33.0's `registerExactEvmScheme`, signing with a throwaway key. Its fetch is ours: it hands back the recorded 402 and captures the paid retry. Nothing reaches the seller; no RPC is used. Two buyers:
    - the **standard buyer**, with the client's defaults (default tokens, $1 cap);
    - **each offer on its own**, the same client opted in to any token (`allowedAssets: true`), as a buyer who pays only on that network, in that token, would. This catches a broken second chain next to a working first one.
 3. **The token's own contract**, read from keyless public RPCs (at most 2 calls a second, cached 7 days): does it exist, its EIP-712 domain, EIP-3009 support.
