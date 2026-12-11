@@ -16,6 +16,30 @@ export function baseLookbackStart(head: bigint, days: number): bigint {
   return BigInt(baseBlocksBack(Number(head), days * 86_400));
 }
 
+/**
+ * How far behind the head the registry scout may fall before it skips ahead. The keyless RPC it reads
+ * (publicnode) serves eth_getLogs for about the last 31 days only and refuses older ranges ("Archive requests
+ * require a personal token"), and a run gains 6 hours on the head, so a 3-day lag stays readable and clears in
+ * 3 days. A cursor older than this once wedged the scout: every run failed on its first chunk from 2026-10-21.
+ */
+export const REGISTRY_SCOUT_MAX_LAG_DAYS = 3;
+
+/**
+ * Where a registry scout run starts, given the saved cursor (the last block scanned) and the head. No cursor:
+ * REGISTRY_SCOUT_INITIAL_DAYS back. A cursor more than REGISTRY_SCOUT_MAX_LAG_DAYS behind: that many days back,
+ * with the blocks skipped returned as `gap` so the caller can log and record them.
+ */
+export function registryScoutStart(
+  cursor: bigint | null,
+  head: bigint,
+): { from: bigint; gap: { from: bigint; to: bigint } | null } {
+  if (cursor === null) return { from: baseLookbackStart(head, REGISTRY_SCOUT_INITIAL_DAYS), gap: null };
+  const next = cursor + 1n;
+  const floor = baseLookbackStart(head, REGISTRY_SCOUT_MAX_LAG_DAYS);
+  if (next >= floor) return { from: next, gap: null };
+  return { from: floor, gap: { from: next, to: floor - 1n } };
+}
+
 /** How often the registry scout runs. */
 export const REGISTRY_SCOUT_INTERVAL_SEC = 6 * 3_600;
 /** Blocks per eth_getLogs call: public RPCs refuse ranges much over this. */
