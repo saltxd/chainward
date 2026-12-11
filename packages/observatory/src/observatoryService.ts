@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '@chainward/db';
 import type IORedis from 'ioredis';
-import { spamExclusionSql as spamExclusion } from './spamFilter.js';
+import { publicRowsSql as publicRows } from './spamFilter.js';
 import { movedValueSql as movedValue } from './contractCalls.js';
 import { diversifyFeed, type FeedItem } from './feed.js';
 import { summarizeRoster, type RosterRow, type RosterSummary } from './roster.js';
@@ -41,7 +41,7 @@ export class ObservatoryService {
           SELECT DISTINCT wallet_address
           FROM transactions
           WHERE timestamp >= NOW() - INTERVAL '30 days'
-            ${spamExclusion}
+            ${publicRows('transactions')}
             ${movedValue}
         )
         SELECT
@@ -120,7 +120,7 @@ export class ObservatoryService {
         FROM transactions
         WHERE wallet_address = ANY(${walletArray}::text[])
           AND timestamp >= ${monthAgo}::timestamptz
-          ${spamExclusion}
+          ${publicRows('transactions')}
       `);
 
       const s = (statsRows as unknown as Array<Record<string, string>>)[0] ?? {};
@@ -188,7 +188,7 @@ export class ObservatoryService {
           AND a.is_observatory = true AND a.is_public = true
         WHERE t.wallet_address = ANY(${walletArray}::text[])
           AND (t.amount_usd IS NULL OR CAST(t.amount_usd AS numeric) >= 0)
-          ${spamExclusion}
+          ${publicRows('t')}
           ${movedValue}
         ORDER BY t.timestamp DESC
         LIMIT 200
@@ -225,20 +225,21 @@ export class ObservatoryService {
       const walletArray = `{${wallets.join(',')}}`;
       const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-      // Most active — top 10 by tx count (7d)
+      // Most active — top 10 by tx count (7d), with the gas those rows carry
       const mostActiveRows = await this.db.execute(sql`
         SELECT
           t.wallet_address,
           COALESCE(a.agent_name, t.wallet_address) AS agent_name,
           a.agent_framework,
           a.slug,
-          COUNT(*) AS tx_count
+          COUNT(*) AS tx_count,
+          COALESCE(SUM(CAST(t.gas_cost_usd AS numeric)), 0) AS gas_usd
         FROM transactions t
         LEFT JOIN agent_registry a ON a.wallet_address = t.wallet_address
           AND a.is_observatory = true AND a.is_public = true
         WHERE t.wallet_address = ANY(${walletArray}::text[])
           AND t.timestamp >= ${weekAgo}::timestamptz
-          ${spamExclusion}
+          ${publicRows('t')}
         GROUP BY t.wallet_address, a.agent_name, a.agent_framework, a.slug
         ORDER BY tx_count DESC
         LIMIT 10
@@ -250,6 +251,7 @@ export class ObservatoryService {
         agentFramework: r.agent_framework != null ? String(r.agent_framework) : null,
         slug: String(r.slug),
         txCount: parseInt(String(r.tx_count), 10),
+        gasUsd: parseFloat(String(r.gas_usd ?? '0')),
         rank: i + 1,
       }));
 
@@ -266,7 +268,7 @@ export class ObservatoryService {
           AND a.is_observatory = true AND a.is_public = true
         WHERE t.wallet_address = ANY(${walletArray}::text[])
           AND t.timestamp >= ${weekAgo}::timestamptz
-          ${spamExclusion}
+          ${publicRows('t')}
         GROUP BY t.wallet_address, a.agent_name, a.agent_framework, a.slug
         ORDER BY gas_spend_usd DESC
         LIMIT 10
@@ -376,7 +378,7 @@ export class ObservatoryService {
         FROM transactions
         WHERE wallet_address = ANY(${walletArray}::text[])
           AND timestamp >= ${monthAgo}::timestamptz
-          ${spamExclusion}
+          ${publicRows('transactions')}
         GROUP BY day
         ORDER BY day ASC
       `);
@@ -498,12 +500,13 @@ export class ObservatoryService {
           ORDER BY day ASC
         `),
 
-        // 4. Last 50 transactions
+        // 4. Last 50 transactions, spam and airdrop dust left out like every other public list
         this.db.execute(sql`
           SELECT timestamp, direction, token_symbol, amount_usd, gas_cost_usd,
                  tx_hash, tx_type, status
           FROM transactions
           WHERE LOWER(wallet_address) = LOWER(${wallet})
+            ${publicRows('transactions')}
           ORDER BY timestamp DESC
           LIMIT 50
         `),
@@ -657,7 +660,8 @@ export class ObservatoryService {
   // ── 8. Ecosystem report ───────────────────────────────────────────────
 
   async getReport(opts: { force?: boolean } = {}) {
-    return this.cached('obs:report', 3600, async () => {
+    // v2: holds the ACP part only; the observatory part is read below.
+    const acp = await this.cached('obs:report:v2', 3600, async () => {
       const earners = await this.db.execute(sql`
         SELECT name, wallet_address, COALESCE(revenue, 0) AS revenue,
                COALESCE(successful_job_count, 0) AS jobs, COALESCE(success_rate, 0) AS success_rate
@@ -666,34 +670,12 @@ export class ObservatoryService {
         ORDER BY CAST(revenue AS numeric) DESC LIMIT 10
       `);
 
-      const active = await this.db.execute(sql`
-        SELECT t.wallet_address, COALESCE(a.agent_name, acp.name, t.wallet_address) AS name,
-               COUNT(*) AS tx_count,
-               COALESCE(SUM(CAST(t.gas_cost_usd AS numeric)), 0) AS gas_usd
-        FROM transactions t
-        LEFT JOIN agent_registry a ON LOWER(a.wallet_address) = LOWER(t.wallet_address) AND a.is_observatory = true
-        LEFT JOIN acp_agent_data acp ON LOWER(acp.wallet_address) = LOWER(t.wallet_address)
-        WHERE t.timestamp >= NOW() - INTERVAL '7 days'
-        GROUP BY t.wallet_address, a.agent_name, acp.name
-        ORDER BY tx_count DESC LIMIT 10
-      `);
-
       const eco = await this.db.execute(sql`
         SELECT total_agdp, total_revenue, total_jobs, total_unique_wallets
         FROM acp_ecosystem_metrics ORDER BY captured_at DESC LIMIT 1
       `);
 
-      const obsStats = await this.db.execute(sql`
-        SELECT
-          COUNT(DISTINCT wallet_address) FILTER (WHERE timestamp >= NOW() - INTERVAL '7 days') AS active_agents_7d,
-          COUNT(*) FILTER (WHERE timestamp >= NOW() - INTERVAL '7 days') AS txs_7d,
-          COALESCE(SUM(CAST(gas_cost_usd AS numeric)) FILTER (WHERE timestamp >= NOW() - INTERVAL '7 days'), 0) AS gas_7d
-        FROM transactions
-        WHERE wallet_address IN (SELECT wallet_address FROM agent_registry WHERE is_observatory = true)
-      `);
-
       const ecoRow = (eco as unknown as Array<Record<string, unknown>>)[0] ?? {};
-      const statsRow = (obsStats as unknown as Array<Record<string, unknown>>)[0] ?? {};
 
       return {
         generatedAt: new Date().toISOString(),
@@ -704,11 +686,6 @@ export class ObservatoryService {
           totalJobs: Number(ecoRow.total_jobs ?? 0),
           totalUniqueWallets: Number(ecoRow.total_unique_wallets ?? 0),
         },
-        observatory: {
-          activeAgents7d: Number(statsRow.active_agents_7d ?? 0),
-          transactions7d: Number(statsRow.txs_7d ?? 0),
-          gasBurned7d: parseFloat(String(statsRow.gas_7d ?? '0')),
-        },
         topEarners: (earners as unknown as Array<Record<string, unknown>>).map((r) => ({
           name: String(r.name ?? ''),
           walletAddress: String(r.wallet_address),
@@ -716,14 +693,32 @@ export class ObservatoryService {
           jobs: Number(r.jobs ?? 0),
           successRate: parseFloat(String(r.success_rate ?? '0')),
         })),
-        mostActive: (active as unknown as Array<Record<string, unknown>>).map((r) => ({
-          name: String(r.name ?? ''),
-          walletAddress: String(r.wallet_address),
-          txCount: Number(r.tx_count ?? 0),
-          gasUsd: parseFloat(String(r.gas_usd ?? '0')),
-        })),
       };
     }, opts.force);
+
+    // The observatory numbers and Most Active are the ones /base shows, read
+    // from the same cached overview and leaderboard, so the report cannot
+    // disagree with the page (it counted every wallet, spam and non-observatory
+    // ones included).
+    const overview = await this.getOverview();
+    const { mostActive } = await this.getLeaderboard();
+    return {
+      generatedAt: acp.generatedAt,
+      period: acp.period,
+      ecosystem: acp.ecosystem,
+      observatory: {
+        activeAgents7d: overview.activeAgents7d,
+        transactions7d: overview.transactions7d,
+        gasBurned7d: overview.gasBurned7d.usd,
+      },
+      topEarners: acp.topEarners,
+      mostActive: mostActive.map((r) => ({
+        name: r.agentName,
+        walletAddress: r.walletAddress,
+        txCount: r.txCount,
+        gasUsd: r.gasUsd,
+      })),
+    };
   }
 
   // ── Sitemap: agent pages worth indexing ───────────────────────────────
@@ -739,7 +734,7 @@ export class ObservatoryService {
         FROM agent_registry a
         JOIN transactions t ON t.wallet_address = a.wallet_address
           AND t.timestamp >= NOW() - INTERVAL '30 days'
-          ${spamExclusion}
+          ${publicRows('t')}
         WHERE a.chain = 'base' AND a.is_observatory = true AND a.is_public = true
           AND a.agent_name IS NOT NULL AND a.slug !~ '^agent-[0-9a-f]{8}$'
         GROUP BY a.slug
