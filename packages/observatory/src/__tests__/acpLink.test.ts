@@ -102,6 +102,7 @@ describe.skipIf(!TEST_DB_URL)('observatory ACP block and economics list', () => 
         wallet_address text NOT NULL,
         tx_hash text NOT NULL,
         direction text NOT NULL,
+        token_address text,
         token_symbol text,
         amount_usd numeric(20, 6),
         gas_cost_usd numeric(20, 6),
