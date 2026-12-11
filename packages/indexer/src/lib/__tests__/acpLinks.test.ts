@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { createDb, type Database } from '@chainward/db';
-import { SYSTEM_USER_ID, bridgeAcpToObservatory, matchWallets } from '../acpLinks.js';
+import { PICK_LINKS_SQL, SYSTEM_USER_ID, bridgeAcpToObservatory, matchWallets } from '../acpLinks.js';
 
 // agent_registry.acp_agent_id holds acp_agent_data.acp_id. The observatory
 // bridge used to write the Virtuals launchpad id there, the matcher linked
@@ -31,6 +31,10 @@ const ERC_STALE = '0x8004000000000000000000000000000000000002';
 const ERC_AT_ACP = '0x8004000000000000000000000000000000000300';
 const ERC_OWNER = '0x8004000000000000000000000000000000000301';
 const VIRT_OPS = '0x1952000000000000000000000000000000000001';
+// Like /base/mafia-ai-operator: the page's wallet owns two ACP agents.
+const MAFIA_OWNER = '0x2508000000000000000000000000000000000001';
+const MAFIA_ACP = '0x1974000000000000000000000000000000000001';
+const TEST_ACP = '0x2056000000000000000000000000000000000002';
 const MAY = '2026-05-20T00:00:00Z';
 const NOW = '2026-12-11T00:00:00Z';
 
@@ -52,6 +56,8 @@ interface AcpRow {
   owner?: string | null;
   graduated?: boolean;
   syncedAt?: string;
+  jobs?: number | null;
+  revenue?: number | null;
 }
 
 describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
@@ -69,9 +75,10 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
   };
   const addAcp = async (a: AcpRow) => {
     await db.execute(sql`
-      INSERT INTO acp_agent_data (acp_id, wallet_address, owner_address, name, virtual_agent_id, has_graduated, last_synced_at)
+      INSERT INTO acp_agent_data (acp_id, wallet_address, owner_address, name, virtual_agent_id, has_graduated,
+        successful_job_count, revenue, last_synced_at)
       VALUES (${a.acpId}, ${a.wallet}, ${a.owner ?? null}, ${a.name}, ${a.virtualAgentId ?? null},
-        ${a.graduated ?? false}, ${a.syncedAt ?? NOW})
+        ${a.graduated ?? false}, ${a.jobs ?? null}, ${a.revenue ?? null}, ${a.syncedAt ?? NOW})
     `);
   };
   const rowsAt = async (wallet: string) =>
@@ -124,6 +131,8 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
         virtual_agent_id integer,
         twitter_handle text,
         has_graduated boolean,
+        successful_job_count integer,
+        revenue numeric,
         last_synced_at timestamptz NOT NULL DEFAULT now()
       )
     `);
@@ -278,6 +287,87 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
     });
   });
 
+  describe('wallet matcher: several ACP agents qualify', () => {
+    // "Test" goes in first, so the old take-any-match UPDATE picked it, as on production.
+    const seedMafia = async () => {
+      await addAcp({ acpId: 20562, wallet: TEST_ACP, name: 'Test', owner: MAFIA_OWNER, jobs: 0, revenue: 0 });
+      await addAcp({ acpId: 19740, wallet: MAFIA_ACP, name: 'MAFIA AI', owner: MAFIA_OWNER, jobs: 19 });
+    };
+
+    it('gives a page the agent its owner wallet owns that is named like it, not the "Test" agent', async () => {
+      await seedMafia();
+      await addRegistry({ wallet: MAFIA_OWNER, slug: 'mafia-ai-operator', source: 'virtuals', registryId: '25080', name: 'MAFIA AI (operator)' });
+
+      const result = await matchWallets(db);
+
+      expect(result.ownerMatched).toBe(1);
+      expect(await linkOf(MAFIA_OWNER)).toEqual([19740]);
+    });
+
+    it('corrects a page an earlier sync linked to the wrong owned agent, and keeps it on the next sync', async () => {
+      await seedMafia();
+      await addRegistry({ wallet: MAFIA_OWNER, slug: 'mafia-ai-operator', source: 'virtuals', registryId: '25080', name: 'MAFIA AI (operator)', acpAgentId: 20562 });
+
+      await matchWallets(db);
+      const again = await matchWallets(db);
+
+      expect(await linkOf(MAFIA_OWNER)).toEqual([19740]);
+      expect(again).toEqual({ directMatched: 0, pruned: 0, bridgeMatched: 0, ownerMatched: 0 });
+    });
+
+    it('ranks by name first, then successful jobs, revenue, latest sync and lowest acp_id', async () => {
+      // Each page's wallet owns two agents; the comment says why the first one wins.
+      const cases: Array<[string, Partial<AcpRow>, Partial<AcpRow>]> = [
+        ['Raoni', { name: 'Raoni', jobs: 0 }, { name: 'raoni_claw', jobs: 17 }], // name beats jobs
+        ['Page B', { name: 'Busy', jobs: 9, revenue: 1 }, { name: 'Idle', jobs: 5, revenue: 900 }], // jobs beat revenue
+        ['Page C', { name: 'Rich', jobs: 3, revenue: 50 }, { name: 'Poor', jobs: 3, revenue: 5 }], // then revenue
+        ['Page D', { name: 'Fresh', jobs: 1, syncedAt: NOW }, { name: 'Stale', jobs: 1, syncedAt: MAY }], // then latest sync
+        ['Page E', { name: 'Low id', jobs: null }, { name: 'High id', jobs: null }], // then lowest acp_id
+      ];
+      for (const [i, [page, winner, loser]] of cases.entries()) {
+        const owner = w(9000 + i);
+        // The loser gets the lower row id, so table order cannot explain the pick.
+        await addAcp({ acpId: 700 + i * 2 + 1, wallet: w(9100 + i), owner, name: 'x', ...loser });
+        await addAcp({ acpId: 700 + i * 2, wallet: w(9200 + i), owner, name: 'x', ...winner });
+        await addRegistry({ wallet: owner, slug: `page-${i}`, source: 'erc8004', name: page });
+      }
+
+      await matchWallets(db);
+
+      for (const [i] of cases.entries()) expect(await linkOf(w(9000 + i))).toEqual([700 + i * 2]);
+    });
+
+    it('prefers the launchpad match over an owned agent, and among launchpad matches the one named like the page', async () => {
+      // Like trust-me-bros: the launchpad id ties the page to "$TRUST"; its wallet also owns "$TRUST ME BROs".
+      await addAcp({ acpId: 54, wallet: w(54), name: '$TRUST ME BROs', owner: VIRT_OPS, jobs: 1026 });
+      await addAcp({ acpId: 163, wallet: w(163), name: '$TRUST', virtualAgentId: 9042, owner: VIRT_OPS, jobs: 1394 });
+      await addRegistry({ wallet: VIRT_OPS, slug: 'trust-me-bros', source: 'virtuals', registryId: '9042', name: '$TRUST ME BROs' });
+      // Two ACP agents share launchpad id 41781: the one named like the page wins over the busier one.
+      await addAcp({ acpId: 1094, wallet: w(1094), name: 'Other', virtualAgentId: 41781, jobs: 460 });
+      await addAcp({ acpId: 40803, wallet: w(40803), name: 'Fuku', virtualAgentId: 41781, jobs: 0 });
+      await addRegistry({ wallet: w(41781), slug: 'fuku-operator', source: 'virtuals', registryId: '41781', name: 'Fuku (operator)' });
+
+      const result = await matchWallets(db);
+
+      expect(result.bridgeMatched).toBe(2);
+      expect(await linkOf(VIRT_OPS)).toEqual([163]);
+      expect(await linkOf(w(41781))).toEqual([40803]);
+    });
+
+    it('leaves a page at an ACP wallet to strategy 1 and keeps an acp-trace link', async () => {
+      await seedMafia();
+      // MAFIA_ACP is itself an ACP wallet: its own agent, not what its name or owner suggest.
+      await addAcp({ acpId: 1, wallet: w(1), name: 'MAFIA AI (operator)', owner: MAFIA_ACP, jobs: 99 });
+      await addRegistry({ wallet: MAFIA_ACP, slug: 'mafia-ai', source: 'virtuals', name: 'MAFIA AI (operator)' });
+      await addRegistry({ wallet: MAFIA_OWNER, slug: 'mafia-trace', source: 'acp-trace', acpAgentId: 20562 });
+
+      await matchWallets(db);
+
+      expect(await linkOf(MAFIA_ACP)).toEqual([19740]);
+      expect(await linkOf(MAFIA_OWNER)).toEqual([20562]);
+    });
+  });
+
   describe('migration 0027', () => {
     const seedBefore = async () => {
       // A bridged row holding the launchpad id, as the bridge wrote it.
@@ -298,6 +388,10 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
       await addRegistry({ wallet: ERC_OWNER, slug: 'agent-80040004', source: 'erc8004', acpAgentId: 301 });
       // A manual page with no ACP link stays as it is.
       await addRegistry({ wallet: FRESH, slug: 'fresh-agent', source: 'manual' });
+      // An owner wallet with two ACP agents, linked to the wrong one by the old matcher.
+      await addAcp({ acpId: 19740, wallet: MAFIA_ACP, name: 'MAFIA AI', owner: MAFIA_OWNER, jobs: 19 });
+      await addAcp({ acpId: 20562, wallet: TEST_ACP, name: 'Test', owner: MAFIA_OWNER, jobs: 0, revenue: 0 });
+      await addRegistry({ wallet: MAFIA_OWNER, slug: 'mafia-ai-operator', source: 'virtuals', registryId: '25080', name: 'MAFIA AI (operator)', acpAgentId: 20562 });
     };
 
     // As the runner does it (psql -f): the file's own BEGIN/COMMIT on one connection.
@@ -316,7 +410,7 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
         acp_agent_id: number | null;
       }>;
 
-    it('sets acp_id on wallet matches and clears unbacked erc8004 links', async () => {
+    it('sets acp_id on wallet matches, clears unbacked erc8004 links and fixes a wrong owner pick', async () => {
       await seedBefore();
 
       await migrate();
@@ -329,6 +423,7 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
         { slug: 'agent-80040003', acp_agent_id: 300 },
         { slug: 'agent-80040004', acp_agent_id: 301 },
         { slug: 'fresh-agent', acp_agent_id: null },
+        { slug: 'mafia-ai-operator', acp_agent_id: 19740 },
       ]);
     });
 
@@ -340,8 +435,13 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
       await migrate();
       expect(await links()).toEqual(once);
 
-      await matchWallets(db);
+      expect(await matchWallets(db)).toEqual({ directMatched: 0, pruned: 0, bridgeMatched: 0, ownerMatched: 0 });
       expect(await links()).toEqual(once);
+    });
+
+    it("runs the matcher's pick verbatim as step (c)", () => {
+      const squash = (t: string) => t.replace(/\s+/g, ' ').trim();
+      expect(squash(MIGRATION)).toContain(squash(PICK_LINKS_SQL));
     });
   });
 });

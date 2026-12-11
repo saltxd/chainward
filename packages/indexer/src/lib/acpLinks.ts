@@ -16,6 +16,61 @@ export interface MatchResult {
   ownerMatched: number;
 }
 
+/**
+ * Page name and ACP name, compared without a trailing " (operator)",
+ * punctuation, spaces or letter case: "MAFIA AI (operator)" -> "mafiaai".
+ */
+const normalizedName = (col: string) =>
+  `LOWER(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE(${col}, ''), '[[:space:]]*[(]operator[)][[:space:]]*$', '', 'i'), '[^a-zA-Z0-9]', '', 'g'))`;
+
+/**
+ * Strategies 2 and 3 of the matcher, for observatory rows whose wallet is not
+ * an ACP wallet (strategy 1 owns those). Candidates are the current row of
+ * each ACP agent (latest synced per acp_id):
+ *   2. same Virtuals launchpad id (virtuals rows only: only their registry_id
+ *      is a launchpad id);
+ *   3. owned by the row's wallet.
+ * Several candidates are ranked, never picked arbitrarily: launchpad before
+ * owner, then the one named like the page, most successful jobs, highest
+ * revenue, latest synced, lowest acp_id. A different earlier pick is
+ * corrected. An acp-trace row's link (a traced operations wallet) is kept.
+ *
+ * Migration 0027 (c) runs this exact statement, so the first deploy already
+ * shows what every later sync keeps.
+ */
+export const PICK_LINKS_SQL = `
+WITH cur AS (
+  SELECT DISTINCT ON (acp_id) acp_id, ${normalizedName('name')} AS acp_key, virtual_agent_id, owner_address,
+         successful_job_count, revenue, last_synced_at
+  FROM acp_agent_data
+  ORDER BY acp_id, last_synced_at DESC, id DESC
+),
+unmatched AS (
+  SELECT r.id, r.registry_source, r.registry_id, r.wallet_address, ${normalizedName('r.agent_name')} AS page_key
+  FROM agent_registry r
+  WHERE r.is_observatory = true
+    AND (r.registry_source <> 'acp-trace' OR r.acp_agent_id IS NULL)
+    AND NOT EXISTS (SELECT 1 FROM acp_agent_data own WHERE LOWER(own.wallet_address) = LOWER(r.wallet_address))
+),
+cand AS (
+  SELECT r.id, r.page_key, c.*, 2 AS via
+  FROM unmatched r JOIN cur c ON r.registry_source = 'virtuals' AND r.registry_id = c.virtual_agent_id::text
+  UNION ALL
+  SELECT r.id, r.page_key, c.*, 3 AS via
+  FROM unmatched r JOIN cur c ON LOWER(c.owner_address) = LOWER(r.wallet_address)
+),
+pick AS (
+  SELECT DISTINCT ON (id) id, acp_id, via
+  FROM cand
+  ORDER BY id, via, (acp_key <> '' AND acp_key = page_key) DESC,
+    successful_job_count DESC NULLS LAST, revenue DESC NULLS LAST, last_synced_at DESC, acp_id
+)
+UPDATE agent_registry ar
+SET acp_agent_id = pick.acp_id
+FROM pick
+WHERE ar.id = pick.id
+  AND ar.acp_agent_id IS DISTINCT FROM pick.acp_id`;
+
 /** Link agent_registry rows to the ACP agent at their wallet, behind them, or owned by them. */
 export async function matchWallets(db: Database): Promise<MatchResult> {
   // Strategy 1: the ACP agent at the same wallet, whatever the letter case.
@@ -51,37 +106,17 @@ export async function matchWallets(db: Database): Promise<MatchResult> {
     RETURNING ar.id
   `);
 
-  // Strategy 2: same Virtuals launchpad id, different wallet. Only a virtuals
-  // row's registry_id is a launchpad id.
-  const bridge = await db.execute(sql`
-    UPDATE agent_registry ar
-    SET acp_agent_id = acp.acp_id
-    FROM acp_agent_data acp
-    WHERE ar.registry_source = 'virtuals'
-      AND ar.registry_id IS NOT NULL
-      AND acp.virtual_agent_id IS NOT NULL
-      AND ar.registry_id = acp.virtual_agent_id::text
-      AND ar.is_observatory = true
-      AND ar.acp_agent_id IS NULL
-    RETURNING ar.id
-  `);
-
-  // Strategy 3: the observatory wallet owns the ACP agent.
-  const owner = await db.execute(sql`
-    UPDATE agent_registry ar
-    SET acp_agent_id = acp.acp_id
-    FROM acp_agent_data acp
-    WHERE LOWER(ar.wallet_address) = LOWER(acp.owner_address)
-      AND ar.is_observatory = true
-      AND ar.acp_agent_id IS NULL
-    RETURNING ar.id
-  `);
+  // Strategies 2 and 3 (PICK_LINKS_SQL): a row not at an ACP wallet links to
+  // an ACP agent with its Virtuals launchpad id, else one its wallet owns.
+  const picked = (await db.execute(sql.raw(`${PICK_LINKS_SQL}\nRETURNING ar.id, pick.via`))) as unknown as Array<{
+    via: number;
+  }>;
 
   return {
     directMatched: rowCount(direct),
     pruned: rowCount(pruned),
-    bridgeMatched: rowCount(bridge),
-    ownerMatched: rowCount(owner),
+    bridgeMatched: picked.filter((r) => r.via === 2).length,
+    ownerMatched: picked.filter((r) => r.via === 3).length,
   };
 }
 

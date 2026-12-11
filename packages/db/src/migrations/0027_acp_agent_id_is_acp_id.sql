@@ -12,13 +12,21 @@
 -- (b) A row that is not a Virtuals agent keeps its link only when the ACP agent
 --     is at its wallet or owned by it. acp-trace rows link a traced operations
 --     wallet and are left alone (there are none today).
+-- (c) A row whose wallet is not an ACP wallet links to an ACP agent with its
+--     Virtuals launchpad id (virtuals rows), else to one its wallet owns. When
+--     several qualify the pick is ranked, never arbitrary: launchpad before
+--     owner, then the one named like the page (without " (operator)",
+--     punctuation, spaces or case), most successful jobs, highest revenue,
+--     latest synced, lowest acp_id. The old matcher took any match, so
+--     /base/mafia-ai-operator, whose owner wallet owns "MAFIA AI" (19 jobs) and
+--     "Test" (0 jobs), showed "Test". acp-trace links are kept.
 --
--- Virtuals rows linked by launchpad id or by owner keep their links. Wallets
--- with two rows (mixed case and lowercase) are not merged here.
+-- Wallets with two rows (mixed case and lowercase) are not merged here.
 --
--- Same rules as matchWallets() in packages/indexer/src/lib/acpLinks.ts, which
--- keeps them on every sync. Idempotent: a rerun changes nothing. One
--- transaction, so a failure leaves nothing half-done.
+-- Same statements as matchWallets() in packages/indexer/src/lib/acpLinks.ts
+-- ((c) is PICK_LINKS_SQL verbatim), which keeps them on every sync, so the
+-- first deploy already shows what later syncs keep. Idempotent: a rerun
+-- changes nothing. One transaction, so a failure leaves nothing half-done.
 
 BEGIN;
 
@@ -45,5 +53,38 @@ WHERE ar.acp_agent_id IS NOT NULL
       AND (LOWER(acp.wallet_address) = LOWER(ar.wallet_address)
            OR LOWER(acp.owner_address) = LOWER(ar.wallet_address))
   );
+
+-- (c)
+WITH cur AS (
+  SELECT DISTINCT ON (acp_id) acp_id, LOWER(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE(name, ''), '[[:space:]]*[(]operator[)][[:space:]]*$', '', 'i'), '[^a-zA-Z0-9]', '', 'g')) AS acp_key, virtual_agent_id, owner_address,
+         successful_job_count, revenue, last_synced_at
+  FROM acp_agent_data
+  ORDER BY acp_id, last_synced_at DESC, id DESC
+),
+unmatched AS (
+  SELECT r.id, r.registry_source, r.registry_id, r.wallet_address, LOWER(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE(r.agent_name, ''), '[[:space:]]*[(]operator[)][[:space:]]*$', '', 'i'), '[^a-zA-Z0-9]', '', 'g')) AS page_key
+  FROM agent_registry r
+  WHERE r.is_observatory = true
+    AND (r.registry_source <> 'acp-trace' OR r.acp_agent_id IS NULL)
+    AND NOT EXISTS (SELECT 1 FROM acp_agent_data own WHERE LOWER(own.wallet_address) = LOWER(r.wallet_address))
+),
+cand AS (
+  SELECT r.id, r.page_key, c.*, 2 AS via
+  FROM unmatched r JOIN cur c ON r.registry_source = 'virtuals' AND r.registry_id = c.virtual_agent_id::text
+  UNION ALL
+  SELECT r.id, r.page_key, c.*, 3 AS via
+  FROM unmatched r JOIN cur c ON LOWER(c.owner_address) = LOWER(r.wallet_address)
+),
+pick AS (
+  SELECT DISTINCT ON (id) id, acp_id, via
+  FROM cand
+  ORDER BY id, via, (acp_key <> '' AND acp_key = page_key) DESC,
+    successful_job_count DESC NULLS LAST, revenue DESC NULLS LAST, last_synced_at DESC, acp_id
+)
+UPDATE agent_registry ar
+SET acp_agent_id = pick.acp_id
+FROM pick
+WHERE ar.id = pick.id
+  AND ar.acp_agent_id IS DISTINCT FROM pick.acp_id;
 
 COMMIT;
