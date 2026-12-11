@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { agentSlug } from '../slug.js';
+import { agentSlug, walletSuffixedSlug } from '../slug.js';
 
 describe('agentSlug', () => {
   it('lowercases and dasherizes a clean name', () => {
@@ -34,5 +34,39 @@ describe('agentSlug', () => {
     // New code trims after slice, returning 'a'×59.
     const input = 'a'.repeat(59) + '!a';
     expect(agentSlug(input, '0xabc')).toBe('a'.repeat(59));
+  });
+});
+
+describe('walletSuffixedSlug', () => {
+  const DEGENAI = '0xDf15aF9E38d713E5eF207D1b54b91b1dBBE6cC29';
+
+  it('appends a dash and the first 8 hex chars of the wallet, lowercased', () => {
+    expect(walletSuffixedSlug('degenai', DEGENAI)).toBe('degenai-df15af9e');
+  });
+
+  it('matches what migration 0013 produces for a short slug', () => {
+    // LEFT(slug || '-' || lower(substring(wallet without 0x, 1, 8)), 60)
+    expect(walletSuffixedSlug('luna', '0x134cB62033120baf7E6993204f182e98caf7da8D')).toBe('luna-134cb620');
+  });
+
+  it('accepts a wallet without the 0x prefix', () => {
+    expect(walletSuffixedSlug('degenai', 'Df15aF9E38d713E5eF207D1b54b91b1dBBE6cC29')).toBe('degenai-df15af9e');
+  });
+
+  it('keeps the whole suffix when the slug is already 60 chars, and stays within 60', () => {
+    const out = walletSuffixedSlug('a'.repeat(60), DEGENAI);
+    expect(out).toBe(`${'a'.repeat(51)}-df15af9e`);
+    expect(out).toHaveLength(60);
+  });
+
+  it('does not leave a double dash where the slug is cut', () => {
+    const slug = `${'a'.repeat(50)}-bbbbbbbbb`; // cut at 51 chars ends on the dash
+    expect(walletSuffixedSlug(slug, DEGENAI)).toBe(`${'a'.repeat(50)}-df15af9e`);
+  });
+
+  it('differs from the slug it disambiguates', () => {
+    for (const slug of ['x', 'agent-df15af9e', 'a'.repeat(60)]) {
+      expect(walletSuffixedSlug(slug, DEGENAI)).not.toBe(slug);
+    }
   });
 });

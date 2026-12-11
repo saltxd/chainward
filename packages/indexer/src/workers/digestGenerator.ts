@@ -2,6 +2,7 @@ import { Worker, type Job } from 'bullmq';
 import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { renderDigestDiscord, type DigestSummary } from '@chainward/common';
+import { joinAcpObservatoryPage } from '@chainward/observatory';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
@@ -329,9 +330,7 @@ async function buildLeaderboards(weekStart: string, weekEnd: string, priorWeekSt
           AND t.timestamp < ${weekEnd}::date
       ), 0) AS gas_cost
     FROM acp_agent_data acp
-    LEFT JOIN agent_registry ar
-      ON ar.registry_id = acp.virtual_agent_id::text
-      AND ar.is_observatory = true
+    ${joinAcpObservatoryPage()}
     WHERE acp.revenue IS NOT NULL
       AND CAST(acp.revenue AS numeric) > 0
     ORDER BY acp.wallet_address, CAST(acp.revenue AS numeric) DESC
@@ -362,9 +361,7 @@ async function buildLeaderboards(weekStart: string, weekEnd: string, priorWeekSt
         ELSE 0
       END AS efficiency
     FROM acp_agent_data acp
-    LEFT JOIN agent_registry ar
-      ON ar.registry_id = acp.virtual_agent_id::text
-      AND ar.is_observatory = true
+    ${joinAcpObservatoryPage()}
     CROSS JOIN LATERAL (
       SELECT COALESCE(SUM(CAST(t.gas_cost_usd AS numeric)), 0) AS gas_cost
       FROM transactions t
@@ -406,9 +403,7 @@ async function buildLeaderboards(weekStart: string, weekEnd: string, priorWeekSt
     LEFT JOIN acp_agent_snapshots prev
       ON curr.wallet_address = prev.wallet_address
       AND prev.week_start = ${priorWeekStart}::date
-    LEFT JOIN agent_registry ar
-      ON ar.registry_id = curr.virtual_agent_id::text
-      AND ar.is_observatory = true
+    ${joinAcpObservatoryPage('curr')}
     WHERE curr.revenue IS NOT NULL
       AND CAST(curr.revenue AS numeric) > 0
       AND prev.revenue IS NOT NULL
@@ -462,9 +457,7 @@ async function buildSpotlight(weekStart: string, weekEnd: string, priorWeekStart
     LEFT JOIN acp_agent_snapshots prev
       ON acp.wallet_address = prev.wallet_address
       AND prev.week_start = ${priorWeekStart}::date
-    LEFT JOIN agent_registry ar
-      ON ar.registry_id = acp.virtual_agent_id::text
-      AND ar.is_observatory = true
+    ${joinAcpObservatoryPage()}
     WHERE acp.revenue IS NOT NULL
       AND CAST(acp.revenue AS numeric) > 0
       AND (acp.last_spotlighted_at IS NULL OR acp.last_spotlighted_at < NOW() - INTERVAL '28 days')
@@ -679,9 +672,7 @@ async function buildAlertsAnomalies(weekStart: string, weekEnd: string, priorWee
       COALESCE(CAST(acp.revenue AS numeric), 0) AS revenue,
       COALESCE(sub.gas_cost, 0) AS gas_cost
     FROM acp_agent_data acp
-    LEFT JOIN agent_registry ar
-      ON ar.registry_id = acp.virtual_agent_id::text
-      AND ar.is_observatory = true
+    ${joinAcpObservatoryPage()}
     CROSS JOIN LATERAL (
       SELECT COALESCE(SUM(CAST(t.gas_cost_usd AS numeric)), 0) AS gas_cost
       FROM transactions t
@@ -766,9 +757,7 @@ async function buildAlertsAnomalies(weekStart: string, weekEnd: string, priorWee
       COALESCE(CAST(acp.success_rate AS numeric), 0) AS acp_success_rate,
       sub.onchain_success_rate
     FROM acp_agent_data acp
-    LEFT JOIN agent_registry ar
-      ON ar.registry_id = acp.virtual_agent_id::text
-      AND ar.is_observatory = true
+    ${joinAcpObservatoryPage()}
     CROSS JOIN LATERAL (
       SELECT
         CASE WHEN COUNT(*) > 0

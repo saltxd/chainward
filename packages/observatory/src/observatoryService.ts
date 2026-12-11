@@ -5,6 +5,7 @@ import { spamExclusionSql as spamExclusion } from './spamFilter.js';
 import { movedValueSql as movedValue } from './contractCalls.js';
 import { diversifyFeed, type FeedItem } from './feed.js';
 import { summarizeRoster, type RosterRow, type RosterSummary } from './roster.js';
+import { isCurrentAcpRow, joinAcpObservatoryPage } from './acpLink.js';
 
 export class ObservatoryService {
   constructor(
@@ -508,14 +509,17 @@ export class ObservatoryService {
           LIMIT 50
         `),
 
-        // 5. ACP economics (if linked)
+        // 5. ACP economics (if linked). acp_agent_id is an acp_id, which an
+        // agent that moved wallet has more than one row for: show the row at
+        // this page's wallet if there is one, else the latest synced.
         agent.acp_agent_id
           ? this.db.execute(sql`
               SELECT name, symbol, role, profile_pic, has_graduated, is_online,
                      revenue, gross_agentic_amount AS agdp,
                      successful_job_count AS jobs, success_rate, unique_buyer_count
               FROM acp_agent_data
-              WHERE virtual_agent_id = ${agent.acp_agent_id}
+              WHERE acp_id = ${agent.acp_agent_id}
+              ORDER BY (LOWER(wallet_address) = LOWER(${wallet})) DESC, last_synced_at DESC, id DESC
               LIMIT 1
             `)
           : Promise.resolve([] as unknown as ReturnType<typeof this.db.execute>),
@@ -613,9 +617,10 @@ export class ObservatoryService {
               AND t.status <> 'failed'
           ), 0) AS revenue_30d
         FROM acp_agent_data acp
-        LEFT JOIN agent_registry ar ON ar.registry_id = acp.virtual_agent_id::text
-          AND ar.is_observatory = true
+        ${joinAcpObservatoryPage()}
         WHERE acp.successful_job_count IS NOT NULL AND acp.successful_job_count > 0
+          -- one row per ACP agent: an old row left at a previous wallet is not listed
+          AND ${isCurrentAcpRow()}
         ORDER BY COALESCE(acp.revenue, 0) DESC
         LIMIT 50
       `);
