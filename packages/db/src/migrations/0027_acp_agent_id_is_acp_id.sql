@@ -13,13 +13,15 @@
 --     is at its wallet or owned by it. acp-trace rows link a traced operations
 --     wallet and are left alone (there are none today).
 -- (c) A row whose wallet is not an ACP wallet links to an ACP agent with its
---     Virtuals launchpad id (virtuals rows), else to one its wallet owns. When
+--     Virtuals launchpad id (virtuals rows: the page's own identity), else to
+--     one its wallet owns that is named like the page (without " (operator)",
+--     punctuation, spaces or case); with neither, its link is cleared. When
 --     several qualify the pick is ranked, never arbitrary: launchpad before
---     owner, then the one named like the page (without " (operator)",
---     punctuation, spaces or case), most successful jobs, highest revenue,
---     latest synced, lowest acp_id. The old matcher took any match, so
---     /base/mafia-ai-operator, whose owner wallet owns "MAFIA AI" (19 jobs) and
---     "Test" (0 jobs), showed "Test". acp-trace links are kept.
+--     owner, then the one named like the page, most successful jobs, highest
+--     revenue, latest synced, lowest acp_id. The old matcher took any match,
+--     so /base/mafia-ai-operator, whose wallet owns "MAFIA AI" (19 jobs) and
+--     "Test" (0 jobs), showed "Test", and /base/bewbie showed "d", another
+--     agent its wallet owns. acp-trace links are kept.
 --
 -- Wallets with two rows (mixed case and lowercase) are not merged here.
 --
@@ -69,22 +71,23 @@ unmatched AS (
     AND NOT EXISTS (SELECT 1 FROM acp_agent_data own WHERE LOWER(own.wallet_address) = LOWER(r.wallet_address))
 ),
 cand AS (
-  SELECT r.id, r.page_key, c.*, 2 AS via
+  SELECT r.id, (c.acp_key <> '' AND c.acp_key = r.page_key) AS same_name, c.*, 2 AS via
   FROM unmatched r JOIN cur c ON r.registry_source = 'virtuals' AND r.registry_id = c.virtual_agent_id::text
   UNION ALL
-  SELECT r.id, r.page_key, c.*, 3 AS via
+  SELECT r.id, true, c.*, 3 AS via
   FROM unmatched r JOIN cur c ON LOWER(c.owner_address) = LOWER(r.wallet_address)
+    AND c.acp_key <> '' AND c.acp_key = r.page_key
 ),
 pick AS (
   SELECT DISTINCT ON (id) id, acp_id, via
   FROM cand
-  ORDER BY id, via, (acp_key <> '' AND acp_key = page_key) DESC,
+  ORDER BY id, via, same_name DESC,
     successful_job_count DESC NULLS LAST, revenue DESC NULLS LAST, last_synced_at DESC, acp_id
 )
 UPDATE agent_registry ar
 SET acp_agent_id = pick.acp_id
-FROM pick
-WHERE ar.id = pick.id
+FROM unmatched u LEFT JOIN pick ON pick.id = u.id
+WHERE ar.id = u.id
   AND ar.acp_agent_id IS DISTINCT FROM pick.acp_id;
 
 COMMIT;

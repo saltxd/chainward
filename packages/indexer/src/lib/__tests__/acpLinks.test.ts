@@ -35,6 +35,9 @@ const VIRT_OPS = '0x1952000000000000000000000000000000000001';
 const MAFIA_OWNER = '0x2508000000000000000000000000000000000001';
 const MAFIA_ACP = '0x1974000000000000000000000000000000000001';
 const TEST_ACP = '0x2056000000000000000000000000000000000002';
+// Like /base/bewbie: the page's wallet owns one ACP agent, "d", with another name.
+const BEWBIE = '0x0420000000000000000000000000000000000001';
+const D_ACP = '0x1769000000000000000000000000000000000001';
 const MAY = '2026-05-20T00:00:00Z';
 const NOW = '2026-12-11T00:00:00Z';
 
@@ -259,8 +262,8 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
       expect(await linkOf(ERC_AT_ACP)).toEqual([300]);
     });
 
-    it('links an erc8004 row to the ACP agent its wallet owns, and keeps that link', async () => {
-      await addRegistry({ wallet: ERC_OWNER, slug: 'agent-80040004', source: 'erc8004' });
+    it('links an erc8004 row to the ACP agent its wallet owns and is named like it, and keeps that link', async () => {
+      await addRegistry({ wallet: ERC_OWNER, slug: 'agent-80040004', source: 'erc8004', name: 'Owned' });
 
       await matchWallets(db);
       await matchWallets(db);
@@ -315,8 +318,8 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
       expect(again).toEqual({ directMatched: 0, pruned: 0, bridgeMatched: 0, ownerMatched: 0 });
     });
 
-    it('ranks by name first, then successful jobs, revenue, latest sync and lowest acp_id', async () => {
-      // Each page's wallet owns two agents; the comment says why the first one wins.
+    it('ranks launchpad matches by name, then successful jobs, revenue, latest sync and lowest acp_id', async () => {
+      // Each page's launchpad id is shared by two ACP agents; the comment says why the first one wins.
       const cases: Array<[string, Partial<AcpRow>, Partial<AcpRow>]> = [
         ['Raoni', { name: 'Raoni', jobs: 0 }, { name: 'raoni_claw', jobs: 17 }], // name beats jobs
         ['Page B', { name: 'Busy', jobs: 9, revenue: 1 }, { name: 'Idle', jobs: 5, revenue: 900 }], // jobs beat revenue
@@ -325,16 +328,48 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
         ['Page E', { name: 'Low id', jobs: null }, { name: 'High id', jobs: null }], // then lowest acp_id
       ];
       for (const [i, [page, winner, loser]] of cases.entries()) {
-        const owner = w(9000 + i);
+        const launchpadId = 8000 + i;
         // The loser gets the lower row id, so table order cannot explain the pick.
-        await addAcp({ acpId: 700 + i * 2 + 1, wallet: w(9100 + i), owner, name: 'x', ...loser });
-        await addAcp({ acpId: 700 + i * 2, wallet: w(9200 + i), owner, name: 'x', ...winner });
-        await addRegistry({ wallet: owner, slug: `page-${i}`, source: 'erc8004', name: page });
+        await addAcp({ acpId: 700 + i * 2 + 1, wallet: w(9100 + i), name: 'x', virtualAgentId: launchpadId, ...loser });
+        await addAcp({ acpId: 700 + i * 2, wallet: w(9200 + i), name: 'x', virtualAgentId: launchpadId, ...winner });
+        await addRegistry({ wallet: w(9000 + i), slug: `page-${i}`, source: 'virtuals', registryId: String(launchpadId), name: page });
       }
 
       await matchWallets(db);
 
       for (const [i] of cases.entries()) expect(await linkOf(w(9000 + i))).toEqual([700 + i * 2]);
+    });
+
+    it('ranks owned agents with the page name by successful jobs', async () => {
+      await addAcp({ acpId: 42, wallet: w(42), name: 'Acolyt', owner: VIRT_OPS, jobs: 72 });
+      await addAcp({ acpId: 347, wallet: w(347), name: 'ACOLYT', owner: VIRT_OPS, jobs: 529 });
+      await addAcp({ acpId: 348, wallet: w(348), name: 'Acolyt Buyer', owner: VIRT_OPS, jobs: 9999 });
+      await addRegistry({ wallet: VIRT_OPS, slug: 'acolyt-operator', source: 'virtuals', name: 'Acolyt (operator)' });
+
+      await matchWallets(db);
+
+      expect(await linkOf(VIRT_OPS)).toEqual([347]);
+    });
+
+    it('gives a page no ACP block when its wallet owns only an agent with another name ("Bewbie" owning "d")', async () => {
+      await addAcp({ acpId: 1769, wallet: D_ACP, name: 'd', owner: BEWBIE, jobs: 0, revenue: 0 });
+      await addRegistry({ wallet: BEWBIE, slug: 'bewbie', source: 'virtuals', registryId: '420', name: 'Bewbie' });
+
+      await matchWallets(db);
+
+      expect(await linkOf(BEWBIE)).toEqual([null]);
+    });
+
+    it('clears the link an earlier sync gave "Bewbie" to "d", and nothing more on the next sync', async () => {
+      await addAcp({ acpId: 1769, wallet: D_ACP, name: 'd', owner: BEWBIE, jobs: 0, revenue: 0 });
+      await addRegistry({ wallet: BEWBIE, slug: 'bewbie', source: 'virtuals', registryId: '420', name: 'Bewbie', acpAgentId: 1769 });
+
+      const first = await matchWallets(db);
+      const again = await matchWallets(db);
+
+      expect(first.pruned).toBe(1);
+      expect(await linkOf(BEWBIE)).toEqual([null]);
+      expect(again).toEqual({ directMatched: 0, pruned: 0, bridgeMatched: 0, ownerMatched: 0 });
     });
 
     it('prefers the launchpad match over an owned agent, and among launchpad matches the one named like the page', async () => {
@@ -385,13 +420,16 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
       await addAcp({ acpId: 300, wallet: ERC_AT_ACP, name: 'At Its Wallet', virtualAgentId: 3000 });
       await addRegistry({ wallet: ERC_AT_ACP, slug: 'agent-80040003', source: 'erc8004', registryId: '3000', acpAgentId: 3000 });
       await addAcp({ acpId: 301, wallet: w(301), name: 'Owned', owner: ERC_OWNER });
-      await addRegistry({ wallet: ERC_OWNER, slug: 'agent-80040004', source: 'erc8004', acpAgentId: 301 });
+      await addRegistry({ wallet: ERC_OWNER, slug: 'agent-80040004', source: 'erc8004', acpAgentId: 301, name: 'Owned' });
       // A manual page with no ACP link stays as it is.
       await addRegistry({ wallet: FRESH, slug: 'fresh-agent', source: 'manual' });
       // An owner wallet with two ACP agents, linked to the wrong one by the old matcher.
       await addAcp({ acpId: 19740, wallet: MAFIA_ACP, name: 'MAFIA AI', owner: MAFIA_OWNER, jobs: 19 });
       await addAcp({ acpId: 20562, wallet: TEST_ACP, name: 'Test', owner: MAFIA_OWNER, jobs: 0, revenue: 0 });
       await addRegistry({ wallet: MAFIA_OWNER, slug: 'mafia-ai-operator', source: 'virtuals', registryId: '25080', name: 'MAFIA AI (operator)', acpAgentId: 20562 });
+      // An owner wallet whose only ACP agent has another name, linked to it by the old matcher.
+      await addAcp({ acpId: 1769, wallet: D_ACP, name: 'd', owner: BEWBIE, jobs: 0, revenue: 0 });
+      await addRegistry({ wallet: BEWBIE, slug: 'bewbie', source: 'virtuals', registryId: '420', name: 'Bewbie', acpAgentId: 1769 });
     };
 
     // As the runner does it (psql -f): the file's own BEGIN/COMMIT on one connection.
@@ -410,7 +448,7 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
         acp_agent_id: number | null;
       }>;
 
-    it('sets acp_id on wallet matches, clears unbacked erc8004 links and fixes a wrong owner pick', async () => {
+    it('sets acp_id on wallet matches, clears unbacked links and fixes a wrong owner pick', async () => {
       await seedBefore();
 
       await migrate();
@@ -424,6 +462,7 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
         { slug: 'agent-80040004', acp_agent_id: 301 },
         { slug: 'fresh-agent', acp_agent_id: null },
         { slug: 'mafia-ai-operator', acp_agent_id: 19740 },
+        { slug: 'bewbie', acp_agent_id: null },
       ]);
     });
 

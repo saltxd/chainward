@@ -11,6 +11,7 @@ export const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000000';
 
 export interface MatchResult {
   directMatched: number;
+  /** Links cleared: backed by nothing, or no longer qualifying for strategy 2 or 3. */
   pruned: number;
   bridgeMatched: number;
   ownerMatched: number;
@@ -28,12 +29,14 @@ const normalizedName = (col: string) =>
  * an ACP wallet (strategy 1 owns those). Candidates are the current row of
  * each ACP agent (latest synced per acp_id):
  *   2. same Virtuals launchpad id (virtuals rows only: only their registry_id
- *      is a launchpad id);
- *   3. owned by the row's wallet.
+ *      is a launchpad id, the page's own identity);
+ *   3. owned by the row's wallet AND named like the page. An owner wallet's
+ *      other agents ("Test", "d") are not the page's agent.
  * Several candidates are ranked, never picked arbitrarily: launchpad before
  * owner, then the one named like the page, most successful jobs, highest
- * revenue, latest synced, lowest acp_id. A different earlier pick is
- * corrected. An acp-trace row's link (a traced operations wallet) is kept.
+ * revenue, latest synced, lowest acp_id. The row's link becomes the pick, or
+ * is cleared when nothing qualifies, so a wrong earlier link is corrected. An
+ * acp-trace row's link (a traced operations wallet) is kept.
  *
  * Migration 0027 (c) runs this exact statement, so the first deploy already
  * shows what every later sync keeps.
@@ -53,22 +56,23 @@ unmatched AS (
     AND NOT EXISTS (SELECT 1 FROM acp_agent_data own WHERE LOWER(own.wallet_address) = LOWER(r.wallet_address))
 ),
 cand AS (
-  SELECT r.id, r.page_key, c.*, 2 AS via
+  SELECT r.id, (c.acp_key <> '' AND c.acp_key = r.page_key) AS same_name, c.*, 2 AS via
   FROM unmatched r JOIN cur c ON r.registry_source = 'virtuals' AND r.registry_id = c.virtual_agent_id::text
   UNION ALL
-  SELECT r.id, r.page_key, c.*, 3 AS via
+  SELECT r.id, true, c.*, 3 AS via
   FROM unmatched r JOIN cur c ON LOWER(c.owner_address) = LOWER(r.wallet_address)
+    AND c.acp_key <> '' AND c.acp_key = r.page_key
 ),
 pick AS (
   SELECT DISTINCT ON (id) id, acp_id, via
   FROM cand
-  ORDER BY id, via, (acp_key <> '' AND acp_key = page_key) DESC,
+  ORDER BY id, via, same_name DESC,
     successful_job_count DESC NULLS LAST, revenue DESC NULLS LAST, last_synced_at DESC, acp_id
 )
 UPDATE agent_registry ar
 SET acp_agent_id = pick.acp_id
-FROM pick
-WHERE ar.id = pick.id
+FROM unmatched u LEFT JOIN pick ON pick.id = u.id
+WHERE ar.id = u.id
   AND ar.acp_agent_id IS DISTINCT FROM pick.acp_id`;
 
 /** Link agent_registry rows to the ACP agent at their wallet, behind them, or owned by them. */
@@ -107,14 +111,15 @@ export async function matchWallets(db: Database): Promise<MatchResult> {
   `);
 
   // Strategies 2 and 3 (PICK_LINKS_SQL): a row not at an ACP wallet links to
-  // an ACP agent with its Virtuals launchpad id, else one its wallet owns.
+  // an ACP agent with its Virtuals launchpad id, else one its wallet owns that
+  // has its name; with neither, its link is cleared (via is then null).
   const picked = (await db.execute(sql.raw(`${PICK_LINKS_SQL}\nRETURNING ar.id, pick.via`))) as unknown as Array<{
-    via: number;
+    via: number | null;
   }>;
 
   return {
     directMatched: rowCount(direct),
-    pruned: rowCount(pruned),
+    pruned: rowCount(pruned) + picked.filter((r) => r.via === null).length,
     bridgeMatched: picked.filter((r) => r.via === 2).length,
     ownerMatched: picked.filter((r) => r.via === 3).length,
   };
