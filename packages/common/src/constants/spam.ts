@@ -34,6 +34,50 @@ export const KNOWN_TOKENS: Set<string> = new Set([
   '0x242d45a48bcfdb6d7dd9a7733569a906c25facf3', // X402T
 ]);
 
+/**
+ * The major assets a token can pretend to be on Base: symbol → the one real
+ * contract (lowercased), or null where the real asset has no token contract
+ * (ETH is native). Address poisoning sends lookalikes named exactly like these
+ * ("USDC", "ETH", "WETH") from contracts nobody else uses, so every token whose
+ * symbol is one of these keys and whose contract is not the listed one is spam.
+ *
+ * Checked 2026-12-11: USDC and EURC against Circle's address pages; WETH is the
+ * OP Stack predeploy; USDbC, DAI, cbETH and VIRTUAL return their Ethereum
+ * originals from REMOTE_TOKEN() with BRIDGE() = the L2 standard bridge
+ * (0x4200…0010); USDT is Basescan's "Bridged Tether USD"; cbBTC from Coinbase's
+ * launch post; wstETH from Lido's deployed contracts; AERO from Aerodrome's.
+ */
+export const CANONICAL_BASE_TOKENS: Readonly<Record<string, string | null>> = {
+  ETH: null,
+  WETH: '0x4200000000000000000000000000000000000006',
+  USDC: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+  USDBC: '0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca',
+  USDT: '0xfde4c96c8593536e31f229ea8f37b2ada2699bb2',
+  DAI: '0x50c5725949a6f0c72e6c4a641f24049a917db0cb',
+  EURC: '0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42',
+  CBBTC: '0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf',
+  CBETH: '0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22',
+  WSTETH: '0xc1cba3fcea344f92d9239c08c0568f6f2f0ee452',
+  AERO: '0x940181a94a35a4569e4529a3cdfb74e38fd98631',
+  VIRTUAL: '0x0b3e328455c4059eeb9e3f84b5543f74e24e7e1b',
+};
+
+/** A symbol as the lookalike rule compares it: ASCII spaces dropped, upper case ("U S DC" → "USDC"). */
+export function lookalikeKey(symbol: string): string {
+  return symbol.replaceAll(' ', '').toUpperCase();
+}
+
+/**
+ * A token named like a major asset (CANONICAL_BASE_TOKENS) at a contract that
+ * is not that asset's. Native ETH rows (no token contract) are never lookalikes.
+ */
+export function isLookalikeToken(address: string | null | undefined, symbol: string | null | undefined): boolean {
+  if (address == null || symbol == null) return false;
+  const key = lookalikeKey(symbol);
+  if (!Object.hasOwn(CANONICAL_BASE_TOKENS, key)) return false;
+  return CANONICAL_BASE_TOKENS[key] !== address.toLowerCase();
+}
+
 /** Name/symbol patterns commonly used by scam tokens */
 const SPAM_NAME_PATTERNS = [
   /claim.*at/i,
@@ -54,6 +98,7 @@ export function isSpamToken(
   const lower = address.toLowerCase();
   if (KNOWN_TOKENS.has(lower)) return false;
   if (SPAM_TOKENS.has(lower)) return true;
+  if (isLookalikeToken(lower, symbol)) return true;
 
   const text = `${name ?? ''} ${symbol ?? ''}`;
 

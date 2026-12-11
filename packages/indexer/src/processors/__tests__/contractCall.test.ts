@@ -43,6 +43,7 @@ const CLAIM_INPUT = '0x372500ab'; // claimRewards(), not in the decoder's list
 
 const receipt = (over: Record<string, unknown> = {}) => ({
   blockNumber: 100n,
+  from: WALLET, // the wallet sent these transactions and paid their gas
   gasUsed: 46_000n,
   effectiveGasPrice: 5_000_000n, // 0.005 gwei
   status: 'success',

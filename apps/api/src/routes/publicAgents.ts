@@ -5,7 +5,7 @@ import { agentRegistry, transactions } from '@chainward/db';
 import { getDb } from '../lib/db.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { spamFilter, spamExclusionSql } from '@chainward/observatory';
+import { spamFilter, notAirdropDust, publicRowsSql } from '@chainward/observatory';
 import { findDecodesForAddress } from '../lib/decodeManifest.js';
 import { SYSTEM_USER_ID } from '../lib/systemUser.js';
 
@@ -65,7 +65,8 @@ publicAgents.get('/:wallet', async (c) => {
   const weekAgoIso = weekAgo.toISOString();
   const thirtyDaysAgoIso = thirtyDaysAgo.toISOString();
 
-  const spam = spamFilter();
+  // The rows every public observatory page counts: no spam, no airdrop dust.
+  const spam = and(spamFilter(), notAirdropDust('transactions'));
 
   // 2-6. All five queries depend only on `wallet` — run them concurrently.
   const [
@@ -126,7 +127,7 @@ publicAgents.get('/:wallet', async (c) => {
         coalesce(avg(gas_cost_usd), 0) AS avg_gas_usd
       FROM transactions
       WHERE lower(wallet_address) = ${wallet} AND timestamp >= ${thirtyDaysAgoIso}::timestamptz
-        ${spamExclusionSql}
+        ${publicRowsSql('transactions')}
       GROUP BY bucket ORDER BY bucket ASC
     `),
 
@@ -136,7 +137,7 @@ publicAgents.get('/:wallet', async (c) => {
         counterparty, token_symbol, amount_usd, gas_cost_usd, tx_type,
         method_name, status
       FROM transactions WHERE lower(wallet_address) = ${wallet}
-        ${spamExclusionSql}
+        ${publicRowsSql('transactions')}
       ORDER BY timestamp DESC LIMIT 20
     `),
   ]);

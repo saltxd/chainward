@@ -85,6 +85,7 @@ const SWAP_INPUT = encodeFunctionData({
 
 const receipt = (over: Record<string, unknown> = {}) => ({
   blockNumber: 100n,
+  from: WALLET, // the wallet sent these transactions and paid their gas
   gasUsed: 46_000n,
   effectiveGasPrice: 5_000_000n,
   status: 'success',

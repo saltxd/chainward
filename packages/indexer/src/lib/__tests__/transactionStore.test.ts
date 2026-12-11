@@ -14,6 +14,8 @@ const USDC = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
 const DUST_TOKEN = '0x4444444444444444444444444444444444444444';
 const DUST_SYMBOL = 'ÚSDС';
 const LISTED_SPAM_TOKEN = [...SPAM_TOKENS][0]!;
+const LOOKALIKE_USDC = '0x7ea583f9201326a86154f23aece12b8a2cce83a8';
+const WETH = '0x4200000000000000000000000000000000000006';
 const GAS = {
   gasUsed: 21_000,
   gasPriceGwei: '0.005000000',
@@ -263,6 +265,17 @@ describe.skipIf(!TEST_DB_URL)('insertTransactionIfNew', () => {
       { tokenAddress: LISTED_SPAM_TOKEN, tokenSymbol: 'SDO' },
       { tokenAddress: LISTED_SPAM_TOKEN, tokenSymbol: null },
       { tokenAddress: LISTED_SPAM_TOKEN.toUpperCase(), tokenSymbol: 'SDO' },
+      // ASCII lookalikes of a major asset at a contract that is not that asset's
+      { tokenAddress: LOOKALIKE_USDC, tokenSymbol: 'USDC' },
+      { tokenAddress: LOOKALIKE_USDC, tokenSymbol: 'U S DC' },
+      { tokenAddress: LOOKALIKE_USDC, tokenSymbol: 'usdc' },
+      { tokenAddress: LOOKALIKE_USDC, tokenSymbol: 'USDC.e' },
+      { tokenAddress: LOOKALIKE_USDC, tokenSymbol: 'aBasUSDC' },
+      { tokenAddress: '0x115d43a7eb9f962e213cca42d6f9c658ca93adcf', tokenSymbol: 'ETH' },
+      { tokenAddress: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', tokenSymbol: 'USDC' },
+      { tokenAddress: WETH, tokenSymbol: 'WETH' },
+      { tokenAddress: WETH, tokenSymbol: 'USDC' },
+      { tokenAddress: null, tokenSymbol: 'USDC' },
     ];
 
     for (const sample of samples) {

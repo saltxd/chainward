@@ -1,5 +1,6 @@
-import { formatEther, formatUnits } from 'viem';
+import { formatUnits } from 'viem';
 import { getBaseClient } from '../lib/viem.js';
+import { gasColumns, gasPaidBy, NO_GAS } from '../lib/gasPayer.js';
 import { resolveToken } from './tokenResolver.js';
 import { resolveProtocol } from './protocolResolver.js';
 import { getEthPrice, getTokenUsdPrice } from './priceResolver.js';
@@ -152,14 +153,6 @@ export async function processWebhookTx(
   const timestamp = new Date(Number(block.timestamp) * 1000);
   const txType = classifyTxType(decoded?.methodName ?? null, tx.input);
 
-  // Gas calculations
-  const gasUsed = Number(receipt.gasUsed);
-  const effectiveGasPrice = receipt.effectiveGasPrice;
-  const gasCostWei = receipt.gasUsed * effectiveGasPrice;
-  const gasCostNative = formatEther(gasCostWei);
-  const gasPriceGwei = formatUnits(effectiveGasPrice, 9);
-  const gasCostUsd = ethPrice ? (parseFloat(gasCostNative) * ethPrice).toFixed(6) : null;
-
   for (const { wallet: addr, direction } of legs) {
     let tokenAddress: string | null = null;
     let tokenSymbol: string | null = null;
@@ -198,6 +191,10 @@ export async function processWebhookTx(
 
     const counterparty = direction === 'out' ? data.toAddress : data.fromAddress;
 
+    // Gas sits on the wallet's outgoing legs, and only when the wallet paid it:
+    // it sent the transaction, or its own unsponsored ERC-4337 operation did.
+    const gas = direction === 'out' || direction === 'self' ? gasColumns(gasPaidBy(addr, receipt), ethPrice) : NO_GAS;
+
     // Agent-to-agent interaction detection
     const counterpartyAgent = counterparty ? await resolveAgentByAddress(counterparty) : null;
 
@@ -214,10 +211,7 @@ export async function processWebhookTx(
       tokenDecimals,
       amountRaw,
       amountUsd,
-      gasUsed: direction === 'out' || direction === 'self' ? gasUsed : null,
-      gasPriceGwei: direction === 'out' || direction === 'self' ? gasPriceGwei : null,
-      gasCostNative: direction === 'out' || direction === 'self' ? gasCostNative : null,
-      gasCostUsd: direction === 'out' || direction === 'self' ? gasCostUsd : null,
+      ...gas,
       txType,
       methodId: decoded?.methodId ?? null,
       methodName: decoded?.methodName ?? null,
