@@ -102,9 +102,15 @@ export function formatAcpWeek(weekStart: string): string {
   });
 }
 
-/** One sentence for a week that was not reported, naming the last week the figures changed. */
+/**
+ * One sentence for a week that was not reported, naming the last earlier week the
+ * figures changed. It says nothing about later weeks: the note is stored with the
+ * week's headline, and a claim like "the same totals since" turns false as soon as a
+ * later week moves (2026-08-31 and 2026-09-14 were quiet weeks between moving ones).
+ */
 export function acpNotReportedNote(status: AcpWeekStatus): string {
+  const thisWeek = `Virtuals' ACP revenue and job totals did not change this week`;
   return status.lastChangedWeekStart
-    ? `Virtuals' ACP revenue and job figures last changed in the week of ${formatAcpWeek(status.lastChangedWeekStart)}; its API has reported the same totals since.`
-    : `Virtuals' ACP API reported no change in revenue or jobs this week.`;
+    ? `${thisWeek}; they last changed in the week of ${formatAcpWeek(status.lastChangedWeekStart)}.`
+    : `${thisWeek}.`;
 }

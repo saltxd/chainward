@@ -40,6 +40,11 @@ function headline(totalRevenue: number | null, totalJobs: number | null, extra: 
 }
 
 const ROWS: Record<string, Record<string, unknown>> = {
+  // 2026-08-31 and 2026-09-14 were quiet weeks between weeks that moved.
+  '2026-08-24': { week_start: '2026-08-24', week_end: '2026-08-31', headline: headline(0.05, 1) },
+  '2026-08-31': { week_start: '2026-08-31', week_end: '2026-09-07', headline: headline(0, 0) },
+  '2026-09-07': { week_start: '2026-09-07', week_end: '2026-09-14', headline: headline(0.01, 1) },
+  '2026-09-14': { week_start: '2026-09-14', week_end: '2026-09-21', headline: headline(0, 0) },
   '2026-09-21': { week_start: '2026-09-21', week_end: '2026-09-28', headline: headline(25.46, 2546) },
   '2026-09-28': { week_start: '2026-09-28', week_end: '2026-10-05', headline: headline(0.87, 87) },
   '2026-10-05': { week_start: '2026-10-05', week_end: '2026-10-12', headline: headline(0, 0) },
@@ -96,6 +101,7 @@ const db = {
 vi.mock('../lib/redis.js', () => ({ getRedis: () => redis }));
 vi.mock('../lib/db.js', () => ({ getDb: () => db }));
 
+import { acpNotReportedNote, type AcpWeekStatus } from '@chainward/common';
 import { digest } from '../routes/digest.js';
 import { handleError } from '../middleware/errorHandler.js';
 
@@ -147,6 +153,14 @@ describe('digest routes: ACP week status', () => {
     expect(d.headline.acp).toEqual(NOT_REPORTED);
   });
 
+  it('GET /:weekStart names only the last earlier change for a quiet week between moving ones', async () => {
+    const d = await data<{ headline: { acp: AcpWeekStatus } }>('/api/digest/2026-08-31');
+    expect(d.headline.acp).toEqual({ reported: false, lastChangedWeekStart: '2026-08-24' });
+    expect(acpNotReportedNote(d.headline.acp)).toBe(
+      "Virtuals' ACP revenue and job totals did not change this week; they last changed in the week of Aug 24, 2026.",
+    );
+  });
+
   it('leaves a week whose figures moved as it is, without reading earlier weeks', async () => {
     latest.week = '2026-09-28';
     const d = await data<{ headline: Record<string, unknown> }>('/api/digest/latest');
@@ -172,6 +186,8 @@ describe('digest routes: ACP week status', () => {
     const byWeek = Object.fromEntries(rows.map((r) => [r.week_start, r.headline]));
     expect(byWeek['2026-09-21']!.acp).toEqual({ reported: true, lastChangedWeekStart: '2026-09-21' });
     expect(byWeek['2026-09-28']!.acp).toEqual({ reported: true, lastChangedWeekStart: '2026-09-28' });
+    expect(byWeek['2026-08-31']!.acp).toEqual({ reported: false, lastChangedWeekStart: '2026-08-24' });
+    expect(byWeek['2026-09-14']!.acp).toEqual({ reported: false, lastChangedWeekStart: '2026-09-07' });
     expect(byWeek['2026-10-05']).toMatchObject({ totalRevenue: null, acp: NOT_REPORTED });
     expect(byWeek['2026-11-30']).toMatchObject({ totalJobs: null, acp: NOT_REPORTED });
   });
