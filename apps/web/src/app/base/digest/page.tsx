@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { DigestClient, type DigestData } from './digest-client';
 import { plural } from '@/lib/plural';
+import type { AcpWeekStatus } from '@chainward/common/acp-week-status';
 
 const API_URL = process.env.API_INTERNAL_URL || 'http://localhost:8000';
 
 interface HeadlineNumbers {
-  totalRevenue: number;
+  /** Null when Virtuals did not report the week. */
+  totalRevenue: number | null;
   totalGas: number;
-  netProfit: number;
+  netProfit: number | null;
   activeAgents: number;
-  totalJobs: number;
+  totalJobs: number | null;
   newAgents: number;
   wow: {
     revenueChange: number | null;
@@ -18,6 +20,7 @@ interface HeadlineNumbers {
     activeAgentsChange: number | null;
     jobsChange: number | null;
   };
+  acp?: AcpWeekStatus;
 }
 
 interface MetaDigest {
@@ -48,9 +51,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const fmtUsd = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${Math.round(n)}`;
   const fmtCount = (n: number) => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
-  const description = hasData
-    ? `${fmtUsd(headline.totalRevenue)} revenue, ${headline.activeAgents} active ${plural(headline.activeAgents, 'agent')}, ${fmtCount(headline.totalJobs)} ${plural(headline.totalJobs, 'job')} — Weekly intelligence on the Base agent economy`
-    : 'Weekly intelligence on the Base agent economy';
+  const agents = hasData ? `${headline.activeAgents} active ${plural(headline.activeAgents, 'agent')}` : '';
+  // No revenue or jobs for a week Virtuals did not report (null, never "$0, 0 jobs").
+  const { totalRevenue, totalJobs } = headline ?? {};
+  const description = !hasData
+    ? 'Weekly intelligence on the Base agent economy'
+    : headline.acp?.reported !== false && totalRevenue != null && totalJobs != null
+      ? `${fmtUsd(totalRevenue)} revenue, ${agents}, ${fmtCount(totalJobs)} ${plural(totalJobs, 'job')} — Weekly intelligence on the Base agent economy`
+      : `${agents} — Weekly intelligence on the Base agent economy`;
 
   return {
     title: 'Weekly Agent Economy Digest — ChainWard',

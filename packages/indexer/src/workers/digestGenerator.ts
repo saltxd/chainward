@@ -5,6 +5,7 @@ import { renderDigestDiscord, type DigestSummary } from '@chainward/common';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
+import { acpNotReportedNote, acpWeekFiguresFromRows, acpWeekStatus, applyAcpWeekStatus, type AcpWeekStatus } from '@chainward/common';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Types
@@ -15,11 +16,13 @@ interface DigestJobData {
 }
 
 interface HeadlineNumbers {
-  totalRevenue: number;
+  /** Null when Virtuals did not report the week (acp.reported false): unknown, not $0. */
+  totalRevenue: number | null;
   totalGas: number;
-  netProfit: number;
+  netProfit: number | null;
   activeAgents: number;
-  totalJobs: number;
+  /** Null when Virtuals did not report the week. */
+  totalJobs: number | null;
   newAgents: number;
   wow: {
     revenueChange: number | null;
@@ -28,6 +31,7 @@ interface HeadlineNumbers {
     activeAgentsChange: number | null;
     jobsChange: number | null;
   };
+  acp: AcpWeekStatus;
 }
 
 interface LeaderboardEntry {
@@ -177,7 +181,7 @@ async function snapshotAcpData(weekStartDate: string) {
 // Section 1: Headline Numbers
 // ═══════════════════════════════════════════════════════════════════════════════
 
-async function buildHeadline(weekStart: string, weekEnd: string, priorWeekStart: string): Promise<HeadlineNumbers> {
+export async function buildHeadline(weekStart: string, weekEnd: string, priorWeekStart: string): Promise<HeadlineNumbers> {
   const db = getDb();
 
   // Revenue: difference between current and prior week snapshots
@@ -235,6 +239,19 @@ async function buildHeadline(weekStart: string, weekEnd: string, priorWeekStart:
     totalJobs = parseInt(((currentJobRows as unknown as Array<Record<string, string>>)[0])?.['total'] ?? '0', 10);
   }
 
+  // Revenue and jobs are diffs of Virtuals' cumulative totals. A week with no change
+  // at all means the API reported nothing new (it froze on 2026-09-29), so the week is
+  // marked not reported and carries the last week its figures moved.
+  const earlierRows = await db.execute(sql`
+    SELECT week_start, headline->>'totalRevenue' AS total_revenue, headline->>'totalJobs' AS total_jobs
+    FROM weekly_digests
+    WHERE week_start < ${weekStart}::date
+  `);
+  const acp = acpWeekStatus(
+    { weekStart, totalRevenue: adjustedRevenue, totalJobs },
+    acpWeekFiguresFromRows(earlierRows as unknown as Array<Record<string, unknown>>),
+  );
+
   // Gas: sum of gas_cost_usd from observatory agent transactions during the week
   const gasRows = await db.execute(sql`
     SELECT COALESCE(SUM(CAST(t.gas_cost_usd AS numeric)), 0) AS total_gas
@@ -284,8 +301,9 @@ async function buildHeadline(weekStart: string, weekEnd: string, priorWeekStart:
 
   if (priorDigest?.headline) {
     const prev = priorDigest.headline;
-    const pctChange = (curr: number, prevVal: number) =>
-      prevVal !== 0 ? Math.round(((curr - prevVal) / Math.abs(prevVal)) * 1000) / 10 : null;
+    // A prior week that was not reported has null revenue and jobs: no change to show.
+    const pctChange = (curr: number, prevVal: number | null | undefined) =>
+      prevVal != null && prevVal !== 0 ? Math.round(((curr - prevVal) / Math.abs(prevVal)) * 1000) / 10 : null;
 
     wow = {
       revenueChange: pctChange(adjustedRevenue, prev.totalRevenue),
@@ -296,15 +314,19 @@ async function buildHeadline(weekStart: string, weekEnd: string, priorWeekStart:
     };
   }
 
-  return {
-    totalRevenue: Math.round(adjustedRevenue * 100) / 100,
-    totalGas: Math.round(totalGas * 100) / 100,
-    netProfit: Math.round((adjustedRevenue - totalGas) * 100) / 100,
-    activeAgents,
-    totalJobs,
-    newAgents,
-    wow,
-  };
+  // A week that was not reported gets null revenue, jobs and profit (and changes).
+  return applyAcpWeekStatus(
+    {
+      totalRevenue: Math.round(adjustedRevenue * 100) / 100,
+      totalGas: Math.round(totalGas * 100) / 100,
+      netProfit: Math.round((adjustedRevenue - totalGas) * 100) / 100,
+      activeAgents,
+      totalJobs,
+      newAgents,
+      wow,
+    },
+    acp,
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -893,7 +915,7 @@ async function buildQuickStats(weekStart: string, weekEnd: string): Promise<Quic
 // Social Snippets
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function buildSocialSnippets(
+export function buildSocialSnippets(
   headline: HeadlineNumbers,
   leaderboards: Leaderboards,
   spotlight: SpotlightData | null,
@@ -906,21 +928,28 @@ function buildSocialSnippets(
 
   // Sanity check: suppress profit/margin if gas data is clearly incomplete
   // $44 gas on $3.8M revenue means most agents lack gas data — don't pretend we have P&L
-  const gasRevenueRatio = headline.totalRevenue > 0 ? headline.totalGas / headline.totalRevenue : 0;
+  const { totalRevenue, totalJobs } = headline;
+  const gasRevenueRatio = totalRevenue != null && totalRevenue > 0 ? headline.totalGas / totalRevenue : 0;
   const hasRealGasData = headline.totalGas > 100 && gasRevenueRatio > 0.001;
+  // Leaderboard and spotlight revenue are lifetime totals; when Virtuals reported
+  // nothing this week, posts that call them "this week" are left out.
+  const acpReported = headline.acp.reported && totalRevenue != null && totalJobs != null;
 
   // 1. Headline — lead with a hook, not raw stats
-  const rev = fmtUsd(headline.totalRevenue);
-  const jobs = fmtCount(headline.totalJobs);
-  const wow = headline.wow.revenueChange != null
-    ? ` That's ${headline.wow.revenueChange > 0 ? 'up' : 'down'} ${Math.abs(headline.wow.revenueChange)}% from last week.`
-    : '';
   const newAgentStr = headline.newAgents > 0 ? `, ${headline.newAgents} new ones joined` : '';
-  const s1 = `AI agents on Base earned ${rev} this week across ${jobs} jobs.${wow} ${headline.activeAgents} agents active${newAgentStr}.\n\n${link}`;
-  snippets.push(s1);
+  if (acpReported) {
+    const rev = fmtUsd(totalRevenue);
+    const jobs = fmtCount(totalJobs);
+    const wow = headline.wow.revenueChange != null
+      ? ` That's ${headline.wow.revenueChange > 0 ? 'up' : 'down'} ${Math.abs(headline.wow.revenueChange)}% from last week.`
+      : '';
+    snippets.push(`AI agents on Base earned ${rev} this week across ${jobs} jobs.${wow} ${headline.activeAgents} agents active${newAgentStr}.\n\n${link}`);
+  } else {
+    snippets.push(`${headline.activeAgents} AI agents active on Base this week${newAgentStr}. ${acpNotReportedNote(headline.acp)}\n\n${link}`);
+  }
 
   // 2. Revenue leaderboard — question hook
-  if (leaderboards.mostProfitable.length > 0) {
+  if (acpReported && leaderboards.mostProfitable.length > 0) {
     const top3 = leaderboards.mostProfitable.slice(0, 3);
     const lines = top3.map((a, i) =>
       `${i + 1}. ${(a.name ?? a.walletAddress.slice(0, 10)).slice(0, 30)} — ${fmtUsd(a.revenue)}`
@@ -930,7 +959,7 @@ function buildSocialSnippets(
   }
 
   // 3. Spotlight — story, not stats
-  if (spotlight) {
+  if (acpReported && spotlight) {
     const name = (spotlight.name ?? spotlight.walletAddress.slice(0, 10)).slice(0, 40);
     const rev = fmtUsd(spotlight.revenue);
     const jobs = fmtCount(spotlight.jobs);
@@ -956,7 +985,7 @@ function buildSocialSnippets(
   }
 
   // 6. Profit snippet — ONLY if we have real gas data
-  if (hasRealGasData && headline.netProfit > 0) {
+  if (hasRealGasData && headline.netProfit != null && headline.netProfit > 0) {
     const profit = fmtUsd(headline.netProfit);
     const gas = fmtUsd(headline.totalGas);
     const s6 = `Base agents earned ${profit} in net profit this week after ${gas} in gas costs. the agent economy is profitable.\n\n${link}`;
@@ -1059,6 +1088,7 @@ async function generateWeeklyDigest() {
         totalJobs: headline.totalJobs,
         activeAgents: headline.activeAgents,
       },
+      acp: headline.acp,
       topEarners: leaderboards.mostProfitable.slice(0, 5).map((e) => ({
         name: e.name ?? e.walletAddress,
         slug: e.slug ?? e.walletAddress.slice(0, 10),
