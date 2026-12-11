@@ -13,10 +13,11 @@
 // canonical `insertTransactionIfNew` dedup path (the same insert `backfillAgent` already
 // uses), so dedup and column mapping stay consistent with the rest of the indexer.
 
-import { formatEther, formatUnits } from 'viem';
+import { formatUnits } from 'viem';
 import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 import { insertTransactionIfNew } from '../lib/transactionStore.js';
+import { gasColumns, gasPaidBy, NO_GAS, type ReceiptLog } from '../lib/gasPayer.js';
 import { resolveToken } from '../processors/tokenResolver.js';
 import { resolveProtocol } from '../processors/protocolResolver.js';
 import { getEthPrice, getTokenUsdPrice } from '../processors/priceResolver.js';
@@ -46,9 +47,11 @@ interface AlchemyTransfer {
 }
 
 interface TxReceipt {
+  from: string;
   gasUsed: string;
   effectiveGasPrice: string;
   status: string;
+  logs?: ReceiptLog[];
 }
 
 interface BlockInfo {
@@ -295,23 +298,23 @@ export async function backfillWalletViaTransfers(walletAddress: string, window: 
         }
       }
 
-      // Gas data: only the sender pays gas (out / self).
-      let gasUsed: number | null = null;
-      let gasPriceGwei: string | null = null;
-      let gasCostNative: string | null = null;
-      let gasCostUsd: string | null = null;
+      // Gas data: on outgoing legs (out / self), and only when the wallet paid
+      // it (lib/gasPayer.ts): a transfer pulled from it in someone else's
+      // transaction is not its gas.
+      let gas = NO_GAS;
       let status = 'confirmed';
 
       const receipt = receipts.get(transfer.hash);
       if (receipt) {
         status = receipt.status === '0x1' ? 'confirmed' : 'failed';
         if (direction === 'out' || direction === 'self') {
-          const gasUsedNum = parseInt(receipt.gasUsed, 16);
-          const effectiveGasPrice = BigInt(receipt.effectiveGasPrice);
-          gasUsed = gasUsedNum;
-          gasPriceGwei = formatUnits(effectiveGasPrice, 9);
-          gasCostNative = formatEther(BigInt(gasUsedNum) * effectiveGasPrice);
-          if (ethPrice) gasCostUsd = (parseFloat(gasCostNative) * ethPrice).toFixed(6);
+          const paid = gasPaidBy(walletAddress, {
+            from: receipt.from,
+            gasUsed: BigInt(receipt.gasUsed),
+            effectiveGasPrice: BigInt(receipt.effectiveGasPrice),
+            logs: receipt.logs ?? [],
+          });
+          gas = gasColumns(paid, ethPrice);
         }
       }
 
@@ -335,10 +338,7 @@ export async function backfillWalletViaTransfers(walletAddress: string, window: 
         tokenDecimals,
         amountRaw,
         amountUsd,
-        gasUsed,
-        gasPriceGwei,
-        gasCostNative,
-        gasCostUsd,
+        ...gas,
         txType,
         methodId: null,
         methodName: null,
