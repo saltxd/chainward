@@ -10,7 +10,8 @@
     "./types": "./src/types/index.ts",
     "./constants": "./src/constants/index.ts",
     "./utils": "./src/utils/index.ts",
-    "./brief-input": "./src/briefInput.ts"
+    "./brief-input": "./src/briefInput.ts",
+    "./acp-week-status": "./src/acpWeekStatus.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
