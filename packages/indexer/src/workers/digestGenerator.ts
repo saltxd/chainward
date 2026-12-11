@@ -2,7 +2,7 @@ import { Worker, type Job } from 'bullmq';
 import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { renderDigestDiscord, type DigestSummary } from '@chainward/common';
-import { joinAcpObservatoryPage } from '@chainward/observatory';
+import { isCurrentAcpRow, joinAcpObservatoryPage } from '@chainward/observatory';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
@@ -312,10 +312,12 @@ async function buildHeadline(weekStart: string, weekEnd: string, priorWeekStart:
 // Section 2: Leaderboards
 // ═══════════════════════════════════════════════════════════════════════════════
 
-async function buildLeaderboards(weekStart: string, weekEnd: string, priorWeekStart: string): Promise<Leaderboards> {
+export async function buildLeaderboards(weekStart: string, weekEnd: string, priorWeekStart: string): Promise<Leaderboards> {
   const db = getDb();
 
-  // Top Revenue: deduped by ACP wallet (LEFT JOIN can produce multiple rows per agent)
+  // Top Revenue. Every query here that lists ACP agents reads only the latest
+  // synced row per acp_id: an agent that moved wallet keeps a stale row at the
+  // old one, which listed Luna twice.
   const profitableRows = await db.execute(sql`
     SELECT DISTINCT ON (acp.wallet_address)
       acp.name,
@@ -333,6 +335,7 @@ async function buildLeaderboards(weekStart: string, weekEnd: string, priorWeekSt
     ${joinAcpObservatoryPage()}
     WHERE acp.revenue IS NOT NULL
       AND CAST(acp.revenue AS numeric) > 0
+      AND ${isCurrentAcpRow()}
     ORDER BY acp.wallet_address, CAST(acp.revenue AS numeric) DESC
   `);
 
@@ -372,6 +375,7 @@ async function buildLeaderboards(weekStart: string, weekEnd: string, priorWeekSt
     WHERE acp.revenue IS NOT NULL
       AND CAST(acp.revenue AS numeric) > 0
       AND sub.gas_cost > 0
+      AND ${isCurrentAcpRow()}
     ORDER BY efficiency DESC
     LIMIT 5
   `);
@@ -408,6 +412,7 @@ async function buildLeaderboards(weekStart: string, weekEnd: string, priorWeekSt
       AND CAST(curr.revenue AS numeric) > 0
       AND prev.revenue IS NOT NULL
       AND CAST(prev.revenue AS numeric) > 0
+      AND ${isCurrentAcpRow('curr')}
     ORDER BY change_pct DESC NULLS LAST
   `);
 
@@ -461,6 +466,7 @@ async function buildSpotlight(weekStart: string, weekEnd: string, priorWeekStart
     WHERE acp.revenue IS NOT NULL
       AND CAST(acp.revenue AS numeric) > 0
       AND (acp.last_spotlighted_at IS NULL OR acp.last_spotlighted_at < NOW() - INTERVAL '28 days')
+      AND ${isCurrentAcpRow()}
     ORDER BY CAST(acp.revenue AS numeric) DESC
     LIMIT 100
   `);
@@ -651,6 +657,7 @@ async function buildAlertsAnomalies(weekStart: string, weekEnd: string, priorWee
       AND CAST(prev.revenue AS numeric) > 0
       AND curr.revenue IS NOT NULL
       AND ((CAST(curr.revenue AS numeric) - CAST(prev.revenue AS numeric)) / CAST(prev.revenue AS numeric)) < -0.5
+      AND ${isCurrentAcpRow('curr')}
     ORDER BY change_pct ASC
     LIMIT 5
   `);
@@ -683,6 +690,7 @@ async function buildAlertsAnomalies(weekStart: string, weekEnd: string, priorWee
     WHERE acp.revenue IS NOT NULL
       AND CAST(acp.revenue AS numeric) > 0
       AND sub.gas_cost > CAST(acp.revenue AS numeric)
+      AND ${isCurrentAcpRow()}
     ORDER BY (sub.gas_cost - CAST(acp.revenue AS numeric)) DESC
     LIMIT 5
   `);
@@ -728,15 +736,16 @@ async function buildAlertsAnomalies(weekStart: string, weekEnd: string, priorWee
   // 4. New agents with >$100 first-week revenue
   const newHighRows = await db.execute(sql`
     SELECT
-      name,
-      wallet_address,
-      COALESCE(CAST(revenue AS numeric), 0) AS revenue
-    FROM acp_agent_data
-    WHERE created_at >= ${weekStart}::date
-      AND created_at < ${weekEnd}::date
-      AND revenue IS NOT NULL
-      AND CAST(revenue AS numeric) > 100
-    ORDER BY CAST(revenue AS numeric) DESC
+      acp.name,
+      acp.wallet_address,
+      COALESCE(CAST(acp.revenue AS numeric), 0) AS revenue
+    FROM acp_agent_data acp
+    WHERE acp.created_at >= ${weekStart}::date
+      AND acp.created_at < ${weekEnd}::date
+      AND acp.revenue IS NOT NULL
+      AND CAST(acp.revenue AS numeric) > 100
+      AND ${isCurrentAcpRow()}
+    ORDER BY CAST(acp.revenue AS numeric) DESC
     LIMIT 5
   `);
 
@@ -772,6 +781,7 @@ async function buildAlertsAnomalies(weekStart: string, weekEnd: string, priorWee
     WHERE acp.success_rate IS NOT NULL
       AND sub.onchain_success_rate IS NOT NULL
       AND ABS(CAST(acp.success_rate AS numeric) - sub.onchain_success_rate) > 10
+      AND ${isCurrentAcpRow()}
     ORDER BY ABS(CAST(acp.success_rate AS numeric) - sub.onchain_success_rate) DESC
     LIMIT 5
   `);
@@ -863,10 +873,11 @@ async function buildQuickStats(weekStart: string, weekEnd: string): Promise<Quic
 
   // Highest single-agent revenue
   const highRevRows = await db.execute(sql`
-    SELECT name, CAST(revenue AS numeric) AS revenue
-    FROM acp_agent_data
-    WHERE revenue IS NOT NULL AND CAST(revenue AS numeric) > 0
-    ORDER BY CAST(revenue AS numeric) DESC
+    SELECT acp.name, CAST(acp.revenue AS numeric) AS revenue
+    FROM acp_agent_data acp
+    WHERE acp.revenue IS NOT NULL AND CAST(acp.revenue AS numeric) > 0
+      AND ${isCurrentAcpRow()}
+    ORDER BY CAST(acp.revenue AS numeric) DESC
     LIMIT 1
   `);
   const highRev = (highRevRows as unknown as Array<Record<string, string>>)[0];

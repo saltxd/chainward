@@ -1,11 +1,11 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '@chainward/db';
+import { isCurrentAcpRow, joinAcpObservatoryPage } from './acpLink.js';
 import type IORedis from 'ioredis';
 import { spamExclusionSql as spamExclusion } from './spamFilter.js';
 import { movedValueSql as movedValue } from './contractCalls.js';
 import { diversifyFeed, type FeedItem } from './feed.js';
 import { summarizeRoster, type RosterRow, type RosterSummary } from './roster.js';
-import { isCurrentAcpRow, joinAcpObservatoryPage } from './acpLink.js';
 
 export class ObservatoryService {
   constructor(
