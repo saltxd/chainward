@@ -1,5 +1,13 @@
 import { Hono, type Context } from 'hono';
 import { sql } from 'drizzle-orm';
+import {
+  acpFiguresChanged,
+  acpWeekFiguresFromRows,
+  acpWeekStatus,
+  applyAcpWeekStatus,
+  toWeekStart,
+  type AcpWeekFigures,
+} from '@chainward/common';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
 import { rateLimit } from '../middleware/rateLimit.js';
@@ -24,19 +32,71 @@ async function forCaller(c: Context, data: Record<string, unknown>): Promise<Rec
   return rest;
 }
 
+type DigestRow = Record<string, unknown>;
+type Headline = Record<string, unknown>;
+
+function asObject(v: unknown): Headline | null {
+  return v != null && typeof v === 'object' && !Array.isArray(v) ? (v as Headline) : null;
+}
+
+function figure(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/**
+ * The row with its ACP week status. Digests generated before the indexer marked
+ * unreported weeks say "$0 revenue, 0 jobs" for weeks Virtuals' API did not update
+ * (every week from 2026-10-05); they are marked here from the weeks on record, so
+ * their revenue and jobs read as unknown rather than zero. Rows that already carry
+ * a status are returned as they are.
+ */
+function withAcpStatus(row: DigestRow, weeks: readonly AcpWeekFigures[]): DigestRow {
+  const h = asObject(row.headline);
+  if (!h || 'acp' in h) return row;
+  const status = acpWeekStatus(
+    { weekStart: toWeekStart(row.week_start), totalRevenue: figure(h.totalRevenue), totalJobs: figure(h.totalJobs) },
+    weeks,
+  );
+  const headline = applyAcpWeekStatus(h, status);
+  const out: DigestRow = { ...row, headline };
+  const full = asObject(row.digest_data);
+  if (full && asObject(full.headline)) out.digest_data = { ...full, headline };
+  return out;
+}
+
+/** withAcpStatus for one row, reading the earlier weeks only when the row needs them. */
+async function withAcpStatusFromDb(row: DigestRow): Promise<DigestRow> {
+  const h = asObject(row.headline);
+  if (!h || 'acp' in h) return row;
+  if (acpFiguresChanged({ totalRevenue: figure(h.totalRevenue), totalJobs: figure(h.totalJobs) })) {
+    return withAcpStatus(row, []);
+  }
+  const db = getDb();
+  const earlier = await db.execute(sql`
+    SELECT week_start, headline->>'totalRevenue' AS total_revenue, headline->>'totalJobs' AS total_jobs
+    FROM weekly_digests
+    WHERE week_start < ${toWeekStart(row.week_start)}::date
+  `);
+  return withAcpStatus(row, acpWeekFiguresFromRows(earlier as unknown as DigestRow[]));
+}
+
 // GET /api/digest/latest — most recent weekly digest full payload
 digest.get('/latest', async (c) => {
   const redis = getRedis();
   const cached = await redis.get('digest:latest');
-  if (cached) return c.json({ success: true, data: await forCaller(c, JSON.parse(cached) as Record<string, unknown>) });
+  if (cached) {
+    const row = await withAcpStatusFromDb(JSON.parse(cached) as DigestRow);
+    return c.json({ success: true, data: await forCaller(c, row) });
+  }
 
   const db = getDb();
   const rows = await db.execute(sql`
     SELECT * FROM weekly_digests ORDER BY week_start DESC LIMIT 1
   `);
 
-  const data = (rows as unknown as Array<Record<string, unknown>>)[0] ?? null;
-  if (!data) return c.json({ success: true, data: null });
+  const stored = (rows as unknown as Array<Record<string, unknown>>)[0] ?? null;
+  if (!stored) return c.json({ success: true, data: null });
+  const data = await withAcpStatusFromDb(stored);
 
   // The cache keeps the full row; /latest/snippets reads it too.
   await redis.set('digest:latest', JSON.stringify(data), 'EX', 300); // 5 min cache
@@ -71,11 +131,15 @@ digest.get('/latest/snippets', requireApiKeyOrSession(), async (c) => {
 // GET /api/digest/archive — list of all digests with headline numbers only
 digest.get('/archive', async (c) => {
   const db = getDb();
-  const rows = await db.execute(sql`
+  const rows = (await db.execute(sql`
     SELECT week_start, week_end, headline, generated_at
     FROM weekly_digests ORDER BY week_start DESC LIMIT 52
-  `);
-  return c.json({ success: true, data: rows });
+  `)) as unknown as DigestRow[];
+  const weeks = rows.map((r) => {
+    const h = asObject(r.headline);
+    return { weekStart: toWeekStart(r.week_start), totalRevenue: figure(h?.totalRevenue), totalJobs: figure(h?.totalJobs) };
+  });
+  return c.json({ success: true, data: rows.map((r) => withAcpStatus(r, weeks)) });
 });
 
 // GET /api/digest/:weekStart — digest for a specific week (YYYY-MM-DD of Monday)
@@ -92,10 +156,10 @@ digest.get('/:weekStart', async (c) => {
     SELECT * FROM weekly_digests WHERE week_start = ${weekStart}
   `);
 
-  const data = (rows as unknown as Array<Record<string, unknown>>)[0] ?? null;
-  if (!data) return c.json({ success: false, error: 'Digest not found for this week' }, 404);
+  const stored = (rows as unknown as Array<Record<string, unknown>>)[0] ?? null;
+  if (!stored) return c.json({ success: false, error: 'Digest not found for this week' }, 404);
 
-  return c.json({ success: true, data: await forCaller(c, data) });
+  return c.json({ success: true, data: await forCaller(c, await withAcpStatusFromDb(stored)) });
 });
 
 export { digest };

@@ -1,4 +1,5 @@
 import { ImageResponse } from '@vercel/og';
+import { acpNotReportedNote, type AcpWeekStatus } from '@chainward/common/acp-week-status';
 
 // ── Design constants ──────────────────────────────────────────────────
 const BG = '#0a0b0a';
@@ -30,10 +31,12 @@ const API_URL = process.env.API_INTERNAL_URL || 'http://localhost:8000';
 
 interface DigestData {
   headline?: {
-    totalRevenue?: number;
-    totalJobs?: number;
+    /** Null when Virtuals did not report the week. */
+    totalRevenue?: number | null;
+    totalJobs?: number | null;
     activeAgents?: number;
     weekLabel?: string;
+    acp?: AcpWeekStatus;
   };
   leaderboards?: {
     mostProfitable?: Array<{ name: string; revenue: number }>;
@@ -167,14 +170,20 @@ function EmptyImage(msg: string) {
 
 function renderHeadline(digest: DigestData) {
   const h = digest.headline;
-  const revenue = h?.totalRevenue ?? 0;
-  const jobs = h?.totalJobs ?? 0;
+  const revenue = h?.totalRevenue;
+  const jobs = h?.totalJobs;
   const agents = h?.activeAgents ?? 0;
   const weekLabel = h?.weekLabel ?? 'This Week';
+  // A week Virtuals' ACP API did not update: no revenue or jobs, and say since when.
+  const acpReported = h?.acp?.reported !== false && revenue != null && jobs != null;
 
   const stats = [
-    { label: 'Revenue', value: fmtUsd(revenue) },
-    { label: 'Jobs', value: fmtCount(jobs) },
+    ...(acpReported
+      ? [
+          { label: 'Revenue', value: fmtUsd(revenue) },
+          { label: 'Jobs', value: fmtCount(jobs) },
+        ]
+      : []),
     { label: 'Active Agents', value: fmtCount(agents) },
   ];
 
@@ -267,6 +276,11 @@ function renderHeadline(digest: DigestData) {
             </div>
           ))}
         </div>
+        {!acpReported && (
+          <span style={{ fontSize: 20, color: GRAY, marginTop: 24, maxWidth: 900, textAlign: 'center' }}>
+            {acpNotReportedNote(h?.acp ?? { reported: false, lastChangedWeekStart: null })}
+          </span>
+        )}
       </div>
 
       <Watermark />
@@ -288,7 +302,7 @@ function renderLeaderboard(digest: DigestData) {
         padding: 60,
       }}
     >
-      <Header title="Top Agents by Revenue" />
+      <Header title="Top Agents by Lifetime Revenue" />
       <Divider />
 
       <div

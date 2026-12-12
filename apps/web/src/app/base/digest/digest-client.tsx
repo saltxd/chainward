@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { plural } from '@/lib/plural';
+import { acpNotReportedNote, type AcpWeekStatus } from '@chainward/common/acp-week-status';
 import {
   PageShell,
   NavBar,
@@ -20,11 +21,12 @@ import {
 /* -------------------------------------------------------------------------- */
 
 interface HeadlineNumbers {
-  totalRevenue: number;
+  /** Null when Virtuals did not report the week: unknown, not $0. */
+  totalRevenue: number | null;
   totalGas: number;
-  netProfit: number;
+  netProfit: number | null;
   activeAgents: number;
-  totalJobs: number;
+  totalJobs: number | null;
   newAgents: number;
   wow: {
     revenueChange: number | null;
@@ -33,6 +35,7 @@ interface HeadlineNumbers {
     activeAgentsChange: number | null;
     jobsChange: number | null;
   };
+  acp?: AcpWeekStatus;
 }
 
 interface LeaderboardEntry {
@@ -189,9 +192,11 @@ type MoverRow = MoverEntry & { isGainer: boolean };
 function LeaderboardsSection({
   data,
   loading,
+  acp,
 }: {
   data: Leaderboards | null;
   loading: boolean;
+  acp: AcpWeekStatus | null;
 }) {
   const [tab, setTab] = useState<LeaderboardTab>('mostProfitable');
   const visibleTabs = Object.keys(LB_TAB_LABELS) as LeaderboardTab[];
@@ -253,7 +258,7 @@ function LeaderboardsSection({
     },
     {
       key: 'revenue',
-      header: 'revenue',
+      header: 'lifetime.revenue',
       align: 'right',
       width: '140px',
       render: (r) => (
@@ -344,11 +349,17 @@ function LeaderboardsSection({
       </div>
 
       {tab === 'mostProfitable' ? (
-        <DataTable
-          columns={mostProfitableColumns}
-          rows={data?.mostProfitable ?? []}
-          empty="No data yet."
-        />
+        <>
+          <DataTable
+            columns={mostProfitableColumns}
+            rows={data?.mostProfitable ?? []}
+            empty="No data yet."
+          />
+          <p className="v2-digest-source">
+            {'// lifetime revenue as reported by Virtuals ACP'}
+            {acp && !acp.reported ? `. ${acpNotReportedNote(acp)}` : ''}
+          </p>
+        </>
       ) : (
         <DataTable
           columns={moverColumns}
@@ -689,7 +700,7 @@ function QuickStatsSection({
 
   if (data.highestRevenue) {
     cards.push({
-      label: 'highest.revenue',
+      label: 'top.lifetime.revenue',
       value: formatUsd(data.highestRevenue.revenue),
       sub: data.highestRevenue.name ?? 'Unknown',
     });
@@ -788,6 +799,10 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
   const hasData = digest != null && digest.headline != null;
   const headline = digest?.headline ?? null;
   const wow = headline?.wow ?? null;
+  // A week Virtuals' ACP API did not update has no revenue or job figures: leave
+  // those tiles out and say since when, rather than show $0 and 0 jobs.
+  const acp = headline?.acp ?? null;
+  const acpReported = acp?.reported !== false && headline?.totalRevenue != null && headline?.totalJobs != null;
 
   return (
     <PageShell>
@@ -821,24 +836,28 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
 
               {/* Headline stats */}
               <div className="v2-digest-stats">
-                <StatTile
-                  label="total.revenue"
-                  value={loading ? '…' : formatUsd(headline?.totalRevenue ?? 0)}
-                  unit={loading ? undefined : formatChange(wow?.revenueChange ?? null)}
-                  tone={statToneForChange(wow?.revenueChange ?? null)}
-                />
+                {(loading || acpReported) && (
+                  <StatTile
+                    label="total.revenue"
+                    value={loading ? '…' : formatUsd(headline?.totalRevenue ?? 0)}
+                    unit={loading ? undefined : formatChange(wow?.revenueChange ?? null)}
+                    tone={statToneForChange(wow?.revenueChange ?? null)}
+                  />
+                )}
                 <StatTile
                   label="active.agents"
                   value={loading ? '…' : String(headline?.activeAgents ?? 0)}
                   unit={loading ? undefined : formatChange(wow?.activeAgentsChange ?? null)}
                   tone={statToneForChange(wow?.activeAgentsChange ?? null)}
                 />
-                <StatTile
-                  label="jobs.completed"
-                  value={loading ? '…' : (headline?.totalJobs ?? 0).toLocaleString()}
-                  unit={loading ? undefined : formatChange(wow?.jobsChange ?? null)}
-                  tone={statToneForChange(wow?.jobsChange ?? null)}
-                />
+                {(loading || acpReported) && (
+                  <StatTile
+                    label="jobs.completed"
+                    value={loading ? '…' : (headline?.totalJobs ?? 0).toLocaleString()}
+                    unit={loading ? undefined : formatChange(wow?.jobsChange ?? null)}
+                    tone={statToneForChange(wow?.jobsChange ?? null)}
+                  />
+                )}
                 {(headline?.newAgents ?? 0) > 0 && (
                   <StatTile
                     label="new.agents"
@@ -847,13 +866,16 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
                 )}
               </div>
               <p className="v2-digest-source">
-                // revenue data from Virtuals ACP
+                {loading || acpReported || !acp
+                  ? '// revenue data from Virtuals ACP'
+                  : `// ACP revenue and jobs not shown. ${acpNotReportedNote(acp)}`}
               </p>
             </section>
 
             <LeaderboardsSection
               data={digest?.leaderboards ?? null}
               loading={loading}
+              acp={acp}
             />
 
             <SpotlightSection
