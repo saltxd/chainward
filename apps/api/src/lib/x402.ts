@@ -3,6 +3,7 @@ import { paymentMiddlewareFromHTTPServer, x402HTTPResourceServer, x402ResourceSe
 import { ExactEvmScheme } from '@x402/evm/exact/server';
 import {
   HTTPFacilitatorClient,
+  prepareHttpServer,
   type FacilitatorConfig,
   type HTTPTransportContext,
   type RouteConfig,
@@ -960,9 +961,12 @@ export function x402CheckMiddleware(): MiddlewareHandler | null {
     .onAfterSettle(recordSettlement);
 
   // What paymentMiddleware(routes, server) builds, with the HTTP server kept so the
-  // x402 v1 layer can read each route's challenge from it.
+  // x402 v1 layer can read each route's challenge from it. Initialization starts now,
+  // as paymentMiddleware's does, but once for both: the v1 layer and the payment
+  // middleware wait on the same one (the middleware itself is told not to sync).
   const httpServer = new x402HTTPResourceServer(server, x402PaidRoutes(payTo));
-  return withX402V1(httpServer, paymentMiddlewareFromHTTPServer(httpServer));
+  const { init } = prepareHttpServer(httpServer);
+  return withX402V1(httpServer, init, paymentMiddlewareFromHTTPServer(httpServer, undefined, undefined, false));
 }
 
 const escapeHtml = (text: string) =>

@@ -1,13 +1,14 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { HonoAdapter, type x402HTTPResourceServer } from '@x402/hono';
-import type { HTTPAdapter } from '@x402/core/server';
+import { getFacilitatorResponseError, type HTTPAdapter } from '@x402/core/server';
 import {
   decodePaymentRequiredHeader,
   decodePaymentResponseHeader,
   encodePaymentSignatureHeader,
 } from '@x402/core/http';
 import type { PaymentRequired } from '@x402/core/types';
-import { v1PaymentResponseHeader, v1Requirements, v2PaymentFromV1, type V1Translation } from '../lib/x402V1.js';
+import { logger } from '../lib/logger.js';
+import { reasonCode, v1PaymentResponseHeader, v1Requirements, v2PaymentFromV1, type V1Translation } from '../lib/x402V1.js';
 import { notePaymentAttempt } from './x402PaymentLog.js';
 
 const PAYMENT_HEADERS = new Set(['payment-signature', 'x-payment']);
@@ -15,9 +16,9 @@ const PAYMENT_HEADERS = new Set(['payment-signature', 'x-payment']);
 /**
  * The 402 challenge a v2 client gets for this request, built by the payment
  * server itself (same requirements, same enrichment), so a translated payment
- * matches the route exactly. Undefined when the server can't build it yet
- * (facilitators unreachable since startup); the payment middleware then answers
- * as it would without the payment.
+ * matches the route exactly. Called once the server is initialized; undefined
+ * if it still can't build one, and the payment middleware then answers as it
+ * would without the payment.
  */
 async function routeChallenge(httpServer: x402HTTPResourceServer, c: Context): Promise<PaymentRequired | undefined> {
   const live = new HonoAdapter(c);
@@ -80,7 +81,8 @@ async function addV1Challenge(c: Context, fallback: PaymentRequired | undefined,
       // no reason to give
     }
   }
-  const error = refused ?? (typeof body.error === 'string' ? body.error : undefined) ?? settleError ?? required.error ?? 'payment_required';
+  // Codes only: a facilitator's free text is never passed on (reasonCode).
+  const error = reasonCode(refused ?? body.error ?? settleError ?? required.error) ?? 'payment_required';
 
   const headers = new Headers(res.headers);
   headers.delete('content-length');
@@ -91,6 +93,11 @@ async function addV1Challenge(c: Context, fallback: PaymentRequired | undefined,
 /**
  * Lets x402 v1 clients pay the v2 payment middleware `pay`.
  *
+ * `init` is the payment server's one-time initialization (facilitator
+ * /supported), shared with `pay`, which must be built with
+ * syncFacilitatorOnStart=false: every request waits for it here, before the v1
+ * layer reads the route's challenge, as @x402/hono would wait before its own.
+ *
  * Before: an X-PAYMENT header (and no PAYMENT-SIGNATURE) that pays this route
  * exactly is translated into the v2 payload and set as PAYMENT-SIGNATURE, so the
  * middleware verifies and settles it like any v2 payment (x402_settlements
@@ -99,8 +106,18 @@ async function addV1Challenge(c: Context, fallback: PaymentRequired | undefined,
  * After: a v1 payer gets the receipt as X-PAYMENT-RESPONSE too, and every JSON
  * 402 carries the v1 challenge in its body.
  */
-export function withX402V1(httpServer: x402HTTPResourceServer, pay: MiddlewareHandler): MiddlewareHandler {
+export function withX402V1(httpServer: x402HTTPResourceServer, init: () => Promise<void>, pay: MiddlewareHandler): MiddlewareHandler {
   return async (c, next) => {
+    // What @x402/hono answers when initialization fails (it retries on the next request).
+    try {
+      await init();
+    } catch (error) {
+      const facilitatorError = getFacilitatorResponseError(error);
+      if (facilitatorError) return c.json({ error: facilitatorError.message }, 502);
+      logger.error({ err: error }, 'x402: payment server could not initialize');
+      return c.json({ error: 'Internal Server Error' }, 500);
+    }
+
     const v1Header = c.req.header('payment-signature') ? undefined : c.req.header('x-payment');
     let challenge: PaymentRequired | undefined;
     let refused: string | undefined;
@@ -123,6 +140,8 @@ export function withX402V1(httpServer: x402HTTPResourceServer, pay: MiddlewareHa
       // The payment middleware runs the handler only once the facilitator verified the payment.
       notePaymentAttempt(c, { verified: true });
       await next();
+      // Under 400 is settled next: with no receipt after that, the settlement threw or timed out.
+      notePaymentAttempt(c, { handlerStatus: c.res.status });
     });
     // What Hono's compose does with a response a middleware returns.
     if (res && !c.finalized) c.res = res;

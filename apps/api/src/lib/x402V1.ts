@@ -156,6 +156,24 @@ export function v2PaymentFromV1(header: string, required: PaymentRequired): V1Tr
   };
 }
 
+const REASON_RE = /^[a-z0-9_]{1,64}$/;
+// The payment library's own wording for its two refusals that carry no code.
+const LIBRARY_REASONS: Readonly<Record<string, string>> = {
+  'Payment required': 'payment_required',
+  'No matching payment requirements': 'no_matching_requirements',
+};
+
+/**
+ * A refusal reason fit to log and to return to a client: an x402-style code
+ * (^[a-z0-9_]{1,64}$), or facilitator_error for anything else, which is free
+ * text from a facilitator. Undefined when there is no reason.
+ */
+export function reasonCode(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || raw === '') return undefined;
+  const code = LIBRARY_REASONS[raw] ?? raw;
+  return REASON_RE.test(code) ? code : 'facilitator_error';
+}
+
 /** The v2 PAYMENT-RESPONSE receipt as a v1 X-PAYMENT-RESPONSE: the same settlement, under the v1 network name. */
 export function v1PaymentResponseHeader(paymentResponse: string): string | undefined {
   try {
