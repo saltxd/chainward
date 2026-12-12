@@ -2,13 +2,15 @@ import { Worker, type Job } from 'bullmq';
 import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { type Database } from '@chainward/db';
-import { agentSlug } from '@chainward/common';
+import { agentSlug, baseSecondsBetween } from '@chainward/common';
+import type Redis from 'ioredis';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
 import { getBaseClient } from '../lib/viem.js';
 import { logger } from '../lib/logger.js';
-import { REGISTRY_SCOUT_INITIAL_DAYS, baseLookbackStart, registryScoutChunks } from '../lib/baseWindow.js';
-import { type Abi, type Address, parseAbiItem, formatEther } from 'viem';
+import { rpcErrorSummary } from '../lib/rpcError.js';
+import { REGISTRY_SCOUT_MAX_LAG_DAYS, registryScoutChunks, registryScoutStart } from '../lib/baseWindow.js';
+import { type Abi, type Address, type PublicClient, parseAbiItem, formatEther, withRetry, zeroAddress } from 'viem';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Constants
@@ -17,6 +19,20 @@ import { type Abi, type Address, parseAbiItem, formatEther } from 'viem';
 const ERC8004_IDENTITY_REGISTRY = '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432' as Address;
 const MIN_TX_COUNT = 5;
 const REDIS_LAST_BLOCK_KEY = 'registry-scout:last-block';
+/** Block ranges skipped when the cursor fell too far behind, newest first, for a later backfill. */
+export const REDIS_GAPS_KEY = 'registry-scout:gaps';
+const GAPS_KEPT = 50;
+/**
+ * Agent wallets read per eth_call (one multicall), not one call per registration: the registry took
+ * ~1M registrations between 2026-10-05 and 11-05, up to ~50,000 a day.
+ */
+export const WALLET_READS_PER_CALL = 200;
+/**
+ * Retries after a failed RPC read, 5 s, 20 s, then 80 s apart. viem's own retries are sub-second, shorter
+ * than a public RPC's rate-limit window; a read that still fails fails the chunk, whose cursor is then not saved.
+ */
+const RPC_RETRIES = 3;
+const RPC_RETRY_BASE_MS = 5_000;
 const PROMOTE_TX_THRESHOLD = 100;
 const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -98,17 +114,13 @@ export async function scanRegistrations() {
   const redis = getRedis();
   const db = getDb();
 
-  // Determine block range to scan
-  const currentBlock = await client.getBlockNumber();
+  // Determine block range to scan: from the cursor, from a day back on the first run, or from
+  // REGISTRY_SCOUT_MAX_LAG_DAYS back when the cursor is older than that (the skipped blocks are recorded)
+  const currentBlock = await withRpcRetry(() => client.getBlockNumber());
   const lastScannedRaw = await redis.get(REDIS_LAST_BLOCK_KEY);
-  let fromBlock0: bigint;
+  const { from: fromBlock0, gap } = registryScoutStart(lastScannedRaw ? BigInt(lastScannedRaw) : null, currentBlock);
 
-  if (lastScannedRaw) {
-    fromBlock0 = BigInt(lastScannedRaw) + 1n;
-  } else {
-    // First run: start from ~1 day ago
-    fromBlock0 = baseLookbackStart(currentBlock, REGISTRY_SCOUT_INITIAL_DAYS);
-  }
+  if (gap) await skipGap(redis, gap, currentBlock);
 
   if (fromBlock0 > currentBlock) {
     logger.debug('Registry scout: no new blocks to scan');
@@ -123,81 +135,62 @@ export async function scanRegistrations() {
     );
 
     // Fetch Registered events
-    const logs = await client.getLogs({
-      address: ERC8004_IDENTITY_REGISTRY,
-      event: REGISTERED_EVENT,
-      fromBlock,
-      toBlock,
-    });
+    const logs = await withRpcRetry(() =>
+      client.getLogs({
+        address: ERC8004_IDENTITY_REGISTRY,
+        event: REGISTERED_EVENT,
+        fromBlock,
+        toBlock,
+      }),
+    );
 
     logger.info({ eventCount: logs.length }, 'ERC-8004 events found');
+
+    const registrations = logs.flatMap(({ args: { agentId, owner, agentURI } }) =>
+      agentId === undefined || owner === undefined ? [] : [{ agentId, owner, agentURI }],
+    );
+
+    // 1. The wallet each agent has set, WALLET_READS_PER_CALL agents per eth_call
+    const wallets = await readAgentWallets(client, registrations.map((r) => r.agentId));
 
     let candidates = 0;
     let skippedNoWallet = 0;
     let skippedLowTx = 0;
     let skippedExisting = 0;
+    let failedInserts = 0;
 
-    for (const log of logs) {
-      const agentId = log.args.agentId;
-      const owner = log.args.owner;
-      const agentURI = log.args.agentURI;
+    // RPC reads below retry with backoff, then fail the chunk (its cursor is not saved, the next run reads it
+    // again), so a rate limit no longer drops a registration. Only a failed insert skips one.
+    for (const [i, { agentId, owner, agentURI }] of registrations.entries()) {
+      const agentWallet = wallets[i]!;
+      if (!agentWallet || agentWallet === zeroAddress) {
+        skippedNoWallet++;
+        continue;
+      }
 
-      if (agentId === undefined || owner === undefined) continue;
+      // 2. Check if wallet has >5 transactions
+      const txCount = await withRpcRetry(() => client.getTransactionCount({ address: agentWallet }));
 
+      if (txCount <= MIN_TX_COUNT) {
+        skippedLowTx++;
+        continue;
+      }
+
+      // 3. Check if already in candidates or observatory
+      if (await isKnownAgent(db, agentId, agentWallet)) {
+        skippedExisting++;
+        continue;
+      }
+
+      // 4. Get balance for context
+      const balanceWei = await withRpcRetry(() => client.getBalance({ address: agentWallet }));
+      const balanceEth = formatEther(balanceWei);
+
+      // 5. Parse agent name from URI if base64 data URI
+      const agentName = parseAgentName(agentURI);
+
+      // 6. Insert candidate
       try {
-        // 1. Check if agent has a wallet address set
-        const agentWallet = await client.readContract({
-          address: ERC8004_IDENTITY_REGISTRY,
-          abi: GET_AGENT_WALLET_ABI,
-          functionName: 'getAgentWallet',
-          args: [agentId],
-        });
-
-        const zeroAddress = '0x0000000000000000000000000000000000000000';
-        if (!agentWallet || agentWallet === zeroAddress) {
-          skippedNoWallet++;
-          continue;
-        }
-
-        // 2. Check if wallet has >5 transactions
-        const txCount = await client.getTransactionCount({ address: agentWallet });
-
-        if (txCount <= MIN_TX_COUNT) {
-          skippedLowTx++;
-          continue;
-        }
-
-        // 3. Check if already in candidates or observatory
-        const existingCandidate = await db.execute(sql`
-          SELECT 1 FROM observatory_candidates
-          WHERE chain = 'base' AND registry_token_id = ${Number(agentId)}
-          LIMIT 1
-        `);
-
-        if ((existingCandidate as unknown[]).length > 0) {
-          skippedExisting++;
-          continue;
-        }
-
-        const existingAgent = await db.execute(sql`
-          SELECT 1 FROM agent_registry
-          WHERE chain = 'base' AND wallet_address = ${agentWallet.toLowerCase()}
-          LIMIT 1
-        `);
-
-        if ((existingAgent as unknown[]).length > 0) {
-          skippedExisting++;
-          continue;
-        }
-
-        // 4. Get balance for context
-        const balanceWei = await client.getBalance({ address: agentWallet });
-        const balanceEth = formatEther(balanceWei);
-
-        // 5. Parse agent name from URI if base64 data URI
-        const agentName = parseAgentName(agentURI);
-
-        // 6. Insert candidate
         await db.execute(sql`
           INSERT INTO observatory_candidates
             (chain, wallet_address, agent_name, registry_token_id, registry_owner, token_uri, tx_count, balance_eth)
@@ -208,24 +201,23 @@ export async function scanRegistrations() {
             balance_eth = EXCLUDED.balance_eth,
             wallet_address = EXCLUDED.wallet_address
         `);
-
-        candidates++;
-        logger.info(
-          {
-            tokenId: agentId.toString(),
-            wallet: agentWallet,
-            txCount,
-            balanceEth,
-            name: agentName,
-          },
-          'Observatory candidate found',
-        );
       } catch (err) {
-        logger.warn(
-          { tokenId: agentId.toString(), err },
-          'Error processing ERC-8004 registration',
-        );
+        failedInserts++;
+        logger.warn({ tokenId: agentId.toString(), err }, 'Error saving ERC-8004 registration');
+        continue;
       }
+
+      candidates++;
+      logger.info(
+        {
+          tokenId: agentId.toString(),
+          wallet: agentWallet,
+          txCount,
+          balanceEth,
+          name: agentName,
+        },
+        'Observatory candidate found',
+      );
     }
 
     // Save progress after every chunk, so a failure later in the run keeps what was scanned
@@ -238,6 +230,7 @@ export async function scanRegistrations() {
         skippedNoWallet,
         skippedLowTx,
         skippedExisting,
+        failedInserts,
         toBlock: toBlock.toString(),
       },
       'Registry scout scan complete',
@@ -252,6 +245,85 @@ export async function scanRegistrations() {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Helpers
 // ═══════════════════════════════════════════════════════════════════════════════
+
+/** An RPC read, retried RPC_RETRIES times with backoff before its error propagates. */
+function withRpcRetry<T>(read: () => Promise<T>): Promise<T> {
+  return withRetry(read, {
+    retryCount: RPC_RETRIES,
+    delay: ({ count }) => RPC_RETRY_BASE_MS * 4 ** count,
+    shouldRetry: ({ count, error }) => {
+      logger.warn(
+        { attempt: count + 1, of: RPC_RETRIES + 1, error: rpcErrorSummary(error) },
+        'Registry scout: RPC read failed, retrying',
+      );
+      return true;
+    },
+  });
+}
+
+/**
+ * The cursor is more than REGISTRY_SCOUT_MAX_LAG_DAYS behind: past that the keyless RPC no longer serves the logs,
+ * and a backlog this deep is a backfill job, not a 6-hourly scan. Log and record the skipped blocks, and move the
+ * cursor to the end of the gap at once so a failed run does not record it twice.
+ */
+async function skipGap(redis: Redis, gap: { from: bigint; to: bigint }, head: bigint): Promise<void> {
+  const blocks = gap.to - gap.from + 1n;
+  const days = baseSecondsBetween(Number(gap.from), Number(gap.to) + 1) / 86_400;
+  logger.warn(
+    {
+      gapFrom: gap.from.toString(),
+      gapTo: gap.to.toString(),
+      gapBlocks: blocks.toString(),
+      gapDays: Number(days.toFixed(1)),
+      maxLagDays: REGISTRY_SCOUT_MAX_LAG_DAYS,
+      recordedIn: REDIS_GAPS_KEY,
+    },
+    'Registry scout: cursor too far behind the head, skipping ahead; registrations in the gap are not scanned',
+  );
+  const record = { from: gap.from.toString(), to: gap.to.toString(), head: head.toString(), recordedAt: new Date().toISOString() };
+  await redis.lpush(REDIS_GAPS_KEY, JSON.stringify(record));
+  await redis.ltrim(REDIS_GAPS_KEY, 0, GAPS_KEPT - 1);
+  await redis.set(REDIS_LAST_BLOCK_KEY, gap.to.toString());
+}
+
+/** getAgentWallet for each agent, in order, WALLET_READS_PER_CALL agents per eth_call. */
+async function readAgentWallets(client: PublicClient, agentIds: bigint[]): Promise<Address[]> {
+  const wallets: Address[] = [];
+  for (let i = 0; i < agentIds.length; i += WALLET_READS_PER_CALL) {
+    const slice = agentIds.slice(i, i + WALLET_READS_PER_CALL);
+    const read = await withRpcRetry(() =>
+      client.multicall({
+        contracts: slice.map((agentId) => ({
+          address: ERC8004_IDENTITY_REGISTRY,
+          abi: GET_AGENT_WALLET_ABI,
+          functionName: 'getAgentWallet' as const,
+          args: [agentId] as const,
+        })),
+        allowFailure: false,
+        batchSize: 0, // the slice is the batch: one aggregate3 eth_call
+      }),
+    );
+    wallets.push(...read);
+  }
+  return wallets;
+}
+
+/** Whether the agent is already a candidate (by token id) or a registry agent (by wallet). */
+async function isKnownAgent(db: Database, agentId: bigint, wallet: Address): Promise<boolean> {
+  const existingCandidate = await db.execute(sql`
+    SELECT 1 FROM observatory_candidates
+    WHERE chain = 'base' AND registry_token_id = ${Number(agentId)}
+    LIMIT 1
+  `);
+  if ((existingCandidate as unknown[]).length > 0) return true;
+
+  const existingAgent = await db.execute(sql`
+    SELECT 1 FROM agent_registry
+    WHERE chain = 'base' AND wallet_address = ${wallet.toLowerCase()}
+    LIMIT 1
+  `);
+  return (existingAgent as unknown[]).length > 0;
+}
 
 async function autoPromoteCandidates(db: Database): Promise<{ promoted: number; failed: number }> {
   const rows = await db.execute(sql`
