@@ -23,7 +23,7 @@ import { processWebhookTx } from '../baseProcessor.js';
 
 const WALLET = '0x1111111111111111111111111111111111111111';
 const TX_HASH = `0x${'ab'.repeat(32)}`;
-const RECEIPT = { blockNumber: 100n, gasUsed: 21_000n, effectiveGasPrice: 1n, status: 'success' };
+const RECEIPT = { blockNumber: 100n, from: WALLET, gasUsed: 21_000n, effectiveGasPrice: 1n, status: 'success', logs: [] };
 
 const job = {
   type: 'webhook' as const,
@@ -60,5 +60,29 @@ describe('processWebhookTx', () => {
     const legs = await processWebhookTx(job, new Set([WALLET]));
     expect(legs).toHaveLength(1);
     expect(legs[0]).toMatchObject({ walletAddress: WALLET, direction: 'out', txHash: TX_HASH });
+  });
+
+  // Gas belongs to the wallet that paid it (lib/gasPayer.ts).
+  describe('gas on an outgoing leg', () => {
+    const POISONER = '0xd451759d8fbf380364cde306410edf4d195e4eec';
+    const tokenOut = {
+      ...job,
+      value: 25,
+      asset: 'USDC',
+      category: 'erc20',
+      rawContract: { rawValue: '0x17d7840', address: '0x7ea583f9201326a86154f23aece12b8a2cce83a8', decimals: 6 },
+    };
+
+    it('is charged when the wallet sent the transaction', async () => {
+      client.getTransactionReceipt.mockResolvedValue(RECEIPT);
+      const [leg] = await processWebhookTx(tokenOut, new Set([WALLET]));
+      expect(leg).toMatchObject({ direction: 'out', gasUsed: 21_000, gasCostNative: '0.000000000000021' });
+    });
+
+    it('is not charged when another address sent it (a poisoning Transfer in the wallet\'s name, a transferFrom)', async () => {
+      client.getTransactionReceipt.mockResolvedValue({ ...RECEIPT, from: POISONER });
+      const [leg] = await processWebhookTx(tokenOut, new Set([WALLET]));
+      expect(leg).toMatchObject({ direction: 'out', gasUsed: null, gasPriceGwei: null, gasCostNative: null, gasCostUsd: null });
+    });
   });
 });

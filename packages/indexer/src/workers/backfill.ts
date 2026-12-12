@@ -1,4 +1,4 @@
-import { formatEther, formatUnits } from 'viem';
+import { formatUnits } from 'viem';
 import { getBaseClient } from '../lib/viem.js';
 import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
@@ -9,6 +9,7 @@ import { resolveProtocol } from '../processors/protocolResolver.js';
 import { getEthPrice, getTokenUsdPrice } from '../processors/priceResolver.js';
 import { decodeMethod, classifyTxType } from '../processors/decoder.js';
 import { insertTransactionIfNew } from '../lib/transactionStore.js';
+import { gasColumns, gasPaidBy } from '../lib/gasPayer.js';
 
 /**
  * Backfill the last 30 days of transactions for a wallet using eth_getLogs.
@@ -123,11 +124,8 @@ export async function backfillAgent(walletAddress: string, chain: string) {
             client.getTransaction({ hash: transfer.hash as `0x${string}` }),
           ]);
 
-          gasUsed = Number(receipt.gasUsed);
-          const effectiveGasPrice = receipt.effectiveGasPrice;
-          gasPriceGwei = formatUnits(effectiveGasPrice, 9);
-          gasCostNative = formatEther(receipt.gasUsed * effectiveGasPrice);
-          if (ethPrice) gasCostUsd = (parseFloat(gasCostNative) * ethPrice).toFixed(6);
+          // Only the wallet that paid is charged (lib/gasPayer.ts).
+          ({ gasUsed, gasPriceGwei, gasCostNative, gasCostUsd } = gasColumns(gasPaidBy(walletAddress, receipt), ethPrice));
 
           const decoded = await decodeMethod(tx.input);
           methodId = decoded?.methodId ?? null;
