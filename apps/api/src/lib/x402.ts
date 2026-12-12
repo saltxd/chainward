@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from 'hono';
-import { paymentMiddleware, x402ResourceServer } from '@x402/hono';
+import { paymentMiddlewareFromHTTPServer, x402HTTPResourceServer, x402ResourceServer } from '@x402/hono';
 import { ExactEvmScheme } from '@x402/evm/exact/server';
 import {
   HTTPFacilitatorClient,
@@ -12,6 +12,7 @@ import { createFacilitatorConfig } from '@coinbase/x402';
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from '@x402/extensions/bazaar';
 import { x402Settlements } from '@chainward/db';
 import { HIRE_MAX_HOPS, HIRE_METHOD, HIRE_REPORT_LIMITS, HIRE_WINDOW_DAYS } from '@chainward/decode';
+import { withX402V1 } from '../middleware/x402V1Compat.js';
 import { getDb } from './db.js';
 import { logger } from './logger.js';
 
@@ -569,7 +570,7 @@ function x402OpenApiBase() {
               description: 'Report (status "ready") or status "no_history"',
               content: { 'application/json': { example: OUTPUT_EXAMPLE } },
             },
-            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header' },
+            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header; the JSON body also carries the x402 v1 challenge (x402Version 1, accepts), paid with an X-PAYMENT header' },
             '503': { description: 'SOURCES_UNAVAILABLE: the on-chain sources the check reads were down, so no report was built; not charged' },
             '504': { description: 'Check did not finish in time; not charged' },
           },
@@ -603,7 +604,7 @@ function x402OpenApiBase() {
           },
           responses: {
             '200': { description: 'Seller demand report', content: { 'application/json': { example: SELLER_OUTPUT_EXAMPLE } } },
-            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header' },
+            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header; the JSON body also carries the x402 v1 challenge (x402Version 1, accepts), paid with an X-PAYMENT header' },
             '504': { description: 'Check did not finish in time; not charged' },
           },
         },
@@ -637,7 +638,7 @@ function x402OpenApiBase() {
           responses: {
             '200': { description: 'Hire check report', content: { 'application/json': { example: HIRES_OUTPUT_EXAMPLE } } },
             '400': { description: 'Bad agent or chain (chain=base is not supported yet); not charged' },
-            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header' },
+            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header; the JSON body also carries the x402 v1 challenge (x402Version 1, accepts), paid with an X-PAYMENT header' },
             '404': { description: 'No ERC-8004 agent with that id on BNB Chain; not charged' },
             '504': { description: 'Check did not finish in time; not charged' },
           },
@@ -665,7 +666,7 @@ function x402OpenApiBase() {
           responses: {
             '200': { description: 'Sanctions screen', content: { 'application/json': { example: SANCTIONS_OUTPUT_EXAMPLE } } },
             '400': { description: 'Malformed address; not charged' },
-            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header' },
+            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header; the JSON body also carries the x402 v1 challenge (x402Version 1, accepts), paid with an X-PAYMENT header' },
           },
         },
       },
@@ -698,7 +699,7 @@ function x402OpenApiBase() {
           responses: {
             '200': { description: 'Wallet lookup', content: { 'application/json': { example: WALLET_OUTPUT_EXAMPLE } } },
             '400': { description: 'Malformed address or unsupported chain; not charged' },
-            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header' },
+            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header; the JSON body also carries the x402 v1 challenge (x402Version 1, accepts), paid with an X-PAYMENT header' },
           },
         },
       },
@@ -734,7 +735,7 @@ function x402OpenApiBase() {
               description:
                 'Malformed address, a chain other than Base, or NOT_A_TOKEN: the address is not a token (error.details.flag is not_a_contract or not_a_token); not charged',
             },
-            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header' },
+            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header; the JSON body also carries the x402 v1 challenge (x402Version 1, accepts), paid with an X-PAYMENT header' },
             '503': {
               description: 'SOURCES_UNAVAILABLE: the chain data source did not answer; not charged. Retry-After says when to ask again',
               headers: RETRY_AFTER_HEADER,
@@ -778,7 +779,7 @@ function x402OpenApiBase() {
               content: { 'application/json': { example: DATASET_CHECK_OUTPUT_EXAMPLE } },
             },
             '400': { description: 'Malformed address; not charged' },
-            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header' },
+            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header; the JSON body also carries the x402 v1 challenge (x402Version 1, accepts), paid with an X-PAYMENT header' },
             '404': { description: 'No dataset with that slug; not charged' },
           },
         },
@@ -804,7 +805,7 @@ function x402OpenApiBase() {
           },
           responses: {
             '200': { description: 'The dataset', content: { 'text/csv': {} } },
-            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header' },
+            '402': { description: 'Payment required: x402 v2 challenge in the PAYMENT-REQUIRED header; the JSON body also carries the x402 v1 challenge (x402Version 1, accepts), paid with an X-PAYMENT header' },
             '404': { description: 'No dataset with that slug; not charged' },
           },
         },
@@ -958,7 +959,10 @@ export function x402CheckMiddleware(): MiddlewareHandler | null {
     .registerExtension(bazaarResourceServerExtension)
     .onAfterSettle(recordSettlement);
 
-  return paymentMiddleware(x402PaidRoutes(payTo), server);
+  // What paymentMiddleware(routes, server) builds, with the HTTP server kept so the
+  // x402 v1 layer can read each route's challenge from it.
+  const httpServer = new x402HTTPResourceServer(server, x402PaidRoutes(payTo));
+  return withX402V1(httpServer, paymentMiddlewareFromHTTPServer(httpServer));
 }
 
 const escapeHtml = (text: string) =>
