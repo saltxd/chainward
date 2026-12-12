@@ -1,6 +1,6 @@
 import { Worker, type Job } from 'bullmq';
 import { createQueue } from '../lib/queue.js';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { agentRegistry } from '@chainward/db';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
@@ -114,11 +114,13 @@ export async function handleWebhookTx(
 
   const db = getDb();
 
-  // Get all monitored addresses to check involvement
+  // Get all monitored addresses to check involvement. Each spelling of a wallet
+  // gets its own leg, so a row retired as a duplicate page (another spelling of
+  // a wallet that has a page) is left out, or every transaction is stored twice.
   const agents = await db
     .select({ walletAddress: agentRegistry.walletAddress })
     .from(agentRegistry)
-    .where(eq(agentRegistry.chain, 'base'));
+    .where(and(eq(agentRegistry.chain, 'base'), isNull(agentRegistry.duplicateOf)));
 
   const monitoredAddresses = new Set(agents.map((a) => a.walletAddress));
 

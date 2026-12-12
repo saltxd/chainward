@@ -2,12 +2,13 @@ import { Worker, type Job } from 'bullmq';
 import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { type Database } from '@chainward/db';
-import { agentSlug, baseSecondsBetween } from '@chainward/common';
+import { baseSecondsBetween } from '@chainward/common';
 import type Redis from 'ioredis';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
 import { getBaseClient } from '../lib/viem.js';
 import { logger } from '../lib/logger.js';
+import { SYSTEM_USER_ID, freeObservatorySlug, pageRowFor } from '../lib/acpLinks.js';
 import { rpcErrorSummary } from '../lib/rpcError.js';
 import { REGISTRY_SCOUT_MAX_LAG_DAYS, registryScoutChunks, registryScoutStart } from '../lib/baseWindow.js';
 import { type Abi, type Address, type PublicClient, parseAbiItem, formatEther, withRetry, zeroAddress } from 'viem';
@@ -34,7 +35,6 @@ export const WALLET_READS_PER_CALL = 200;
 const RPC_RETRIES = 3;
 const RPC_RETRY_BASE_MS = 5_000;
 const PROMOTE_TX_THRESHOLD = 100;
-const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000000';
 
 // ERC-8004 event & function signatures
 const REGISTERED_EVENT = parseAbiItem(
@@ -317,25 +317,33 @@ async function isKnownAgent(db: Database, agentId: bigint, wallet: Address): Pro
   `);
   if ((existingCandidate as unknown[]).length > 0) return true;
 
+  // Any letter case: agent_registry keeps some wallets mixed-case (EIP-55).
   const existingAgent = await db.execute(sql`
     SELECT 1 FROM agent_registry
-    WHERE chain = 'base' AND wallet_address = ${wallet.toLowerCase()}
+    WHERE chain = 'base' AND LOWER(wallet_address) = ${wallet.toLowerCase()}
     LIMIT 1
   `);
   return (existingAgent as unknown[]).length > 0;
 }
 
-async function autoPromoteCandidates(db: Database): Promise<{ promoted: number; failed: number }> {
+/**
+ * Candidates with more than PROMOTE_TX_THRESHOLD transactions become public
+ * observatory pages. A wallet that already has a system row, in any letter
+ * case, has that row (pageRowFor) published: inserting a lowercase row next to
+ * a mixed-case one made a second page. A new page gets a slug no other
+ * wallet's page has (freeObservatorySlug), so a shared name does not fail the
+ * insert on every run. Candidates come from the Base registry only.
+ */
+export async function autoPromoteCandidates(db: Database): Promise<{ promoted: number; failed: number }> {
   const rows = await db.execute(sql`
-    SELECT id, chain, wallet_address, agent_name, registry_token_id
+    SELECT id, wallet_address, agent_name, registry_token_id
     FROM observatory_candidates
-    WHERE status = 'pending' AND tx_count > ${PROMOTE_TX_THRESHOLD}
+    WHERE chain = 'base' AND status = 'pending' AND tx_count > ${PROMOTE_TX_THRESHOLD}
     LIMIT 100
   `);
 
   const typed = rows as unknown as Array<{
     id: number;
-    chain: string;
     wallet_address: string;
     agent_name: string | null;
     registry_token_id: number | null;
@@ -345,20 +353,25 @@ async function autoPromoteCandidates(db: Database): Promise<{ promoted: number; 
   let failed = 0;
 
   for (const r of typed) {
-    const slug = agentSlug(r.agent_name, r.wallet_address);
-
     try {
-      await db.execute(sql`
-        INSERT INTO agent_registry
-          (chain, wallet_address, slug, agent_name, agent_framework,
-           registry_source, registry_id, is_public, is_observatory, user_id)
-        VALUES
-          (${r.chain}, LOWER(${r.wallet_address}), ${slug}, ${r.agent_name},
-           'erc8004', 'erc8004', ${r.registry_token_id !== null ? String(r.registry_token_id) : null},
-           true, true, ${SYSTEM_USER_ID})
-        ON CONFLICT (chain, wallet_address, user_id) DO UPDATE
-          SET is_observatory = true, is_public = true, updated_at = NOW()
+      const published = await db.execute(sql`
+        UPDATE agent_registry
+        SET is_observatory = true, is_public = true, updated_at = NOW()
+        WHERE id = ${pageRowFor(r.wallet_address)}
+        RETURNING id
       `);
+      if ((published as unknown[]).length === 0) {
+        const slug = await freeObservatorySlug(db, r.agent_name, r.wallet_address);
+        await db.execute(sql`
+          INSERT INTO agent_registry
+            (chain, wallet_address, slug, agent_name, agent_framework,
+             registry_source, registry_id, is_public, is_observatory, user_id)
+          VALUES
+            ('base', LOWER(${r.wallet_address}), ${slug}, ${r.agent_name},
+             'erc8004', 'erc8004', ${r.registry_token_id !== null ? String(r.registry_token_id) : null},
+             true, true, ${SYSTEM_USER_ID})
+        `);
+      }
 
       await db.execute(sql`
         UPDATE observatory_candidates

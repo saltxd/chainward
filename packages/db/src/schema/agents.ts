@@ -35,6 +35,11 @@ export const agentRegistry = pgTable(
     isPublic: boolean('is_public').notNull().default(false),
     isObservatory: boolean('is_observatory').notNull().default(false),
     acpAgentId: integer('acp_agent_id'),
+    // Set on a row retired as a second page for a wallet another row already
+    // has (letter case aside): the id of that page. A retired row stays hidden
+    // and the indexer writes nothing under its spelling. FK to
+    // agent_registry(id) ON DELETE SET NULL, migration 0028.
+    duplicateOf: bigint('duplicate_of', { mode: 'number' }),
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -48,6 +53,8 @@ export const agentRegistry = pgTable(
     // doesn't have a clean way to express that, so we declare it as a regular index here.
     // The uniqueness constraint lives in migration 0013_agent_slug.sql.
     index('idx_agent_registry_chain_slug').on(table.chain, table.slug),
+    // Not declared here: idx_agent_registry_page_wallet, UNIQUE (chain, LOWER(wallet_address))
+    // WHERE is_observatory AND is_public (migration 0028), one public page per wallet in any case.
     index('idx_agent_registry_chain').on(table.chain),
     index('idx_agent_registry_framework').on(table.agentFramework),
     index('idx_agent_registry_user').on(table.userId),

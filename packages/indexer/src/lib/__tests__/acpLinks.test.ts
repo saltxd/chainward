@@ -8,6 +8,8 @@ import { PICK_LINKS_SQL, SYSTEM_USER_ID, bridgeAcpToObservatory, matchWallets } 
 // bridge used to write the Virtuals launchpad id there, the matcher linked
 // erc8004 rows by ERC-8004 token id, and the bridge looked up wallets by exact
 // case, so a mixed-case row made every sync fail or insert a duplicate page.
+// A wallet keeps one page (migration 0028): the bridge updates that page and
+// never republishes a row retired as its duplicate.
 
 const TEST_DB_URL = process.env.TEST_DB_URL;
 
@@ -49,6 +51,8 @@ interface RegistryRow {
   acpAgentId?: number | null;
   name?: string | null;
   observatory?: boolean;
+  /** Retired as a duplicate of the page with this id (hidden, migration 0028). */
+  duplicateOf?: number | null;
 }
 
 interface AcpRow {
@@ -71,9 +75,10 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
   const addRegistry = async (r: RegistryRow) => {
     await db.execute(sql`
       INSERT INTO agent_registry (chain, wallet_address, slug, agent_name, registry_source, registry_id,
-        acp_agent_id, user_id, is_public, is_observatory)
+        acp_agent_id, user_id, is_public, is_observatory, duplicate_of)
       VALUES ('base', ${r.wallet}, ${r.slug}, ${r.name ?? null}, ${r.source}, ${r.registryId ?? null},
-        ${r.acpAgentId ?? null}, ${SYSTEM_USER_ID}, true, ${r.observatory ?? true})
+        ${r.acpAgentId ?? null}, ${SYSTEM_USER_ID}, ${r.duplicateOf == null},
+        ${r.duplicateOf == null && (r.observatory ?? true)}, ${r.duplicateOf ?? null})
     `);
   };
   const addAcp = async (a: AcpRow) => {
@@ -90,6 +95,12 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
       FROM agent_registry WHERE LOWER(wallet_address) = LOWER(${wallet}) ORDER BY id
     `)) as unknown as Array<{ wallet_address: string; slug: string; acp_agent_id: number | null; registry_source: string; agent_name: string | null }>;
   const linkOf = async (wallet: string) => (await rowsAt(wallet)).map((r) => r.acp_agent_id);
+  /** The wallet's public observatory pages, any letter case. */
+  const pagesAt = async (wallet: string) =>
+    (await db.execute(sql`
+      SELECT slug, acp_agent_id, agent_name FROM agent_registry
+      WHERE LOWER(wallet_address) = LOWER(${wallet}) AND is_observatory AND is_public ORDER BY id
+    `)) as unknown as Array<{ slug: string; acp_agent_id: number | null; agent_name: string | null }>;
   const registryCount = async () =>
     Number(((await db.execute(sql`SELECT COUNT(*)::int AS n FROM agent_registry`)) as unknown as Array<{ n: number }>)[0]!.n);
 
@@ -116,12 +127,18 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
         is_observatory boolean NOT NULL DEFAULT false,
         acp_agent_id integer,
         slug text NOT NULL,
+        duplicate_of bigint REFERENCES agent_registry(id) ON DELETE SET NULL,
         updated_at timestamptz NOT NULL DEFAULT now()
       )
     `);
     await db.execute(sql`CREATE UNIQUE INDEX idx_agent_registry_unique ON agent_registry (chain, wallet_address, user_id)`);
     await db.execute(sql`
       CREATE UNIQUE INDEX idx_agent_registry_chain_slug ON agent_registry (chain, slug)
+      WHERE is_observatory = true AND is_public = true
+    `);
+    // Migration 0028: one public page per wallet, whatever the letter case.
+    await db.execute(sql`
+      CREATE UNIQUE INDEX idx_agent_registry_page_wallet ON agent_registry (chain, LOWER(wallet_address))
       WHERE is_observatory = true AND is_public = true
     `);
     await db.execute(sql`
@@ -168,16 +185,30 @@ describe.skipIf(!TEST_DB_URL)('ACP links: one meaning for acp_agent_id', () => {
       ]);
     });
 
-    it('updates both rows of a wallet stored in two letter cases and adds none', async () => {
-      await addRegistry({ wallet: ETHY, slug: 'ethy-ai-fc9f1ff5', source: 'virtuals', registryId: '84', acpAgentId: 84 });
+    it("updates the page of a wallet stored in two letter cases, not the row retired as its duplicate", async () => {
+      // Like Ethy AI after migration 0028: the lowercase page kept, the mixed-case one retired.
       await addRegistry({ wallet: ETHY.toLowerCase(), slug: 'ethy-ai', source: 'virtuals', registryId: '19520', acpAgentId: 19520 });
+      await addRegistry({ wallet: ETHY, slug: 'ethy-ai-fc9f1ff5', source: 'virtuals', registryId: '84', acpAgentId: 84, duplicateOf: 1 });
+      await addAcp({ acpId: 84, wallet: ETHY, name: 'Ethy AI', virtualAgentId: 19520, graduated: true });
+
+      const result = await bridgeAcpToObservatory(db);
+      const again = await bridgeAcpToObservatory(db);
+
+      expect(result).toMatchObject({ inserted: 0, updated: 1, failed: 0 });
+      expect(again).toMatchObject({ inserted: 0, updated: 1, failed: 0 });
+      expect(await pagesAt(ETHY)).toEqual([{ slug: 'ethy-ai', acp_agent_id: 84, agent_name: 'Ethy AI' }]);
+      expect(await registryCount()).toBe(2);
+    });
+
+    it('publishes the lowercase row of a wallet with two hidden rows, and only that one', async () => {
+      await addRegistry({ wallet: ETHY, slug: 'ethy-ai-fc9f1ff5', source: 'virtuals', observatory: false });
+      await addRegistry({ wallet: ETHY.toLowerCase(), slug: 'ethy-ai', source: 'virtuals', observatory: false });
       await addAcp({ acpId: 84, wallet: ETHY, name: 'Ethy AI', virtualAgentId: 19520, graduated: true });
 
       const result = await bridgeAcpToObservatory(db);
 
       expect(result).toMatchObject({ inserted: 0, updated: 1, failed: 0 });
-      expect(await linkOf(ETHY)).toEqual([84, 84]);
-      expect(await registryCount()).toBe(2);
+      expect(await pagesAt(ETHY)).toEqual([{ slug: 'ethy-ai', acp_agent_id: 84, agent_name: 'Ethy AI' }]);
     });
 
     it('writes the acp_id, not the launchpad id, on an existing lowercase row', async () => {
