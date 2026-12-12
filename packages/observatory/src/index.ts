@@ -8,3 +8,4 @@ export {
 export { spamFilter, spamExclusionSql, isSpamExcluded } from './spamFilter.js';
 export { diversifyFeed, type FeedItem } from './feed.js';
 export { isShownAgent, summarizeRoster, type RosterRow, type RosterSummary } from './roster.js';
+export { isCurrentAcpRow, joinAcpObservatoryPage } from './acpLink.js';
