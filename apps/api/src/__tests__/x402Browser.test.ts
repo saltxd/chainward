@@ -83,7 +83,7 @@ describe('paid routes opened in a browser', () => {
 
   it('gives /screen its real terms', async () => {
     const html = await (await app.request(`/api/risk/wallet?address=${ADDR}`, { headers: BROWSER })).text();
-    expect(html).toContain('first 500 wallets of your first list');
+    expect(html).toContain('the first check is free');
   });
 
   it('still answers agents with JSON and the payment header', async () => {
