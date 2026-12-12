@@ -1,3 +1,4 @@
+import { isNull } from 'drizzle-orm';
 import { agentRegistry } from '@chainward/db';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
@@ -44,9 +45,11 @@ async function rebuildAgentCache(): Promise<void> {
   const db = getDb();
   const redis = getRedis();
 
+  // A row retired as a duplicate page is not the agent: its page is.
   const agents = await db
     .select({ id: agentRegistry.id, walletAddress: agentRegistry.walletAddress })
-    .from(agentRegistry);
+    .from(agentRegistry)
+    .where(isNull(agentRegistry.duplicateOf));
 
   const pipeline = redis.pipeline();
   pipeline.del(CACHE_KEY);

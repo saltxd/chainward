@@ -164,7 +164,7 @@ async function batchGetTokenBalances(
 async function pollObservatoryBalances() {
   const db = getDb();
   const agents = await db.select().from(agentRegistry);
-  const obsAgents = agents.filter((a) => a.isObservatory && a.chain === 'base');
+  const obsAgents = agents.filter((a) => a.isObservatory && a.chain === 'base' && a.duplicateOf == null);
 
   if (obsAgents.length === 0) return;
 
@@ -197,7 +197,9 @@ async function pollObservatoryBalances() {
 async function pollUserBalances() {
   const db = getDb();
   const agents = await db.select().from(agentRegistry);
-  const userAgents = agents.filter((a) => !a.isObservatory && a.chain === 'base');
+  // A row retired as a duplicate page is hidden (is_observatory false) but is
+  // not a user's agent: polling it stored every snapshot of its wallet twice.
+  const userAgents = agents.filter((a) => !a.isObservatory && a.chain === 'base' && a.duplicateOf == null);
 
   if (userAgents.length === 0) return;
 

@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { Database } from '@chainward/db';
 import { agentSlug, walletSuffixedSlug } from '@chainward/common';
 
@@ -126,6 +126,26 @@ export async function matchWallets(db: Database): Promise<MatchResult> {
 }
 
 /**
+ * `(SELECT id ...)`: the system row that is a Base wallet's observatory page,
+ * whatever letter case it is stored in. The public page if there is one, else
+ * the row stored in lowercase, else the oldest; NULL when there is none. A row
+ * retired as another page's duplicate (duplicate_of, migration 0028) is never
+ * picked, so nothing publishes it again. Updating this one row, not every row
+ * of the wallet, keeps a wallet to one page (idx_agent_registry_page_wallet
+ * would refuse a second).
+ */
+export function pageRowFor(wallet: string): SQL {
+  return sql`(
+    SELECT id FROM agent_registry
+    WHERE chain = 'base' AND user_id = ${SYSTEM_USER_ID}
+      AND LOWER(wallet_address) = LOWER(${wallet})
+      AND duplicate_of IS NULL
+    ORDER BY (is_observatory AND is_public) DESC, (wallet_address = LOWER(wallet_address)) DESC, id
+    LIMIT 1
+  )`;
+}
+
+/**
  * The slug for a new public observatory page: agentSlug(), or its
  * wallet-suffixed form when another wallet's public observatory page already
  * has it (idx_agent_registry_chain_slug would refuse the insert).
@@ -159,8 +179,10 @@ export interface BridgeResult {
 /**
  * Bridge graduated ACP agents into agent_registry as public observatory pages.
  * Only graduates: non-graduated rows are unverified noise. A wallet already in
- * agent_registry (base, system user) under any letter case is updated in
- * place, every such row; a new page is inserted only when there is none.
+ * agent_registry (base, system user) under any letter case has its page row
+ * (pageRowFor) updated in place; a new page is inserted only when there is
+ * none. Updating every row of the wallet republished a retired duplicate, and
+ * an exact-case lookup inserted one.
  */
 export async function bridgeAcpToObservatory(db: Database): Promise<BridgeResult> {
   const rows = await db.execute(sql`
@@ -193,9 +215,7 @@ export async function bridgeAcpToObservatory(db: Database): Promise<BridgeResult
             is_observatory = true,
             is_public = true,
             updated_at = NOW()
-        WHERE chain = 'base'
-          AND user_id = ${SYSTEM_USER_ID}
-          AND LOWER(wallet_address) = LOWER(${r.wallet_address})
+        WHERE id = ${pageRowFor(r.wallet_address)}
         RETURNING id
       `);
       if (rowCount(updated) > 0) {
