@@ -28,6 +28,7 @@ import { handleError } from './middleware/errorHandler.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { x402InFlightLock } from './middleware/x402InFlight.js';
 import { x402NoteChargedGoneClient } from './middleware/x402ClientGone.js';
+import { x402PaymentLog } from './middleware/x402PaymentLog.js';
 import { logger } from './lib/logger.js';
 import { apiHomePage, x402DiscoveryDocument, x402OpenApiDocument, x402PublicUrl } from './lib/x402.js';
 import { walletPaid, walletV1 } from './routes/walletLookup.js';
@@ -169,6 +170,8 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
       ],
     ];
     for (const [path, checkInput] of paidPaths) {
+      // One log line per request that carries a payment header (x402 v1 or v2), whatever answers it.
+      app.use(path, x402PaymentLog(path));
       app.use(path, paidGetOnly);
       app.use(path, checkInput);
       // Logs a settlement whose buyer had disconnected before the answer was sent.
