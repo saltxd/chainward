@@ -986,7 +986,7 @@ interface PaywallExtras {
 const DEFAULT_FREE_LINKS = [
   { label: 'Wallet screening API with a free key, 1,000 lookups a month', href: 'https://chainward.ai/wallet-api' },
   { label: 'Check any address on the web, free', href: 'https://chainward.ai' },
-  { label: 'Screening a payout or airdrop list (the first 500 wallets of your first list are free)', href: 'https://chainward.ai/screen' },
+  { label: 'Screening a payout or airdrop list (the first check is free)', href: 'https://chainward.ai/screen' },
 ];
 
 /**

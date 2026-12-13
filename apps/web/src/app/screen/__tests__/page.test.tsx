@@ -14,10 +14,13 @@ describe('/screen', () => {
     expect(text).toContain('Check a payout list before you pay it');
   });
 
-  it('states the price and the free first batch', () => {
-    expect(text).toContain('first 500 wallets of your first list are free');
-    expect(text).toContain('$0.05 per wallet');
-    expect(text).toContain('$25 minimum');
+  // Same terms as the home page: a free first check, then a quote per list.
+  // No per-wallet rate: the price follows the size of the payout.
+  it('states the free first check and how a list is priced', () => {
+    expect(text).toContain('The first check of your first list is free');
+    expect(text).toContain('quoted by the size of the payout');
+    expect(text).toContain('paid on delivery');
+    expect(text).not.toMatch(/per wallet/);
     expect(text).toMatch(/USDC/);
   });
 

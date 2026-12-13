@@ -7,7 +7,7 @@ import { PressShell, Masthead, PressDateline, Colophon } from '@/components/pres
 
 const TITLE = 'Check a payout list before you pay it';
 const DESCRIPTION =
-  'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We flag the wallets that share a funder, with the transactions behind each group, and any OFAC sanctions hits. The first 500 wallets of your first list are free.';
+  'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We flag the wallets that share a funder, with the transactions behind each group, and any OFAC sanctions hits. The first check is free.';
 
 export const metadata = {
   title: TITLE,
@@ -56,9 +56,10 @@ export default function ScreenPage() {
 
               <h2>Price</h2>
               <p>
-                The first 500 wallets of your first list are free. After that, $0.05 per wallet, $25 minimum, paid in USDC on Base
-                (or USDT or USDC on BNB Chain) to the ChainWard treasury once you have the results. No
-                account, no subscription.
+                The first check of your first list is free: we show you how much of it went to linked
+                wallets, with the clearest groups. After that, each list is quoted by the size of the
+                payout and paid on delivery, in USDC on Base (or USDT or USDC on BNB Chain) to the
+                ChainWard treasury. No account, no subscription.
               </p>
 
               <h2>Limits</h2>

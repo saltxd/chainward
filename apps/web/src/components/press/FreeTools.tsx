@@ -19,7 +19,7 @@ export function FreeTools() {
           </Link>
         </p>
         <p>
-          Paying rewards or an airdrop to a list of wallets? Send us the list first; the first 500 wallets of your first list are free.{' '}
+          Paying rewards or an airdrop to a list of wallets? Send us the list first; the first check is free.{' '}
           <Link href="/screen" className="press-link">
             Screen a list →
           </Link>

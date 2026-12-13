@@ -14,9 +14,9 @@ describe('FreeTools', () => {
     expect(text).toContain('1,000 lookups a month');
   });
 
-  it('offers payout list screening with the free first batch', () => {
+  it('offers payout list screening with the free first check', () => {
     expect(html).toContain('href="/screen"');
-    expect(text).toContain('the first 500 wallets of your first list are free');
+    expect(text).toContain('the first check is free');
   });
 
   it('never calls a wallet safe', () => {
