@@ -16,7 +16,7 @@
     "@chainward/common": "workspace:*",
     "@rainbow-me/rainbowkit": "^2.2.11",
     "@tailwindcss/postcss": "^4.3.5",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.6",
     "@vercel/og": "^0.11.1",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
