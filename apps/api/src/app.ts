@@ -26,6 +26,7 @@ import { paid, requireKnownSlug } from './routes/paid.js';
 import { nearAuthorize } from './routes/nearAuthorize.js';
 import { handleError } from './middleware/errorHandler.js';
 import { rateLimit } from './middleware/rateLimit.js';
+import { canaryBlockCheck, canaryDecoy, DECOY_PATHS, routeNotFound } from './middleware/canary.js';
 import { x402InFlightLock } from './middleware/x402InFlight.js';
 import { x402NoteChargedGoneClient } from './middleware/x402ClientGone.js';
 import { x402PaymentLog } from './middleware/x402PaymentLog.js';
@@ -102,8 +103,16 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   // Request body size limit (1MB)
   app.use('*', bodyLimit({ maxSize: 1024 * 1024 }));
 
+  // An IP a decoy route blocked gets the unknown-route 404 for 24 h, before the
+  // rate limiter spends anything on it (middleware/canary.ts).
+  app.use('*', canaryBlockCheck);
+
   // Rate limiting on API routes (100 req/min per client)
   app.use('/api/*', rateLimit({ max: 100, windowSec: 60, prefix: 'rl:api' }));
+
+  // Canary decoys: routes no client calls. Each answers 404 and records the hit
+  // in the background (log, count, block the IP, alert on valid credentials).
+  for (const path of DECOY_PATHS) app.all(path, canaryDecoy(path));
 
   // Request-timing log for hot read paths so we can spot backend slowdowns
   // (e.g. /base showing blank for 15s on mobile). Logs only when the route
@@ -244,10 +253,8 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   app.route('/api/near', nearAuthorize);
   app.route('/v1', walletV1);
 
-  // 404 handler
-  app.notFound((c) =>
-    c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Route not found' } }, 404),
-  );
+  // 404 handler (the decoys and the block answer with the same one)
+  app.notFound(routeNotFound);
 
   return app;
 }

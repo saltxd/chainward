@@ -69,6 +69,10 @@ spec:
             - name: SENTINEL_RPC
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.canaryAllowIps }}
+            - name: CANARY_ALLOW_IPS
+              value: {{ . | quote }}
+            {{- end }}
             - name: BASE_RPC_FALLBACK_URL
               valueFrom:
                 secretKeyRef:
@@ -157,6 +161,22 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.externalSecret }}
                   key: OPS_API_KEY
+                  optional: true
+            # Canary decoy routes (apps/api/src/middleware/canary.ts). A decoy called with a
+            # valid API key or session posts to the prober's webhook (#alerts, actionable
+            # only; no new secret value). Scanner hits never post there; they post only to
+            # CANARY_SCANNER_DISCORD_WEBHOOK, a quiet channel, if that key is ever added.
+            - name: CANARY_DISCORD_WEBHOOK
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecret }}
+                  key: PROBER_DISCORD_WEBHOOK
+                  optional: true
+            - name: CANARY_SCANNER_DISCORD_WEBHOOK
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecret }}
+                  key: CANARY_SCANNER_DISCORD_WEBHOOK
                   optional: true
             # NEAR payment guard verdict key: a raw ed25519 seed, 64 hex chars.
             # Optional: without it POST /api/near/authorize answers 503

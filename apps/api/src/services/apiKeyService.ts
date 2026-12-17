@@ -111,8 +111,11 @@ export class ApiKeyService {
       .where(and(eq(apiKeys.id, id), eq(apiKeys.userId, userId)));
   }
 
-  /** Validate an API key and return the associated user info. Returns null if invalid. */
-  async validate(rawKey: string): Promise<{ userId: string; scopes: string[] } | null> {
+  /**
+   * Validate an API key and return the associated user info. Returns null if invalid.
+   * keyId and keyPrefix name the key in logs and alerts without the key itself.
+   */
+  async validate(rawKey: string): Promise<{ userId: string; scopes: string[]; keyId: number; keyPrefix: string } | null> {
     if (!rawKey.startsWith(KEY_PREFIX)) return null;
 
     const keyHash = hashKey(rawKey);
@@ -121,6 +124,7 @@ export class ApiKeyService {
       .select({
         id: apiKeys.id,
         userId: apiKeys.userId,
+        keyPrefix: apiKeys.keyPrefix,
         scopes: apiKeys.scopes,
         expiresAt: apiKeys.expiresAt,
       })
@@ -141,7 +145,7 @@ export class ApiKeyService {
       .then(() => {})
       .catch(() => {});
 
-    return { userId: key.userId, scopes: key.scopes };
+    return { userId: key.userId, scopes: key.scopes, keyId: key.id, keyPrefix: key.keyPrefix };
   }
 }
 
