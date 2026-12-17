@@ -17,6 +17,7 @@ imagePullPolicy: Always
 # (in the cluster: the SOPS Secret behind the HelmRelease's valuesFrom). Empty = the env var is not rendered.
 sentinelRpc: ""             # our own Base node, e.g. http://<host>:8545 (api + indexer SENTINEL_RPC)
 riskSelfFlagAllowlist: ""   # comma-separated addresses the risk check never self-flags (api + indexer)
+canaryAllowIps: ""          # comma-separated IPs/CIDRs a canary decoy hit never blocks, e.g. the home WAN address (api CANARY_ALLOW_IPS)
 
 # Pre-upgrade migration hook: runs deploy/run-migrations.sh (idempotent, schema_migrations-tracked) from the
 # chainward-migrate image built by CI at the same commit as the app images. A failed migration fails the upgrade
