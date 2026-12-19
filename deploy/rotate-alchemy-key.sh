@@ -33,6 +33,14 @@ else
   k() { ssh -o BatchMode=yes -o ConnectTimeout=10 "$KUBE_HOST" "kubectl $(printf '%q ' "$@")"; }
 fi
 
+# After a cluster move the old cluster can keep a parked copy of the release and of this Secret. Patching that
+# copy reports success and changes nothing that runs, so refuse a cluster where the api has no ready pod.
+ready="$(k -n "$NS" get deployment api -o 'jsonpath={.status.readyReplicas}' 2>/dev/null || true)"
+if [[ ! "$ready" =~ ^[1-9][0-9]*$ ]]; then
+  echo "No ready api pod in namespace $NS of the cluster kubectl points at: wrong cluster? Set KUBECONFIG and re-run." >&2
+  exit 1
+fi
+
 fp() { printf %s "$1" | shasum -a 256 | cut -c1-12; }
 
 new_key="$(pbpaste | tr -d '[:space:]')"

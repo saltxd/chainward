@@ -37,13 +37,17 @@ mostly raw-`sql` row casts) — errors fail CI, warnings don't.
 
 ## Deployment
 
-K3s cluster, namespace `chainward`, **managed by Flux** (`saltxd/homelab-k3s`, `apps/chainward/helmrelease.yaml`) since 2026-10-11. To ship, push to `main`:
+Kubernetes cluster `citadel-talos` (Talos Linux; moved off K3s on 2026-12-19), namespace `chainward`, **managed by Flux** (`saltxd/homelab-k3s`, `apps/chainward/helmrelease.yaml`) since 2026-10-11.
+
+**Every `kubectl`, `flux` and `helm` command needs `--kubeconfig ~/.kube/citadel-talos.yaml`** (scripts: `KUBECONFIG=~/.kube/citadel-talos.yaml`). The default context still points at the old K3s cluster, which keeps a parked copy of the release (0 pods, the old volumes, a stale copy of the Secrets) as the way back. Never resume, scale up or patch anything there: that would be a second database writer and a second wallet signer. `deploy/rotate-alchemy-key.sh` and `deploy/deploy.sh --migrate-only` refuse a cluster where the api has no ready pod.
+
+To ship, push to `main`:
 
 1. CI "Build & Push" runs lint, typecheck, tests, a secret scan and an image smoke boot, then builds all five images (api, web, indexer, acp-decoder, migrate) into GHCR
 2. Its `bump` job commits the new tag into `homelab-k3s`
 3. Flux upgrades the release: the chart's pre-upgrade hook runs pending migrations, then api, web, indexer and acp-decoder roll
 
-**Never roll images by hand** (`deploy/deploy.sh` without flags, `kubectl set image`): Flux drift detection reverts it. Verify a deploy by the live image tag (`kubectl -n chainward get deploy web -o jsonpath='{..image}'`), not by CI going green. Only one CI run waits per branch: a newer push cancels the pending one, and the bump deploys the branch head. Rollback = revert the bump commit in `homelab-k3s`. `./deploy/deploy.sh --migrate-only` still works for an emergency out-of-band migration.
+**Never roll images by hand** (`deploy/deploy.sh` without flags, `kubectl set image`): Flux drift detection reverts it. Verify a deploy by the live image tag (`kubectl --kubeconfig ~/.kube/citadel-talos.yaml -n chainward get deploy web -o jsonpath='{..image}'`, or `/api/health`), not by CI going green. Only one CI run waits per branch: a newer push cancels the pending one, and the bump deploys the branch head. Rollback = revert the bump commit in `homelab-k3s`. `./deploy/deploy.sh --migrate-only` still works for an emergency out-of-band migration.
 
 **DB migrations:** Add new `.sql` files to `packages/db/src/migrations/` with numeric prefix (e.g., `0007_description.sql`). The migration runner (`deploy/run-migrations.sh`, run by the chart's pre-upgrade hook with `psql -f`, no wrapping transaction) applies them in order and tracks completion in `schema_migrations`. Use `IF NOT EXISTS` / `IF EXISTS` for idempotency.
 
