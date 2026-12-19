@@ -161,6 +161,14 @@ if ! $SKIP_MIGRATE; then
     echo "  [dry-run] Would apply Job: chainward-migrate"
     echo "  [dry-run] Would wait for Job completion (5min timeout)"
   else
+    # A parked copy of the release on another cluster has no database to migrate: refuse it before
+    # creating anything there.
+    ready="$(kubectl -n "$NAMESPACE" get deployment api -o 'jsonpath={.status.readyReplicas}' 2>/dev/null || true)"
+    if [[ ! "$ready" =~ ^[1-9][0-9]*$ ]]; then
+      echo "No ready api pod in namespace $NAMESPACE of the cluster kubectl points at: wrong cluster? Set KUBECONFIG and re-run." >&2
+      exit 1
+    fi
+
     # Create ConfigMaps from actual migration files
     echo "  Creating ConfigMap: chainward-base-schema"
     kubectl -n "$NAMESPACE" create configmap chainward-base-schema \
