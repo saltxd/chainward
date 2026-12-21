@@ -6,8 +6,24 @@
  * Everything is computed once at module load from a fixed seed, so the server
  * render and every visit draw the same scene, with no client JavaScript.
  * Colours come from the `--scene-*` and `--gold` tokens in styles/press.css,
- * so night paper gets a night scene. The fog drift stops under Reduce Motion.
+ * so night paper gets a night scene.
+ *
+ * Motion (CSS on the home page): the fog layers drift at different speeds,
+ * the lantern's beam sweeps slowly, the dashed ring travels around the tower
+ * and the ring and lantern glow breathe. All of it stops under Reduce Motion.
+ *
+ * A filmed loop can replace the drawing: put the files in
+ * apps/web/public/hero/ and set HERO_VIDEO below. The drawn scene stays under
+ * the video as its fallback (and is all a Reduce Motion viewer sees).
  */
+
+/**
+ * A short muted loop to play over the drawn scene, or null for the drawing
+ * alone. Keep it 6 to 10 s and small (under about 2 MB for the mp4), since
+ * phones download it on every first visit. Example:
+ * `{ mp4: '/hero/watchtower.mp4', webm: '/hero/watchtower.webm' }`
+ */
+export const HERO_VIDEO: { mp4: string; webm?: string } | null = null;
 
 const W = 1600;
 const H = 900;
@@ -93,9 +109,13 @@ const FOG_NEAR = fogBand(690, 6, 360);
 
 const LIT = '#f2c36a';
 
-function FogLayer({ fogs, opacity, slow }: { fogs: Fog[]; opacity: number; slow?: boolean }) {
+// The lantern's beam: a narrow wedge from the lantern room, swung by CSS
+// about the lantern (transform-origin 800px 222px in the viewBox).
+const BEAM = `M${CX} 222 L${CX + 760} 150 L${CX + 760} 250 Z`;
+
+function FogLayer({ fogs, opacity, speed }: { fogs: Fog[]; opacity: number; speed: 1 | 2 | 3 | 4 }) {
   return (
-    <g className={slow ? 'hero-fog hero-fog--slow' : 'hero-fog'}>
+    <g className={`hero-fog hero-fog--${speed}`}>
       {fogs.map((e, i) => (
         <ellipse
           key={i}
@@ -111,7 +131,31 @@ function FogLayer({ fogs, opacity, slow }: { fogs: Fog[]; opacity: number; slow?
   );
 }
 
+/** The hero picture: the drawn scene, with the filmed loop over it once there is one. */
 export function HeroScene() {
+  return (
+    <>
+      <HeroDrawing />
+      {HERO_VIDEO && (
+        <video
+          className="hero-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          tabIndex={-1}
+        >
+          {HERO_VIDEO.webm && <source src={HERO_VIDEO.webm} type="video/webm" />}
+          <source src={HERO_VIDEO.mp4} type="video/mp4" />
+        </video>
+      )}
+    </>
+  );
+}
+
+function HeroDrawing() {
   return (
     <svg
       className="hero-scene"
@@ -134,6 +178,10 @@ export function HeroScene() {
           <stop offset="0" stopColor={LIT} stopOpacity="0.55" />
           <stop offset="1" stopColor={LIT} stopOpacity="0" />
         </radialGradient>
+        <linearGradient id="hero-beam-g" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={LIT} stopOpacity="0.5" />
+          <stop offset="1" stopColor={LIT} stopOpacity="0" />
+        </linearGradient>
         <linearGradient id="hero-fade-g" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style={{ stopColor: 'var(--paper)', stopOpacity: 0 }} />
           <stop offset="0.55" style={{ stopColor: 'var(--paper)', stopOpacity: 0.85 }} />
@@ -144,17 +192,18 @@ export function HeroScene() {
       <rect width={W} height={H} fill="url(#hero-sky-g)" />
       <ellipse cx={CX} cy="260" rx="520" ry="220" fill="url(#hero-fog-g)" opacity="0.55" />
       <path d={RIDGE_FAR} style={{ fill: 'var(--scene-ridge-far)' }} />
-      <FogLayer fogs={FOG_FAR} opacity={0.8} />
+      <FogLayer fogs={FOG_FAR} opacity={0.8} speed={1} />
       <path d={RIDGE_MID} style={{ fill: 'var(--scene-ridge-mid)' }} />
-      <FogLayer fogs={FOG_MID} opacity={0.75} slow />
+      <FogLayer fogs={FOG_MID} opacity={0.75} speed={2} />
 
       {/* The rise the tower stands on, and the far half of its ring. */}
       <path
         d="M500 560 Q620 470 720 438 Q800 420 880 438 Q980 470 1100 560 Z"
         style={{ fill: 'var(--scene-ridge-near)' }}
       />
-      <path d={ringArc(170, 32, true)} fill="none" style={{ stroke: 'var(--gold)' }} strokeWidth="1.6" />
+      <path className="hero-ring" d={ringArc(170, 32, true)} fill="none" style={{ stroke: 'var(--gold)' }} strokeWidth="1.6" />
       <path
+        className="hero-ring-dash"
         d={ringArc(196, 38, true)}
         fill="none"
         style={{ stroke: 'var(--gold)' }}
@@ -163,8 +212,9 @@ export function HeroScene() {
         opacity="0.75"
       />
 
-      {/* The watchtower: a tapered shaft, a gallery deck, a lit lantern room. */}
-      <circle cx={CX} cy="216" r="70" fill="url(#hero-glow-g)" />
+      {/* The lantern's beam, then the watchtower: a tapered shaft, a gallery deck, a lit lantern room. */}
+      <path className="hero-beam" d={BEAM} fill="url(#hero-beam-g)" />
+      <circle className="hero-glow" cx={CX} cy="216" r="70" fill="url(#hero-glow-g)" />
       <g style={{ fill: 'var(--scene-tower)' }}>
         <path d="M785 432 L815 432 L810 250 L790 250 Z" />
         <rect x="778" y="238" width="44" height="12" />
@@ -177,8 +227,9 @@ export function HeroScene() {
       <rect x="798" y="352" width="4" height="9" fill={LIT} opacity="0.5" />
 
       {/* The near half of the ring, in front of the tower. */}
-      <path d={ringArc(170, 32, false)} fill="none" style={{ stroke: 'var(--gold)' }} strokeWidth="1.8" />
+      <path className="hero-ring" d={ringArc(170, 32, false)} fill="none" style={{ stroke: 'var(--gold)' }} strokeWidth="1.8" />
       <path
+        className="hero-ring-dash hero-ring-dash--near"
         d={ringArc(196, 38, false)}
         fill="none"
         style={{ stroke: 'var(--gold)' }}
@@ -187,9 +238,9 @@ export function HeroScene() {
         opacity="0.75"
       />
 
-      <FogLayer fogs={FOG_LOW} opacity={0.55} />
+      <FogLayer fogs={FOG_LOW} opacity={0.55} speed={3} />
       <path d={RIDGE_NEAR} style={{ fill: 'var(--scene-ridge-front)' }} />
-      <FogLayer fogs={FOG_NEAR} opacity={0.5} slow />
+      <FogLayer fogs={FOG_NEAR} opacity={0.5} speed={4} />
       {/* Dissolve into the paper, where the headline starts. */}
       <rect y="560" width={W} height="340" fill="url(#hero-fade-g)" />
     </svg>
