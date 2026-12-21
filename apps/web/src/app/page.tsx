@@ -6,11 +6,23 @@
  * newest findings, dated, then the paste-an-address check. Then launchpads and
  * bots, the quiet Intel Brief offer, how to read a report, and the recent
  * wallet checks.
+ *
+ * The page opens on a foggy watchtower scene (HeroScene) with the nameplate
+ * over it; the headline starts where the scene dissolves into the paper. Gold
+ * is the hero's one warm accent (labels, bullets, the Pay and Hold seals).
  */
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon, BriefOffer, OnTheRecord } from '@/components/press';
+import {
+  PressShell,
+  Masthead,
+  PressDateline,
+  Colophon,
+  BriefOffer,
+  OnTheRecord,
+  HeroScene,
+} from '@/components/press';
 import { getAllDecodes } from '@/lib/decodes';
 import { watchWalletHref } from '@/lib/watch';
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '@/lib/siteCopy';
@@ -60,13 +72,15 @@ function shortDate(dateStr: string): string {
   return `${d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${d.getUTCDate()}`;
 }
 
-const PRINCIPLES = [
+const PRINCIPLES: { k: string; v: string; seal?: 'Pay' | 'Hold' }[] = [
   {
     k: 'Pay means nothing turned up',
+    seal: 'Pay',
     v: "Pay means we found nothing on-chain against paying in the last 30 days (14 on BNB Chain). It isn't a guarantee, so for a big payment, start small.",
   },
   {
     k: 'Hold means look closer',
+    seal: 'Hold',
     v: 'Hold means something should make you stop, like USDC left sitting in a wallet that has gone quiet. The report names it.',
   },
   {
@@ -101,13 +115,20 @@ export default async function CheckHomePage({
       />
       <PressDateline />
 
+      {/* The picture: an original foggy scene, with the nameplate over its sky. */}
+      <div className="home-scene">
+        <HeroScene />
+        <div className="press-wrap home-scene-mast">
+          <Masthead />
+        </div>
+      </div>
+
       <div className="press-wrap">
-        <Masthead />
 
         {/* The buyer who pays: a program with a payout date and a number to defend. */}
         <section className="home-hero" aria-label="For reward programs">
           <div className="home-hero-lead">
-            <div className="press-fileno">
+            <div className="press-fileno home-label">
               For reward programs <span className="ph-dateline-sep">·</span> Free first check
             </div>
             <h1 className="home-title press-display">
@@ -132,7 +153,7 @@ export default async function CheckHomePage({
             <div className="home-cta">
               <a
                 href="mailto:hello@chainward.ai?subject=Free%20first%20check"
-                className="press-btn"
+                className="press-btn home-cta-btn"
               >
                 Ask for a free first check →
               </a>
@@ -154,7 +175,7 @@ export default async function CheckHomePage({
         {/* Proof, dated, so a visitor can see the method at work and the site alive. */}
         <section className="home-latest" aria-label="Latest findings">
           <div className="home-latest-head">
-            <span className="press-label">Latest findings</span>
+            <span className="press-label home-label">Latest findings</span>
             <Link href="/decodes" className="press-link">
               All findings →
             </Link>
@@ -186,7 +207,7 @@ export default async function CheckHomePage({
         {/* The free way in, for anyone: paste an address, get the answer. */}
         <section className="home-free" aria-label="Free check">
           <div className="home-hero-lead">
-            <div className="press-fileno">
+            <div className="press-fileno home-label">
               Free check <span className="ph-dateline-sep">·</span> Base and BNB Chain
             </div>
             <h2 className="home-free-title press-display">
@@ -276,7 +297,14 @@ export default async function CheckHomePage({
           <dl className="home-principles">
             {PRINCIPLES.map((p) => (
               <div key={p.k} className="home-principle">
-                <dt className="home-principle-k">{p.k}</dt>
+                <dt className="home-principle-k">
+                  {p.seal && (
+                    <span className={`home-seal home-seal--${p.seal.toLowerCase()}`} aria-hidden>
+                      {p.seal}
+                    </span>
+                  )}
+                  {p.k}
+                </dt>
                 <dd className="home-principle-v">{p.v}</dd>
               </div>
             ))}
@@ -306,8 +334,123 @@ export default async function CheckHomePage({
       </div>
 
       <style>{`
+        /* The scene: about four fifths of a phone screen, cropped around the tower. */
+        .home-scene {
+          position: relative;
+          height: min(80vh, 720px);
+          min-height: 460px;
+          overflow: hidden;
+        }
+        .home-scene .hero-scene {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          display: block;
+        }
+        .home-scene-mast {
+          position: relative;
+          z-index: 1;
+        }
+        .home-scene .ph-nav a:not(.ph-nav-signin) {
+          font-family: var(--font-text);
+          font-style: italic;
+          font-size: 15px;
+          letter-spacing: 0;
+          text-transform: none;
+        }
+        .hero-fog {
+          animation: hero-drift 48s ease-in-out infinite alternate;
+        }
+        .hero-fog--slow {
+          animation-duration: 66s;
+          animation-direction: alternate-reverse;
+        }
+        @keyframes hero-drift {
+          from { transform: translateX(-40px); }
+          to { transform: translateX(40px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hero-fog { animation: none; }
+        }
+
+        /* The headline starts in the fog, where the scene meets the paper. */
         .home-hero {
-          padding: 44px 0 40px;
+          position: relative;
+          z-index: 1;
+          margin-top: -150px;
+          padding: 0 0 40px;
+        }
+        @media (max-width: 720px) {
+          .home-hero { margin-top: -110px; }
+        }
+
+        /* Section labels: small italic serif after a gold hairline. */
+        .home-label {
+          font-family: var(--font-text);
+          font-style: italic;
+          font-size: 16px;
+          letter-spacing: 0;
+          text-transform: none;
+          color: var(--gold-text);
+          display: inline-flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .home-label::before {
+          content: '';
+          width: 34px;
+          height: 1px;
+          background: var(--gold);
+        }
+        .home-label .ph-dateline-sep { color: var(--gold); }
+        .home-hero .home-kicker { color: var(--ink-soft); }
+        .home-cta-btn {
+          font-family: var(--font-text);
+          font-style: italic;
+          font-size: 18px;
+          letter-spacing: 0;
+          text-transform: none;
+          border-radius: 999px;
+          padding: 12px 26px;
+        }
+        .home-hero .press-link,
+        .home-latest .press-link {
+          font-family: var(--font-text);
+          font-style: italic;
+          font-size: 16px;
+          letter-spacing: 0;
+          color: var(--gold-text);
+        }
+        .home-hero .press-link:hover,
+        .home-latest .press-link:hover { border-bottom-color: var(--gold); }
+        .home-hero .home-proof .press-link { font-size: 15px; }
+
+        /* Pay and Hold as gold seals; Hold keeps an oxblood dot. */
+        .home-seal {
+          position: relative;
+          display: inline-grid;
+          place-items: center;
+          width: 46px;
+          height: 46px;
+          margin-right: 14px;
+          vertical-align: middle;
+          border-radius: 50%;
+          border: 1.5px solid var(--gold);
+          box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--gold);
+          font-size: 15px;
+          font-style: italic;
+          color: var(--ink);
+        }
+        .home-seal--hold::after {
+          content: '';
+          position: absolute;
+          top: 3px;
+          right: 3px;
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: var(--oxblood);
         }
         .home-hero-lead {
           max-width: 820px;
@@ -378,10 +521,12 @@ export default async function CheckHomePage({
           content: '';
           position: absolute;
           left: 0;
-          top: 0.8em;
-          width: 7px;
-          height: 7px;
-          background: var(--oxblood);
+          top: 0.62em;
+          width: 9px;
+          height: 9px;
+          box-sizing: border-box;
+          border: 1.5px solid var(--gold);
+          border-radius: 50%;
         }
         .home-points strong { color: var(--ink); font-weight: 640; }
         .home-intake-row {
@@ -456,6 +601,8 @@ export default async function CheckHomePage({
         }
         .home-principle:first-child { border-top: 0; padding-top: 0; }
         .home-principle-k {
+          display: flex;
+          align-items: center;
           font-family: var(--font-display), Georgia, serif;
           font-style: italic;
           font-size: 20px;
@@ -536,8 +683,7 @@ export default async function CheckHomePage({
           align-items: baseline;
           justify-content: space-between;
           gap: 16px;
-          padding-top: 20px;
-          border-top: 1px solid var(--rule);
+          padding-top: 4px;
         }
 
         .home-door {

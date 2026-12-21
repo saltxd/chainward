@@ -12,6 +12,7 @@
      --rule / --rule-strong           hairline ledger rules
      --oxblood                        the single signal color (flags, stamps)
      --seal                           deep green, verified/receipt marks ONLY
+     --gold / --gold-text             warm accent of the home hero only
    ──────────────────────────────────────────────────────────────────────── */
 
 .press {
@@ -31,6 +32,22 @@
   --oxblood-wash: rgba(122, 32, 22, 0.06);
 
   --seal: #2e5637;
+
+  /* Gold: the one warm accent of the home hero (its survey ring, labels,
+     bullets and the Pay/Hold seals). --gold-text is the shade that reads as
+     text on paper (5.3:1). */
+  --gold: #a87a2c;
+  --gold-text: #7a571a;
+
+  /* The home hero's foggy scene (components/press/HeroScene.tsx). */
+  --scene-sky-top: #efece5;
+  --scene-sky-low: #cfd1cb;
+  --scene-ridge-far: #adb4b1;
+  --scene-ridge-mid: #848e8b;
+  --scene-ridge-near: #566160;
+  --scene-ridge-front: #313938;
+  --scene-fog: #f6f3ec;
+  --scene-tower: #646c6a;
 
   --sev-high: #7a2016;
   --sev-medium: #8a5a12;
@@ -73,6 +90,18 @@ body:has(.press) {
     --oxblood-wash: rgba(215, 122, 99, 0.1);
 
     --seal: #86b590;
+
+    --gold: #d2a552;
+    --gold-text: #e0b867;
+
+    --scene-sky-top: #1b2023;
+    --scene-sky-low: #283033;
+    --scene-ridge-far: #252c2e;
+    --scene-ridge-mid: #1c2224;
+    --scene-ridge-near: #14191a;
+    --scene-ridge-front: #0c0f10;
+    --scene-fog: #8a9490;
+    --scene-tower: #2b3233;
 
     --sev-high: #d77a63;
     --sev-medium: #d6a24e;
