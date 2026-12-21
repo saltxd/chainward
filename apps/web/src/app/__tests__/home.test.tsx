@@ -119,6 +119,16 @@ describe('home page', () => {
     expect(recent).toBeGreaterThan(html.indexOf('How to read a report'));
   });
 
+  // The foggy watchtower scene is decoration: it comes before the headline and
+  // is hidden from screen readers, so the sentence is still the first thing read.
+  it('opens on the hero scene, hidden from screen readers, above the headline', async () => {
+    const { html } = await render();
+    const scene = html.indexOf('class="hero-scene"');
+    expect(scene).toBeGreaterThan(-1);
+    expect(scene).toBeLessThan(html.indexOf('<h1'));
+    expect(html.slice(scene, html.indexOf('>', scene))).toContain('aria-hidden="true"');
+  });
+
   it('uses no em dashes in the hero, the free check or the platforms section', async () => {
     const { text, hero, door } = await render();
     expect(text.slice(0, text.indexOf('How to read a report'))).not.toContain('—');
