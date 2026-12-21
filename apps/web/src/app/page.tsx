@@ -10,6 +10,8 @@
  * The page opens on a foggy watchtower scene (HeroScene) with the nameplate
  * over it; the headline starts where the scene dissolves into the paper. Gold
  * is the hero's one warm accent (labels, bullets, the Pay and Hold seals).
+ * The scene moves (fog, beam, ring) unless the viewer asks for reduced motion,
+ * and can carry a filmed loop: see HERO_VIDEO in components/press/HeroScene.
  */
 
 import type { Metadata } from 'next';
@@ -359,19 +361,57 @@ export default async function CheckHomePage({
           letter-spacing: 0;
           text-transform: none;
         }
-        .hero-fog {
-          animation: hero-drift 48s ease-in-out infinite alternate;
+        /* The filmed loop, when there is one, covers the drawing. */
+        .home-scene .hero-video {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center bottom;
+          display: block;
         }
-        .hero-fog--slow {
-          animation-duration: 66s;
-          animation-direction: alternate-reverse;
-        }
+
+        /* Motion: fog layers drift at four speeds, the beam sweeps, the dashed
+           ring travels around the tower, the ring and lantern glow breathe. */
+        .hero-fog { animation: hero-drift 26s ease-in-out infinite alternate; }
+        .hero-fog--2 { animation-duration: 34s; animation-direction: alternate-reverse; }
+        .hero-fog--3 { animation-duration: 21s; }
+        .hero-fog--4 { animation-duration: 29s; animation-direction: alternate-reverse; }
         @keyframes hero-drift {
-          from { transform: translateX(-40px); }
-          to { transform: translateX(40px); }
+          from { transform: translateX(-120px); opacity: 0.8; }
+          50% { opacity: 1; }
+          to { transform: translateX(120px); opacity: 0.85; }
+        }
+        .hero-beam {
+          transform-box: view-box;
+          transform-origin: 800px 222px;
+          transform: rotate(-35deg);
+          opacity: 0.35;
+          animation: hero-sweep 18s ease-in-out infinite alternate;
+        }
+        @keyframes hero-sweep {
+          from { transform: rotate(-35deg); }
+          to { transform: rotate(-145deg); }
+        }
+        .hero-ring-dash { animation: hero-orbit 14s linear infinite; }
+        .hero-ring-dash--near { animation-direction: reverse; }
+        @keyframes hero-orbit {
+          to { stroke-dashoffset: -220; }
+        }
+        .hero-ring,
+        .hero-glow { animation: hero-breathe 5s ease-in-out infinite alternate; }
+        @keyframes hero-breathe {
+          from { opacity: 0.55; }
+          to { opacity: 1; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .hero-fog { animation: none; }
+          .hero-fog,
+          .hero-beam,
+          .hero-ring-dash,
+          .hero-ring,
+          .hero-glow { animation: none; }
+          .home-scene .hero-video { display: none; }
         }
 
         /* The headline starts in the fog, where the scene meets the paper. */

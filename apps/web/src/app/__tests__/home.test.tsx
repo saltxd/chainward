@@ -129,6 +129,20 @@ describe('home page', () => {
     expect(html.slice(scene, html.indexOf('>', scene))).toContain('aria-hidden="true"');
   });
 
+  // The scene moves (fog, beam, ring), and every animation stops for a viewer
+  // who asks for reduced motion.
+  it('stops the hero motion under Reduce Motion', async () => {
+    const { html } = await render();
+    const start = html.indexOf('.hero-fog {');
+    expect(start).toBeGreaterThan(-1);
+    const css = html.slice(start, html.indexOf('</style>', start));
+    const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    for (const cls of ['.hero-fog', '.hero-beam', '.hero-ring-dash', '.hero-ring', '.hero-glow']) {
+      expect(reduce).toContain(cls);
+    }
+    expect(reduce).toContain('animation: none');
+  });
+
   it('uses no em dashes in the hero, the free check or the platforms section', async () => {
     const { text, hero, door } = await render();
     expect(text.slice(0, text.indexOf('How to read a report'))).not.toContain('—');
