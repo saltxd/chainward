@@ -5,9 +5,10 @@
  *
  * It tells the story with one picture and one red thread: a queue of identical
  * men waiting to be paid (hero), the same queue from above, a circle, which
- * breaks into the 19,900 wallets of a published investigation (Ring), how linked
- * wallets give themselves away, why a spot check misses them (TwoEnds), what a
- * program sends and gets, the usual questions, and the form at the end of the thread. Nothing follows it: the free
+ * breaks into the 19,900 wallets of a published investigation (Ring), how often
+ * that happens (Queues), how linked wallets give themselves away, why a spot
+ * check misses them (TwoEnds), what a program sends and gets, the usual
+ * questions, and the form at the end of the thread. Nothing follows it: the free
  * wallet check has its own page (/check).
  *
  * The page is black in light mode too (PressShell tone="night"): the film is.
@@ -31,6 +32,8 @@ import { Cut } from './_home/cut';
 import { TwoEnds } from './_home/two-ends';
 import { Film, Torch } from './_home/film';
 import { Follow } from './_home/follow';
+import { CIRCLED, READ, STRAIGHT } from './_home/queues';
+import { Queues } from './_home/queues-view';
 import { Ring } from './_home/ring';
 import { Thread, type Knot } from './_home/thread';
 import './_home/home.css';
@@ -115,7 +118,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'What if nothing is linked?',
-    a: 'Then that is what we tell you. The first check costs you nothing either way.',
+    a: `Then that is what we tell you. It was the answer at ${STRAIGHT} of the ${READ.length} projects we read in December. The first check costs you nothing either way.`,
   },
   {
     q: 'Will you publish what you find?',
@@ -132,8 +135,10 @@ const QUESTIONS: { q: string; a: string }[] = [
 ];
 
 // The thread, section by section. Each one starts where the one before it ended.
+const T_OFTEN: Knot[] = [[0.5, 0], [0.93, 0.2], [0.93, 0.72], [0.5, 1]];
+const T_OFTEN_NARROW: Knot[] = [[0.5, 0], [0.97, 0.08], [0.97, 1]];
 const T_TELLS: Knot[] = [[0.5, 0], [0.8, 0.075], [0.585, 0.2], [0.43, 0.44], [0.59, 0.7], [0.5, 0.92], [0.52, 1]];
-const T_TELLS_NARROW: Knot[] = [[0.5, 0], [0.97, 0.03], [0.97, 0.36], [0.03, 0.44], [0.03, 0.68], [0.97, 0.76], [0.97, 1]];
+const T_TELLS_NARROW: Knot[] = [[0.97, 0], [0.97, 0.36], [0.03, 0.44], [0.03, 0.68], [0.97, 0.76], [0.97, 1]];
 const T_ENDS: Knot[] = [[0.52, 0], [0.69, 0.16], [0.69, 0.7], [0.52, 1]];
 const T_ENDS_NARROW: Knot[] = [[0.97, 0], [0.97, 1]];
 const T_GIVE: Knot[] = [[0.52, 0], [0.47, 0.5], [0.985, 1]];
@@ -210,7 +215,7 @@ export default function HomePage() {
           <div className="ring-in">
             <h2 className="ring-number press-display">19,900</h2>
             <p>
-              wallets took part in one points program. 483,738 jobs. $25.4 million moved. From the outside, a hit.
+              wallets took part in one project&apos;s rewards. 483,738 jobs. $25.4 million moved. From the outside, a hit.
             </p>
           </div>
         </article>
@@ -233,6 +238,32 @@ export default function HomePage() {
           </div>
         </article>
       </Ring>
+
+      {/* Was that one project, or is it common? Everything we read in December, the clean ones too. */}
+      <section className="often" aria-label="How often it happens">
+        <Thread knots={T_OFTEN} narrow={T_OFTEN_NARROW} />
+        <div className="press-wrap">
+          <h2 className="press-display">
+            <span>That was one project.</span> <span>In December we read {READ.length} more.</span>
+          </h2>
+          <Queues />
+          <div className="often-read">
+            <p className="often-tied">
+              <b>{CIRCLED}</b> <strong>had a circle in them.</strong>{' '}
+              <span>
+                Some of the rewards were going to wallets that look like one person, or to the same money going round.
+              </span>
+            </p>
+            <p>
+              <b>{STRAIGHT}</b> <strong>were just queues.</strong>{' '}
+              <span>We tested them too, and found nothing we would stand behind.</span>
+            </p>
+            <p className="often-note">
+              We picked them ourselves, so this is not a survey. We don&apos;t name them.
+            </p>
+          </div>
+        </div>
+      </section>
 
       {/* How linked wallets show: three measured facts from the same investigation. */}
       <section className="tells" aria-label="How they give themselves away">
