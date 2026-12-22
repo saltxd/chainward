@@ -328,7 +328,8 @@ export default async function HomePage({
                 </tbody>
               </table>
               <figcaption>
-                An example, with three groups from our <Link href={TERMIX}>published investigation</Link>.
+                Three groups from our <Link href={TERMIX}>published investigation</Link>.{' '}
+                <Link href="/screen#sample">See the whole page</Link>.
               </figcaption>
             </figure>
           </div>

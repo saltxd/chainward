@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AskForm } from '../_home/ask-form';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { SamplePage } from './sample-page';
 
 // One offer, sold by email: check a list of wallets before paying them. Fulfilled
 // with `pnpm payout:screen` (packages/decode/src/payout-screen.ts), the funding
@@ -36,6 +37,8 @@ export default function ScreenPage() {
             </p>
             <AskForm placement="screen" />
           </header>
+
+          <SamplePage />
 
           <div className="da-body press-measure">
             <div className="decode-prose">
@@ -94,9 +97,7 @@ export default function ScreenPage() {
         .da { padding-top: 44px; }
         .da-header .ask { margin-top: 34px; }
         .da-header {
-          padding-bottom: 28px;
-          border-bottom: 1px solid var(--rule-strong);
-          margin-bottom: 40px;
+          margin-bottom: 72px;
         }
         .da-title {
           margin: 16px 0 0;
