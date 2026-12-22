@@ -109,3 +109,48 @@ jobs:
           echo "published=$published skipped=$skipped failed=$failed" >> "$GITHUB_STEP_SUMMARY"
           echo "published=$published skipped=$skipped failed=$failed"
           [ "$failed" -eq 0 ]
+
+  # The MCP Registry keeps its own copy of packages/mcp-server/server.json, so
+  # it goes stale unless each release is sent to it. Runs only when the version
+  # in server.json is not listed yet. Login is this repo's GitHub identity
+  # (OIDC): no key to store.
+  mcp-registry:
+    needs: publish
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # the registry logs in with it
+    env:
+      PUBLISHER_VERSION: v1.8.28
+      PUBLISHER_SHA256: 8ba42ca239ce11eea875c006dd258e7992ee0bbac2ebc8adcb3a5aeeb9493943
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Is this version listed already?
+        id: listed
+        working-directory: packages/mcp-server
+        run: |
+          set -euo pipefail
+          name=$(jq -r .name server.json)
+          version=$(jq -r .version server.json)
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 \
+            "https://registry.modelcontextprotocol.io/v0/servers/$(jq -rn --arg n "$name" '$n|@uri')/versions/$version")
+          case "$code" in
+            200) echo "= $name@$version already in the MCP Registry"; echo "publish=false" >> "$GITHUB_OUTPUT" ;;
+            404) echo "$name@$version is not listed yet"; echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::the MCP Registry answered $code"; exit 1 ;;
+          esac
+
+      - name: Publish to the MCP Registry
+        if: steps.listed.outputs.publish == 'true'
+        working-directory: packages/mcp-server
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${PUBLISHER_VERSION}/$archive"
+          echo "$PUBLISHER_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish
