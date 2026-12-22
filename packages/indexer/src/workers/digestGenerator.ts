@@ -2,7 +2,7 @@ import { Worker, type Job } from 'bullmq';
 import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
 import { renderDigestDiscord, type DigestSummary } from '@chainward/common';
-import { isCurrentAcpRow, joinAcpObservatoryPage } from '@chainward/observatory';
+import { isCurrentAcpRow, joinAcpObservatoryPage, walletRows } from '@chainward/observatory';
 import { getRedis } from '../lib/redis.js';
 import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
@@ -512,7 +512,7 @@ async function buildSpotlight(weekStart: string, weekEnd: string, priorWeekStart
     const gasRows = await db.execute(sql`
       SELECT COALESCE(SUM(CAST(gas_cost_usd AS numeric)), 0) AS gas
       FROM transactions
-      WHERE LOWER(wallet_address) = LOWER(${onchainWallet})
+      WHERE ${walletRows(onchainWallet)}
         AND timestamp >= ${weekStart}::date
         AND timestamp < ${weekEnd}::date
     `);
@@ -543,7 +543,7 @@ async function buildSpotlight(weekStart: string, weekEnd: string, priorWeekStart
   const gasRows = await db.execute(sql`
     SELECT COALESCE(SUM(CAST(gas_cost_usd AS numeric)), 0) AS gas
     FROM transactions
-    WHERE LOWER(wallet_address) = LOWER(${onchainWallet})
+    WHERE ${walletRows(onchainWallet)}
       AND timestamp >= ${weekStart}::date
       AND timestamp < ${weekEnd}::date
   `);
@@ -561,7 +561,7 @@ async function buildSpotlight(weekStart: string, weekEnd: string, priorWeekStart
   const protocolRows = await db.execute(sql`
     SELECT protocol_name, COUNT(*) AS cnt
     FROM transactions
-    WHERE LOWER(wallet_address) = LOWER(${onchainWallet})
+    WHERE ${walletRows(onchainWallet)}
       AND timestamp >= ${weekStart}::date
       AND timestamp < ${weekEnd}::date
       AND protocol_name IS NOT NULL

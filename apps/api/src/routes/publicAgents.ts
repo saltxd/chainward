@@ -5,7 +5,7 @@ import { agentRegistry, transactions } from '@chainward/db';
 import { getDb } from '../lib/db.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { spamFilter, notAirdropDust, publicRowsSql } from '@chainward/observatory';
+import { spamFilter, notAirdropDust, publicRowsSql, walletRows } from '@chainward/observatory';
 import { findDecodesForAddress } from '../lib/decodeManifest.js';
 import { SYSTEM_USER_ID } from '../lib/systemUser.js';
 
@@ -86,7 +86,7 @@ publicAgents.get('/:wallet', async (c) => {
       .from(transactions)
       .where(
         and(
-          sql`lower(${transactions.walletAddress}) = ${wallet}`,
+          walletRows(wallet, transactions.walletAddress),
           gte(transactions.timestamp, dayAgo),
           spam,
         ),
@@ -101,7 +101,7 @@ publicAgents.get('/:wallet', async (c) => {
       .from(transactions)
       .where(
         and(
-          sql`lower(${transactions.walletAddress}) = ${wallet}`,
+          walletRows(wallet, transactions.walletAddress),
           gte(transactions.timestamp, weekAgo),
           spam,
         ),
@@ -114,7 +114,7 @@ publicAgents.get('/:wallet', async (c) => {
         last(balance_usd, timestamp) AS balance_usd,
         last(balance_raw, timestamp) AS balance_raw
       FROM balance_snapshots
-      WHERE lower(wallet_address) = ${wallet} AND timestamp >= ${weekAgoIso}::timestamptz
+      WHERE ${walletRows(wallet)} AND timestamp >= ${weekAgoIso}::timestamptz
       GROUP BY bucket, token_symbol, token_address
       ORDER BY bucket ASC
     `),
@@ -126,7 +126,7 @@ publicAgents.get('/:wallet', async (c) => {
         coalesce(sum(gas_cost_usd), 0) AS total_gas_usd,
         coalesce(avg(gas_cost_usd), 0) AS avg_gas_usd
       FROM transactions
-      WHERE lower(wallet_address) = ${wallet} AND timestamp >= ${thirtyDaysAgoIso}::timestamptz
+      WHERE ${walletRows(wallet)} AND timestamp >= ${thirtyDaysAgoIso}::timestamptz
         ${publicRowsSql('transactions')}
       GROUP BY bucket ORDER BY bucket ASC
     `),
@@ -136,7 +136,7 @@ publicAgents.get('/:wallet', async (c) => {
       SELECT timestamp, chain, tx_hash, block_number, wallet_address, direction,
         counterparty, token_symbol, amount_usd, gas_cost_usd, tx_type,
         method_name, status
-      FROM transactions WHERE lower(wallet_address) = ${wallet}
+      FROM transactions WHERE ${walletRows(wallet)}
         ${publicRowsSql('transactions')}
       ORDER BY timestamp DESC LIMIT 20
     `),
