@@ -1,11 +1,11 @@
 ---
 name: chainward
-description: Monitor AI agent wallets on Base. Register wallets, check health scores, view transactions, manage alerts, and watch live feeds.
+description: Monitor AI agent wallets on Base. Register wallets, check balances and gas spend, view transactions, manage alerts, and watch live feeds.
 homepage: https://chainward.ai
 metadata: { "openclaw": { "emoji": "🛡️", "requires": { "bins": ["chainward"], "env": ["CHAINWARD_API_KEY"] }, "primaryEnv": "CHAINWARD_API_KEY", "install": [{ "id": "chainward-npm", "kind": "node", "package": "@chainward/cli", "bins": ["chainward"], "label": "Install ChainWard CLI" }] } }
 ---
 
-# ChainWard — AI Agent Wallet Monitoring
+# ChainWard: AI Agent Wallet Monitoring
 
 Monitor autonomous AI agent wallets on Base chain. Track transactions, gas spend, balances, and get alerts when something goes wrong.
 
@@ -17,7 +17,7 @@ If `chainward status` fails with an auth error, run login first:
 chainward login
 ```
 
-The API key is entered interactively. Users get one at chainward.ai → Settings → Generate Key.
+The API key is entered interactively. Users get one by signing in at https://chainward.ai/login, then Settings, Generate key (read and write scopes).
 
 ## Commands
 
@@ -76,7 +76,7 @@ Shows all configured alert rules with agent, type, threshold, delivery channels,
 chainward alerts create
 ```
 
-Interactive wizard — selects agent, alert type (large_transfer, balance_drop, gas_spike, failed_tx, inactivity, new_contract, idle_balance), threshold, and delivery channel (Discord, Telegram, or webhook).
+Interactive wizard: selects agent, alert type (large_transfer, balance_drop, gas_spike, failed_tx, inactivity, new_contract, idle_balance), threshold, and delivery channel (Discord, Telegram, or webhook).
 
 ### Watch live feed
 

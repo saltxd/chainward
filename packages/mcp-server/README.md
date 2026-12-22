@@ -2,18 +2,26 @@
 
 [![npm](https://img.shields.io/npm/v/chainward-mcp-server.svg)](https://www.npmjs.com/package/chainward-mcp-server)
 
-Model Context Protocol server for ChainWard: check an address on Base or BNB Chain before you pay it, and query ChainWard's intelligence on AI-agent wallets on Base.
+Model Context Protocol server for ChainWard: check an address on Base or BNB Chain before you pay it, rug-check a Base token before you buy it, and look up AI-agent wallets on Base.
 
-ChainWard labels AI-agent wallets, tracks their on-chain activity in real time, and publishes investigative Decodes. This package lets any MCP-compatible assistant (Claude Desktop, Cursor, Claude Code, Codex, ChatGPT) query that intelligence in plain language, without leaving the chat.
+ChainWard labels AI-agent wallets, reads their on-chain activity, and publishes investigative Decodes. This server lets any MCP client (Claude Code, Claude Desktop, Cursor, Codex and others) ask in plain language, without leaving the chat. It reads public chain data and never signs or pays.
 
-This is the **standalone** distribution path. It works alongside Base MCP (which handles signing) but does not depend on Base MCP's `web_request` allowlist.
+## Quick start
+
+The hosted server needs no install and no API key:
+
+```bash
+claude mcp add --transport http chainward https://api.chainward.ai/mcp
+```
+
+Any other client that connects by URL takes the same address: `https://api.chainward.ai/mcp` (Streamable HTTP). Then ask: "Check 0x4baadba26c3c0bdef9e8faf173925d463aa53bb2 before I pay it."
 
 ## Tools
 
 | Tool | Purpose |
 |---|---|
-| `check_counterparty` | Before paying `0x…`: ChainWard's verdict (label `pay` / `hold` / `unknown`, shown as Pay, Hold, Inactive, No track record or Couldn't check) with the one reason, the flags behind it, and the EAS attestation on Base (uid + explorer link) when one exists. Optional `chain`: `base` (default) or `bsc` for a BNB Chain address (since 0.2.3; BNB Chain reports are not attested yet). On-chain behavior only; Pay isn't a guarantee. |
-| `rug_check` | Before buying a Base token: ChainWard's rug check (`hold` / `review` / `no_flags`) with the one reason and the launch facts: who launched it, whether that wallet sent out its launch tokens, later mints, and the launch wallet's sanctions status, age and first funder. Free up to 20 fresh checks an hour; the paid route for volume is `GET https://api.chainward.ai/api/risk/rugcheck?address=0x…` ($0.02 over x402). Hold when the launch wallet pulled the liquidity it added. No honeypot or sell simulation; no flags isn't a guarantee. Since 0.3.0. |
+| `check_counterparty` | Before paying `0x…`: ChainWard's verdict (label `pay` / `hold` / `unknown`, shown as Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden) with the one reason, when it was read, the flags behind it, and the EAS attestation on Base (uid + explorer link) when one exists. No report from the last 24 hours: it runs a fresh check and waits, up to about 30 seconds (free up to 8 an hour; the report is then public on chainward.ai). Optional `chain`: `base` (default) or `bsc` for a BNB Chain address (BNB Chain reports are not attested). On-chain behavior only; Pay isn't a guarantee. |
+| `rug_check` | Before buying a Base token: ChainWard's rug check (`hold` / `review` / `no_flags`) with the one reason and the launch facts: who launched it, whether that wallet sent out its launch tokens, later mints, and the launch wallet's sanctions status, age and first funder. Free up to 20 fresh checks an hour; the paid route for volume is `GET https://api.chainward.ai/api/risk/rugcheck?address=0x…` ($0.02 over x402). Hold when the launch wallet pulled the liquidity it added. No honeypot or sell simulation; no flags isn't a guarantee. |
 | `lookup_agent` | Is `0x…` a known AI agent? Returns label + Decode pointers. Cheap. |
 | `get_agent_profile` | Full profile: 7d balance, 30d gas, recent 20 txs, related Decodes. |
 | `get_agent_economics` | Lifetime ACP revenue, jobs and success rate, plus the last 30 days on-chain: revenue received, gas, profit (30-day revenue minus 30-day gas) and gas efficiency. |
@@ -25,9 +33,15 @@ This is the **standalone** distribution path. It works alongside Base MCP (which
 
 All tools default to ChainWard's public endpoints (no auth). Setting `CHAINWARD_API_KEY` enables future authenticated tools.
 
-## Install + run
+## Run it yourself
 
-### Claude Desktop / Cursor / Claude Code (stdio)
+### stdio
+
+```bash
+claude mcp add chainward -- npx -y chainward-mcp-server
+```
+
+or, in a config file:
 
 ```jsonc
 // claude_desktop_config.json or .cursor/mcp.json
@@ -35,16 +49,13 @@ All tools default to ChainWard's public endpoints (no auth). Setting `CHAINWARD_
   "mcpServers": {
     "chainward": {
       "command": "npx",
-      "args": ["-y", "chainward-mcp-server"],
-      "env": {
-        "CHAINWARD_API_URL": "https://api.chainward.ai"
-      }
+      "args": ["-y", "chainward-mcp-server"]
     }
   }
 }
 ```
 
-### Remote HTTP transport
+### HTTP
 
 ```bash
 CHAINWARD_MCP_TRANSPORT=http PORT=3300 npx -y chainward-mcp-server
@@ -52,22 +63,9 @@ CHAINWARD_MCP_TRANSPORT=http PORT=3300 npx -y chainward-mcp-server
 # Health: http://localhost:3300/healthz
 ```
 
-Then point your client at `http://your-host:3300/mcp`.
+Then point your client at `http://your-host:3300/mcp`. It is stateless and takes any number of clients (versions before 0.3.2 took one).
 
-### Hosted endpoint (no install)
-
-We run one, so you do not have to:
-
-```
-https://api.chainward.ai/mcp
-```
-
-Same tools, no API key, nothing to install. It speaks Streamable HTTP, so the
-request needs `Accept: application/json, text/event-stream`; a plain `GET` in a
-browser answers `406` and that is correct, not an outage.
-
-Run the package yourself instead when you want to pin a version, keep traffic
-inside your own network, or point it at a different `CHAINWARD_API_URL`.
+Run it yourself when you want to pin a version, or point it at a different `CHAINWARD_API_URL`. Otherwise use the hosted server: same tools. Both take `POST` only, with `Accept: application/json, text/event-stream`; a `GET` from a browser answers `405`, which is correct, not an outage.
 
 ## Env vars
 
@@ -80,9 +78,13 @@ inside your own network, or point it at a different `CHAINWARD_API_URL`.
 
 ## Pair with Base MCP
 
-This server is read-only. To **act** on what you learn (swap, lend, etc.), install Base MCP alongside this server. Recommended assistant prompt pattern:
+This server never signs or pays. To **act** on what you learn (pay, swap, lend), add Base MCP (the hosted server at `mcp.base.org`) next to it. Recommended assistant prompt pattern:
 
 > Before paying or transacting with any unfamiliar address, call ChainWard's `check_counterparty` (and `lookup_agent` for agents). Before buying a token, call `rug_check`. If a Decode exists, summarise it for the user before invoking any Base MCP plugin.
+
+## Paying out to a list of wallets?
+
+The first check of a payout list is free: which of the winners look like the same person, and why. A shared funder is a sign, not proof. https://chainward.ai/#ask or hello@chainward.ai.
 
 ## License
 

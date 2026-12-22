@@ -38,11 +38,14 @@ export function handleError(err: Error, c: Context): Response {
 
   // Schema .parse() failures are bad input, not server faults.
   if (err instanceof ZodError) {
+    // The SDK, the CLI and the plugins show only the message, so it names the first problem.
+    const first = err.issues[0];
+    const where = first?.path.join('.');
     const body: ApiErrorResponse = {
       success: false,
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Invalid request',
+        message: first ? `Invalid ${where || 'request'}: ${first.message}` : 'Invalid request',
         details: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
       },
     };

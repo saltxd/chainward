@@ -9,6 +9,7 @@ import { requireApiKeyOrSession } from '../middleware/apiKeyAuth.js';
 import { safeLimit, safeOffset } from '../lib/queryParams.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { readJson } from '../lib/readJson.js';
 import { parseCreateAlert, updateAlertSchema } from '../lib/alertInput.js';
 
 const alerts = new Hono<{ Variables: AppVariables }>();
@@ -16,7 +17,7 @@ alerts.use('*', requireApiKeyOrSession());
 
 alerts.post('/', async (c) => {
   const user = c.get('user');
-  const body = await c.req.json();
+  const body = await readJson(c);
   const input = parseCreateAlert(body);
 
   const service = new AlertService(getDb());
@@ -36,7 +37,7 @@ alerts.patch('/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (Number.isNaN(id)) throw new AppError(400, 'INVALID_ID', 'Alert ID must be a number');
 
-  const body = await c.req.json();
+  const body = await readJson(c);
   const input = updateAlertSchema.parse(body);
 
   const service = new AlertService(getDb());

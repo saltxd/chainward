@@ -158,7 +158,7 @@ const endpoints: Array<{ group: string; items: Endpoint[] }> = [
       {
         method: 'POST',
         path: '/api/alerts',
-        desc: 'Create a new alert. alertType is one of large_transfer, balance_drop, gas_spike, failed_tx, inactivity, new_contract, idle_balance (see Alert Types). thresholdUnit is usd, native or percentage. lookbackWindow (for example "24 hours") sets the window for balance_drop and inactivity, and how long the balance must sit idle for idle_balance. channels takes discord, telegram and webhook, with discordWebhook, telegramChatId and webhookUrl.',
+        desc: 'Create a new alert. alertType is one of large_transfer, balance_drop, gas_spike, failed_tx, inactivity, new_contract, idle_balance (see Alert Types). thresholdUnit is usd, native, percentage, or hours for an inactivity alert. lookbackWindow (for example "24 hours") sets the window for balance_drop and inactivity, and how long the balance must sit idle for idle_balance. channels takes discord, telegram and webhook, and each one you name needs its destination: discordWebhook, telegramChatId or webhookUrl.',
         curl: `curl -X POST \\
   -H "Authorization: Bearer ag_YOUR_KEY" \\
   -H "Content-Type: application/json" \\
@@ -206,23 +206,37 @@ const endpoints: Array<{ group: string; items: Endpoint[] }> = [
       {
         method: 'GET',
         path: '/api/stats/overview',
-        desc: 'Fleet-wide stats: total agents, transactions, gas spend, balance.',
+        desc: 'Fleet-wide stats: total agents, transactions and gas spend in the last 24 hours, and total value in USD.',
         curl: `curl -H "Authorization: Bearer ag_YOUR_KEY" \\
   https://api.chainward.ai/api/stats/overview`,
       },
       {
         method: 'GET',
         path: '/api/stats/agents/:id',
-        desc: 'Per-agent stats: transaction count, gas, balance, last activity.',
+        desc: 'One agent with its transaction count, gas spend and volume, over 24 hours and 7 days.',
         curl: `curl -H "Authorization: Bearer ag_YOUR_KEY" \\
   https://api.chainward.ai/api/stats/agents/1`,
       },
       {
         method: 'GET',
         path: '/api/balances/latest',
-        desc: 'Latest balance snapshot for each agent.',
+        desc: 'Latest balance snapshot for each agent: one row per wallet and token. token_address is null for ETH, and balance_raw is in the token\'s smallest unit.',
         curl: `curl -H "Authorization: Bearer ag_YOUR_KEY" \\
   https://api.chainward.ai/api/balances/latest`,
+        response: `{
+  "success": true,
+  "data": [
+    {
+      "wallet_address": "0x...",
+      "chain": "base",
+      "token_address": null,
+      "token_symbol": "ETH",
+      "balance_raw": "4945289972997174",
+      "balance_usd": "7.186050",
+      "timestamp": "2026-12-22 07:03:13.346+00"
+    }
+  ]
+}`,
       },
       {
         method: 'GET',
@@ -329,6 +343,11 @@ await cw.alerts.create({
           <strong>Rate limits.</strong> 100 requests a minute per IP address. Every
           response carries <code>X-RateLimit-Limit</code>,{' '}
           <code>X-RateLimit-Remaining</code> and <code>X-RateLimit-Reset</code> headers.
+        </p>
+        <p>
+          <strong>Errors.</strong> <code>{'{ "success": false, "error": { "code", "message" } }'}</code>: 400 for a bad
+          request, 401 without a valid key, 403 when the key lacks <code>write</code>, 404 for an id that is not
+          yours, 409 for a wallet you already watch, 429 over the limit.
         </p>
       </blockquote>
     </article>

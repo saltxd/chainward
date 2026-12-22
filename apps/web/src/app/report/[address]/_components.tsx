@@ -329,11 +329,10 @@ export function FreshnessStamp({ freshness }: { freshness: RiskFreshness }) {
 }
 
 /**
- * Which RPC served this report — the per-report, data-driven version of the
- * "own node" claim. Says so only when the decode actually read from our node;
- * names the public fallback otherwise; on chains where we run no node (BSC) it
- * names the public RPC plainly; renders nothing for reports filed before
- * provenance was recorded.
+ * What kind of RPC served this report. Reports filed while no node of ours was
+ * configured are also marked 'sentinel' (until 2026-12-22), so that mark names no
+ * owner; nothing here claims our own node. Renders nothing for reports filed
+ * before provenance was recorded.
  */
 export function ProvenanceLine({
   provenance,
@@ -344,12 +343,7 @@ export function ProvenanceLine({
 }) {
   if (!provenance) return null;
   const lag = `${Math.round(provenance.head_lag_seconds)}s behind head`;
-  const source =
-    provenance.data_source === 'sentinel'
-      ? 'Read from our own Base node'
-      : provenance.data_source === 'public'
-        ? `Read from a public ${chainMeta(chain).name} RPC (we run no ${chainMeta(chain).name} node)`
-        : 'Read from a public Base RPC (our node was resyncing)';
+  const source = `Read from a ${provenance.data_source === 'sentinel' ? '' : 'public '}${chainMeta(chain).name} RPC`;
   return (
     <p className="rr-classifier">
       {source} · {lag}

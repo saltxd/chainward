@@ -10,6 +10,7 @@ import {
 } from '@chainward/common';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
+import { AppError } from '../middleware/errorHandler.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { requireApiKeyOrSession } from '../middleware/apiKeyAuth.js';
 import { extractSessionToken, verifyJwt } from '../lib/auth.js';
@@ -142,13 +143,18 @@ digest.get('/archive', async (c) => {
   return c.json({ success: true, data: rows.map((r) => withAcpStatus(r, weeks)) });
 });
 
+/** YYYY-MM-DD and a real day: Postgres throws on 2026-99-99 or 2026-02-30. */
+function isCalendarDate(value: string): boolean {
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 // GET /api/digest/:weekStart — digest for a specific week (YYYY-MM-DD of Monday)
 digest.get('/:weekStart', async (c) => {
   const weekStart = c.req.param('weekStart');
 
-  // Basic YYYY-MM-DD format validation
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
-    return c.json({ success: false, error: 'weekStart must be in YYYY-MM-DD format' }, 400);
+  if (!isCalendarDate(weekStart)) {
+    throw new AppError(400, 'INVALID_WEEK', 'weekStart must be a date in YYYY-MM-DD format');
   }
 
   const db = getDb();
@@ -157,7 +163,7 @@ digest.get('/:weekStart', async (c) => {
   `);
 
   const stored = (rows as unknown as Array<Record<string, unknown>>)[0] ?? null;
-  if (!stored) return c.json({ success: false, error: 'Digest not found for this week' }, 404);
+  if (!stored) throw new AppError(404, 'DIGEST_NOT_FOUND', 'No digest for this week');
 
   return c.json({ success: true, data: await forCaller(c, await withAcpStatusFromDb(stored)) });
 });

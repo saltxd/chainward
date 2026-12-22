@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { Command } from 'commander';
 import { loginCommand } from './commands/login.js';
 import { listAgents, addAgent, removeAgent } from './commands/agents.js';
@@ -6,12 +7,15 @@ import { txsCommand } from './commands/txs.js';
 import { listAlerts, createAlert } from './commands/alerts.js';
 import { watchCommand } from './commands/watch.js';
 
+// One level above both src/ and dist/.
+const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
+
 const program = new Command();
 
 program
   .name('chainward')
   .description('Monitor agent wallets on Base')
-  .version('0.1.2');
+  .version(version);
 
 program
   .command('login')

@@ -207,9 +207,28 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   // The MCP server over Streamable HTTP, stateless: a fresh server and transport
   // per request, JSON answers. Agent marketplaces probe an agent's MCP endpoint
   // before listing it (Dolphin), and MCP clients can add it by URL. Its tools
-  // read the public API, like the npm package does.
+  // read the public API, like the npm package does, answered in-process as the
+  // caller: over the public internet every hosted user counted as this server's
+  // one IP and shared its 8 fresh checks an hour.
   app.all('/mcp', async (c) => {
-    const server = createMcpServer({ baseUrl: process.env.MCP_API_BASE_URL ?? 'https://api.chainward.ai' });
+    // Stateless: no stream to open with GET, no session to end with DELETE. An empty
+    // stream here made clients reconnect to it.
+    if (c.req.method !== 'POST') {
+      c.header('Allow', 'POST');
+      return c.json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed: use POST' }, id: null }, 405);
+    }
+    const caller = new Headers();
+    for (const name of ['cf-connecting-ip', 'x-forwarded-for']) {
+      const value = c.req.header(name);
+      if (value) caller.set(name, value);
+    }
+    const server = createMcpServer({
+      fetch: async (url, init) => {
+        const request = new Request(url, init);
+        caller.forEach((value, name) => request.headers.set(name, value));
+        return app.fetch(request, c.env);
+      },
+    });
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     await server.connect(transport);
     try {

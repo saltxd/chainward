@@ -6,7 +6,7 @@ import { parseCreateAlert } from '../lib/alertInput.js';
 // refuse that unit with a 400. An inactivity alert is judged on its lookback
 // window (the dashboard sends lookbackWindow), so the hours become that window.
 
-const base = { walletAddress: '0x42A09A72eC47647FE9BE1f450Ab8F835D0FF556a', chain: 'base', channels: ['webhook'] };
+const base = { walletAddress: '0x42A09A72eC47647FE9BE1f450Ab8F835D0FF556a', chain: 'base', channels: ['webhook'], webhookUrl: 'https://example.com/hook' };
 
 describe('parseCreateAlert', () => {
   it('accepts the published CLI inactivity alert and turns its hours into the lookback window', () => {
@@ -35,6 +35,18 @@ describe('parseCreateAlert', () => {
 
   it('refuses hours on an alert that is not about inactivity', () => {
     expect(() => parseCreateAlert({ ...base, alertType: 'large_transfer', thresholdValue: '100', thresholdUnit: 'hours' })).toThrow();
+  });
+
+  // The elizaOS plugin sent channels: ['webhook'] and no URL, and told its user the alert was active.
+  it.each([
+    ['webhook', 'webhookUrl'],
+    ['discord', 'discordWebhook'],
+    ['telegram', 'telegramChatId'],
+  ])('refuses the %s channel without its %s', (channel, field) => {
+    const body = { walletAddress: base.walletAddress, chain: 'base', alertType: 'failed_tx', channels: [channel] };
+    expect(() => parseCreateAlert(body)).toThrow(new RegExp(`required for the ${channel} channel`));
+    const destination = field === 'telegramChatId' ? '12345' : 'https://example.com/hook';
+    expect(parseCreateAlert({ ...body, [field]: destination }).channels).toEqual([channel]);
   });
 
   it('refuses hours that are not a positive number', () => {

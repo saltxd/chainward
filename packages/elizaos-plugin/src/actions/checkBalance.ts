@@ -6,6 +6,25 @@ import type {
 } from '@elizaos/core';
 import { createClient, validateConfig } from '../environment.js';
 
+/** GET /api/balances/latest: the newest snapshot, one row per wallet and token. */
+interface BalanceRow {
+  wallet_address: string;
+  token_symbol: string | null;
+  balance_usd: string | null;
+}
+
+/** One line per wallet: its total, then what each token is worth. */
+export function balanceLines(rows: BalanceRow[]): string[] {
+  const byWallet = new Map<string, BalanceRow[]>();
+  for (const row of rows) byWallet.set(row.wallet_address, [...(byWallet.get(row.wallet_address) ?? []), row]);
+  return Array.from(byWallet).map(([wallet, tokens]) => {
+    const usd = (row: BalanceRow) => parseFloat(row.balance_usd ?? '0') || 0;
+    const total = tokens.reduce((sum, row) => sum + usd(row), 0);
+    const parts = tokens.map((row) => `${row.token_symbol ?? 'token'} $${usd(row).toFixed(2)}`);
+    return `${wallet.slice(0, 6)}...${wallet.slice(-4)}: $${total.toFixed(2)} (${parts.join(', ')})`;
+  });
+}
+
 const checkBalance: Action = {
   name: 'CHAINWARD_CHECK_BALANCE',
   similes: [
@@ -31,35 +50,19 @@ const checkBalance: Action = {
     const client = createClient(runtime);
 
     try {
-      const result = await client.request<{
-        success: boolean;
-        data: Array<{
-          walletAddress: string;
-          chain: string;
-          ethBalance: string;
-          usdBalance: string;
-          timestamp: string;
-        }>;
-      }>('GET', '/api/balances/latest');
+      const { data: rows } = await client.request<{ success: boolean; data: BalanceRow[] }>('GET', '/api/balances/latest');
 
-      const balances = result.data;
-
-      if (!balances.length) {
+      if (!rows.length) {
         await callback?.({ text: 'No balance data available yet. Balances are snapshotted when agents are registered.' });
         return { success: true, text: 'No balance data' };
       }
 
-      const lines = balances.map((b) => {
-        const eth = parseFloat(b.ethBalance).toFixed(4);
-        const usd = parseFloat(b.usdBalance).toFixed(2);
-        const wallet = `${b.walletAddress.slice(0, 6)}...${b.walletAddress.slice(-4)}`;
-        return `${wallet}: ${eth} ETH ($${usd})`;
-      });
+      const lines = balanceLines(rows);
 
       await callback?.({
         text: `Agent balances:\n${lines.join('\n')}`,
       });
-      return { success: true, data: { balances } };
+      return { success: true, data: { balances: rows } };
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Unknown error';
       await callback?.({ text: `Failed to check balances: ${msg}` });

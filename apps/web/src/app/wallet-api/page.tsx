@@ -24,31 +24,34 @@ const keyedCurl = `curl https://api.chainward.ai/v1/wallet/${EXAMPLE} \\
 
 const paidCurl = `curl "https://api.chainward.ai/api/risk/wallet?address=${EXAMPLE}"`;
 
-// Trimmed from a real lookup on 2026-10-13.
+// Trimmed from a real lookup on 2026-12-22.
 const response = `{
   "success": true,
   "data": {
     "address": "${EXAMPLE}",
     "chain": "base",
     "verdict": {
-      "label": "no_flags",
-      "reason": "None of the checks matched: sanctions, age, history and first funder."
+      "label": "review",
+      "reason": "Its first funder is a busy wallet that is not a known exchange, and 15 of the 20 wallets it most recently sent funds to had never been used before."
     },
     "sanctioned": false,
     "type": "wallet",
     "first_seen": "2025-02-04T12:26:09.000Z",
-    "age_days": 616,
-    "last_active": "2026-01-30T15:58:27.000Z",
-    "sent_txs": 87,
-    "balances": { "native": 0.0192, "usdc": 5451.39 },
+    "age_days": 685,
+    "last_active": "2026-11-22T03:22:31.000Z",
+    "sent_txs": 88,
+    "balances": { "native": 0.0192, "usdc": 0.000054 },
     "first_funder": {
       "address": "0x0dff09a6733a12366236e62111a4ce93c475db78",
       "sanctioned": false,
-      "exchange_or_hub": true,
-      "funded_wallets": null
+      "exchange_or_hub": false,
+      "busy": true,
+      "funded_wallets": 15,
+      "recent_recipients": { "checked": 20, "fresh": 15 }
     },
-    "flags": [],
-    "as_of_block": 52553137
+    "labels": [],
+    "flags": ["shared_funder"],
+    "as_of_block": 73663041
   }
 }`;
 
@@ -79,7 +82,7 @@ export default function WalletApiPage() {
               <h2>Get a key</h2>
               <p>
                 <Link href="/login" prefetch={false}>Sign in with your wallet</Link>, then create a key under{' '}
-                <Link href="/settings" prefetch={false}>Settings</Link>, API keys. Every account gets 1,000 lookups a month
+                <Link href="/settings" prefetch={false}>Settings</Link>, API keys (the read scope is enough). Every account gets 1,000 lookups a month
                 for free, cached answers included; the <code>X-Quota-Remaining</code> header counts down.
                 Need more? Email{' '}
                 <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
@@ -107,8 +110,10 @@ export default function WalletApiPage() {
                 </li>
                 <li>
                   <strong>review</strong>: first seen less than 7 days ago (<code>age_days</code>), no
-                  history at all, its first funder has funded 5 or more wallets and is not an exchange
-                  or other busy hub, or it is a known relayer of the px402 privacy pool
+                  history at all, a strong label from our published investigations (<code>labels</code>),
+                  a first funder that funded 5 or more wallets, or a busy one whose recent recipients were
+                  mostly brand-new wallets (<code>shared_funder</code>; never a known exchange), or it is a
+                  known relayer of the px402 privacy pool
                   (<code>privacy_relay</code>), which pays for agents it does not name, so the real payer
                   can&apos;t be screened.
                 </li>
@@ -130,7 +135,7 @@ export default function WalletApiPage() {
                 <li>
                   Exchanges, bridges and other busy hubs hide who really funded a wallet, so one lookup
                   cannot see a group of wallets that came in through one. To find the groups in a whole
-                  list, <Link href="/screen">send us the list</Link>.
+                  list, <Link href="/#ask">send us the list</Link>: the first check is free.
                 </li>
                 <li>Answers are cached for up to an hour.</li>
                 <li>

@@ -1,6 +1,6 @@
 # ChainWard Attest
 
-ChainWard's free risk check files a public report for any Base address: a neutral signal band and every flag it can prove on-chain, each tied to the transactions behind it. **ChainWard Attest publishes those reports as [EAS](https://attest.org) attestations on Base**, so any agent, contract, or indexer can read what ChainWard found about a counterparty from the chain itself and verify it against the full report.
+ChainWard's free check files a public report for any Base address: Pay, Hold or Unknown with the one fact behind it, and each flag with the transactions or balances it was read from. **ChainWard Attest publishes the reports that carry a flag as [EAS](https://attest.org) attestations on Base** ([what gets attested](#what-gets-attested)), so any agent, contract, or indexer can read what ChainWard found about a counterparty from the chain itself and verify it against the full report.
 
 It is never a safety verdict. Every attestation carries that caveat in its own `scope` field.
 
@@ -12,7 +12,7 @@ It is never a safety verdict. Every attestation carries that caveat in its own `
 | SchemaRegistry | `0x4200000000000000000000000000000000000020` |
 | Schema UID | `0x09573690adba41164227b57600aa02061b0ce79dc0655e4c8b36bfe95bb41552` |
 | Resolver / revocable | none / yes |
-| **Attester** | **`0x5edc6276B89CC185aC8D6A7eCfdE076e1ACf50DF`** — the schema is public, so only trust attestations from this address |
+| **Attester** | **`0x5edc6276B89CC185aC8D6A7eCfdE076e1ACf50DF`**: the schema is public, so only trust attestations from this address |
 | Recipient | the assessed address |
 | refUID | ChainWard's previous attestation for the same address (lineage), else `0x0` |
 
@@ -30,7 +30,7 @@ string band,string[] flagIds,uint8 highCount,uint8 mediumCount,uint8 lowCount,ui
 ## Reading it
 
 - **API:** `GET https://api.chainward.ai/api/risk/attestation/<address>` returns the latest attestation (uid, tx, explorer link) plus `canonical_json` and `report_hash`. 404 if the address has never been attested.
-- **EAS explorer / GraphQL:** `https://base.easscan.org` — filter by schema UID and recipient.
+- **EAS explorer / GraphQL:** `https://base.easscan.org`, filtered by schema UID and recipient.
 - **MCP:** the `check_counterparty` tool in [`chainward-mcp-server`](../packages/mcp-server).
 - **Example agent:** [`examples/check-counterparty.ts`](../examples/check-counterparty.ts) finds the latest ChainWard attestation for an address, re-reads it from the EAS contract, verifies the report hash, and applies a sample payment policy (`pnpm install`, then `npx tsx examples/check-counterparty.ts 0x…`).
 
@@ -54,7 +54,7 @@ cd examples/pay-per-check && npm install
 BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…
 ```
 
-The response is the same report the site shows (`band`, `flags` with evidence and sources, `not_assessed`, `freshness`, and `attestation` when one exists), or `status: "no_history"` for an address with no on-chain activity. Reports that flag observed behavior are attested on Base by the next sweep.
+The response is the same report the site shows (`verdict`, `band`, `flags` with evidence and sources, `not_assessed`, `freshness`, and `attestation` when one exists), or `status: "no_history"` for an address with no on-chain activity. Reports that flag observed behavior are attested on Base by the next sweep.
 
 ## x402 seller check
 

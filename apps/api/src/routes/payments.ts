@@ -6,6 +6,7 @@ import type { AppVariables } from '../types.js';
 import { getDb } from '../lib/db.js';
 import { requireApiKeyOrSession } from '../middleware/apiKeyAuth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { readJson } from '../lib/readJson.js';
 import { logger } from '../lib/logger.js';
 import { verifyUsdcPayment } from '../lib/verifyUsdcPayment.js';
 
@@ -33,7 +34,7 @@ const verifySchema = z.object({
 
 payments.post('/verify', requireApiKeyOrSession('write'), async (c) => {
   const user = c.get('user');
-  const body = await c.req.json();
+  const body = await readJson(c);
   const parsed = verifySchema.parse(body);
   const { plan } = parsed;
   const txHash = parsed.txHash.toLowerCase();

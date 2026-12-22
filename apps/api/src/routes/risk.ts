@@ -544,6 +544,9 @@ risk.post(
     const json = await c.req.json().catch(() => ({}));
     const parsed = checkBodySchema.safeParse(json);
     if (!parsed.success) {
+      if (parsed.error.issues.some((i) => i.path[0] === 'chain')) {
+        throw new AppError(400, 'INVALID_CHAIN', `chain must be one of: ${chainSchema.options.join(', ')}`);
+      }
       throw new AppError(400, 'INVALID_TARGET', 'Missing or invalid target');
     }
     const { target: rawTarget } = parsed.data;

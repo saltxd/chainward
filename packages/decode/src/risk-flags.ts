@@ -603,8 +603,8 @@ export function deriveRiskFlags(data: QuickDecodeResultData): RiskAssessment {
       severity: 'info',
       title: CHECK_TITLE.activity_truncated,
       evidence:
-        data.fetch_meta.data_source === 'public'
-          ? `Kept ${data.fetch_meta.transfers_fetched} transfers and hit the scan cap or time budget after covering ${formatWindowSpan(data.fetch_meta.window_days ?? 30)}${
+        data.fetch_meta.data_source === 'public' && data.fetch_meta.window_days !== undefined
+          ? `Kept ${data.fetch_meta.transfers_fetched} transfers and hit the scan cap or time budget after covering ${formatWindowSpan(data.fetch_meta.window_days)}${
               data.fetch_meta.window_requested_days ? ` of the ${formatWindowDays(data.fetch_meta.window_requested_days)} window requested` : ''
             }; activity counts are a lower bound, not a lifetime total.`
           : `Fetched ${data.fetch_meta.transfers_fetched} transfers and hit the page cap; activity counts are a lower bound, not a lifetime total.`,

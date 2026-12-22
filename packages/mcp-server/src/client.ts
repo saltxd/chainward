@@ -1,15 +1,19 @@
 export interface ChainWardClientOptions {
   baseUrl?: string;
   apiKey?: string;
+  /** Sends the requests. The hosted endpoint answers them in-process; default is the global fetch. */
+  fetch?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
 export class ChainWardClient {
   private readonly baseUrl: string;
   private readonly apiKey?: string;
+  private readonly send: (url: string, init: RequestInit) => Promise<Response>;
 
   constructor(opts: ChainWardClientOptions = {}) {
     this.baseUrl = (opts.baseUrl ?? 'https://api.chainward.ai').replace(/\/$/, '');
     this.apiKey = opts.apiKey;
+    this.send = opts.fetch ?? ((url, init) => fetch(url, init));
   }
 
   async get<T>(path: string): Promise<T> {
@@ -33,7 +37,7 @@ export class ChainWardClient {
       init.body = JSON.stringify(jsonBody);
     }
 
-    const res = await fetch(url, init);
+    const res = await this.send(url, init);
     const body = (await res.json().catch(() => ({}))) as {
       success?: boolean;
       data?: unknown;

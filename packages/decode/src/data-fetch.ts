@@ -165,6 +165,12 @@ export interface FetchOptions {
 }
 
 /**
+ * Our own node is on the LAN, over plain http. With SENTINEL_RPC unset the primary
+ * is https://mainnet.base.org, and a report must not call that our own node.
+ */
+const isOwnNode = (rpc: string): boolean => rpc.startsWith('http://');
+
+/**
  * Freshness gate. Chooses the RPC used for every `latest`-based read so a report is
  * never built on a stale node head. Probes the sentinel; if fresh, uses it. If the
  * sentinel is stale-but-answering or unreachable, prefers the fallback RPC; if that
@@ -192,7 +198,7 @@ async function selectFreshRpc(
     return {
       rpc: opts.sentinelRpc,
       source: {
-        rpc_role: 'sentinel',
+        rpc_role: isOwnNode(opts.sentinelRpc) ? 'sentinel' : 'public',
         head_number: sentinel.headNumber,
         head_age_seconds: sentinel.ageSeconds,
         head_stale: false,

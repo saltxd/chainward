@@ -87,6 +87,7 @@ export function ChannelFields({ form, onChange, current }: ChannelFieldsProps) {
                 value={form[f.key]}
                 onChange={(e) => onChange({ [f.key]: e.target.value })}
                 placeholder={f.placeholder}
+                required
                 spellCheck={false}
                 autoComplete="off"
                 aria-invalid={errors[f.key] ? true : undefined}

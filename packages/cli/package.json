@@ -1,7 +1,7 @@
 {
   "name": "@chainward/cli",
-  "version": "0.1.3",
-  "description": "ChainWard CLI — monitor agent wallets from the terminal",
+  "version": "0.1.4",
+  "description": "ChainWard CLI: monitor agent wallets on Base from the terminal",
   "type": "module",
   "bin": {
     "chainward": "./dist/index.js"
@@ -39,6 +39,7 @@
     "cli"
   ],
   "license": "MIT",
+  "homepage": "https://chainward.ai/docs/cli",
   "repository": {
     "type": "git",
     "url": "https://github.com/saltxd/chainward.git",

@@ -25,10 +25,33 @@ function parseAlertType(text: string): string | null {
   return null;
 }
 
-function parseThreshold(text: string): number | undefined {
-  const match = text.match(/\$?([\d,]+(?:\.\d+)?)/);
-  if (match) return parseFloat(match[1]!.replace(/,/g, ''));
-  return undefined;
+const ADDRESS = /0x[a-fA-F0-9]{40}/;
+
+/** Where the alert goes, from the message: a Discord webhook, a Telegram chat id or any other https URL. */
+export function parseDestination(text: string) {
+  const url = text.match(/https:\/\/[^\s<>"']+/)?.[0].replace(/[.,)]+$/, '');
+  if (url && /^https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\//.test(url)) return { channels: ['discord'], discordWebhook: url };
+  if (url) return { channels: ['webhook'], webhookUrl: url };
+  const chat = text.match(/telegram\D{0,20}?(-?\d{5,})/i)?.[1];
+  return chat ? { channels: ['telegram'], telegramChatId: chat } : null;
+}
+
+/** The number in the message. Addresses, URLs and chat ids go first: "0xAf09…" used to read as a threshold of 0. */
+export function parseThreshold(text: string): number | undefined {
+  const plain = text
+    .replace(new RegExp(ADDRESS, 'g'), ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/(telegram\D{0,20}?)-?\d{5,}/gi, '$1');
+  const match = plain.match(/\$?(\d[\d,]*(?:\.\d+)?)/);
+  return match ? parseFloat(match[1]!.replace(/,/g, '')) : undefined;
+}
+
+/** How the threshold reads back, in the unit its type is measured in. */
+function thresholdText(type: string, threshold: number | undefined): string {
+  if (threshold === undefined) return '';
+  if (type === 'balance_drop') return ` (threshold: ${threshold}%)`;
+  if (type === 'inactivity') return ` (after ${threshold} hours)`;
+  return ` (threshold: $${threshold})`;
 }
 
 const createAlert: Action = {
@@ -58,7 +81,7 @@ const createAlert: Action = {
     const config = validateConfig(runtime);
 
     const text = (message.content as { text?: string })?.text ?? '';
-    const walletMatch = text.match(/0x[a-fA-F0-9]{40}/);
+    const walletMatch = text.match(ADDRESS);
     const wallet = walletMatch?.[0] ?? config.CHAINWARD_AGENT_WALLET;
 
     if (!wallet) {
@@ -71,24 +94,33 @@ const createAlert: Action = {
     const alertType = parseAlertType(text);
     if (!alertType) {
       await callback?.({
-        text: 'Could not determine alert type. Supported types: large transfer, balance drop, gas spike, failed transaction, inactivity, new contract.',
+        text: 'Could not determine alert type. Supported types: large transfer, balance drop, gas spike, failed transaction, inactivity, new contract, idle balance.',
       });
       return { success: false, error: 'Unknown alert type' };
     }
 
-    const threshold = parseThreshold(text);
+    const destination = parseDestination(text);
+    if (!destination) {
+      await callback?.({
+        text: 'Where should the alert go? Include a Discord webhook URL, a Telegram chat ID, or an https URL to post to.',
+      });
+      return { success: false, error: 'No delivery destination' };
+    }
+
+    // A failed transaction or a new contract always alerts: no number to compare.
+    const threshold = ['failed_tx', 'new_contract'].includes(alertType) ? undefined : parseThreshold(text);
 
     try {
       const result = await client.alerts.create({
         wallet,
         type: alertType,
         threshold,
-        channels: ['webhook'],
+        ...destination,
       });
 
       const alert = result.data;
       await callback?.({
-        text: `Created ${alert.alertType} alert for ${wallet.slice(0, 6)}...${wallet.slice(-4)}${threshold ? ` (threshold: $${threshold})` : ''}. Alert #${alert.id} is now active.`,
+        text: `Created ${alert.alertType} alert for ${wallet.slice(0, 6)}...${wallet.slice(-4)}${thresholdText(alertType, threshold)} to ${destination.channels[0]}. Alert #${alert.id} is now active.`,
       });
       return { success: true, data: { alert } };
     } catch (error: unknown) {
@@ -103,13 +135,13 @@ const createAlert: Action = {
       {
         name: '{{user1}}',
         content: {
-          text: 'Set up a large transfer alert for 0xAf09B7fa44058D40738DaBEbD4f014ac3aBf9A53 with a $1000 threshold',
+          text: 'Set up a large transfer alert for 0xAf09B7fa44058D40738DaBEbD4f014ac3aBf9A53 with a $1000 threshold, to https://discord.com/api/webhooks/123/abc',
         },
       },
       {
         name: '{{agent}}',
         content: {
-          text: 'Created large_transfer alert for 0xAf09...9A53 (threshold: $1000). Alert #1 is now active.',
+          text: 'Created large_transfer alert for 0xAf09...9A53 (threshold: $1000) to discord. Alert #1 is now active.',
           actions: ['CHAINWARD_CREATE_ALERT']
         },
       },
@@ -117,12 +149,12 @@ const createAlert: Action = {
     [
       {
         name: '{{user1}}',
-        content: { text: 'Alert me if my agent has a failed transaction' },
+        content: { text: 'Alert me on Telegram chat 123456789 if my agent has a failed transaction' },
       },
       {
         name: '{{agent}}',
         content: {
-          text: 'Created failed_tx alert for 0xAf09...9A53. Alert #2 is now active.',
+          text: 'Created failed_tx alert for 0xAf09...9A53 to telegram. Alert #2 is now active.',
           actions: ['CHAINWARD_CREATE_ALERT']
         },
       },

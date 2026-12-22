@@ -5,6 +5,7 @@ import {
   ExecutableGameFunctionStatus,
 } from "@virtuals-protocol/game";
 import { ChainWard } from "@chainward/sdk";
+import { balanceText, type BalanceRow } from "./balances.js";
 
 export interface ChainwardPluginOptions {
   apiKey: string;
@@ -186,7 +187,7 @@ export class ChainwardPlugin {
     return new GameFunction({
       name: "chainward_check_balance",
       description:
-        "Check the current status and last activity for a monitored wallet on Base via ChainWard.",
+        "Check the latest balance (USD, per token) and last activity of a wallet ChainWard monitors on Base.",
       args: [
         {
           name: "wallet",
@@ -223,8 +224,10 @@ export class ChainwardPlugin {
           const lastActivity = lastTx
             ? `Last activity: ${new Date(lastTx.timestamp).toLocaleString()}`
             : "No recent activity";
+          const { data: rows } = await this.client.request<{ data: BalanceRow[] }>("GET", "/api/balances/latest");
+          const balance = balanceText(rows, args.wallet);
 
-          const message = `Agent: ${agent.agentName ?? "unnamed"} (${agent.walletAddress})\nChain: ${agent.chain}\n${lastActivity}`;
+          const message = `Agent: ${agent.agentName ?? "unnamed"} (${agent.walletAddress})\nChain: ${agent.chain}\nBalance: ${balance}\n${lastActivity}`;
           logger(message);
 
           return new ExecutableGameFunctionResponse(
@@ -234,6 +237,7 @@ export class ChainwardPlugin {
               agent: agent.agentName,
               wallet: agent.walletAddress,
               chain: agent.chain,
+              balance,
               lastActivity: lastTx
                 ? new Date(lastTx.timestamp).toISOString()
                 : null,
@@ -267,7 +271,7 @@ export class ChainwardPlugin {
         {
           name: "threshold",
           description:
-            "Threshold value for the alert (e.g. dollar amount for large_transfer)",
+            "Threshold: USD for large_transfer, gas_spike and idle_balance; percent for balance_drop; hours for inactivity",
           optional: true,
         },
         {

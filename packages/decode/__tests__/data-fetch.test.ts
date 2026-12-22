@@ -91,6 +91,15 @@ describe('fetchFixtures', () => {
     expect(result.geckoterminal).toBeNull();
   });
 
+  // Production runs without SENTINEL_RPC, so the primary is a public RPC: the report said it read our own node.
+  it('records a public RPC as the primary when no node of ours is configured', async () => {
+    global.fetch = vi.fn(async (_url: any, init?: any) =>
+      new Response(JSON.stringify(rpcMethod(init) === 'eth_getBlockByNumber' ? freshHead() : { result: '0x' })),
+    ) as any;
+    const result = await fetchFixtures('0x' + '1'.repeat(40), { sentinelRpc: 'https://mainnet.base.org', fetchTimeoutMs: 8000 });
+    expect(result.data_source.rpc_role).toBe('public');
+  });
+
   it('falls back gracefully when individual sources fail', async () => {
     global.fetch = vi.fn(async (url: any, init?: any) => {
       const u = String(url);

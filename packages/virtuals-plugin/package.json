@@ -1,7 +1,7 @@
 {
   "name": "@chainward/virtuals-plugin",
-  "version": "0.1.5",
-  "description": "ChainWard plugin for Virtuals GAME SDK — real-time monitoring & alerts for AI agent wallets on Base",
+  "version": "0.1.6",
+  "description": "ChainWard plugin for Virtuals GAME SDK: monitoring and alerts for AI agent wallets on Base",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/saltxd/chainward.git",

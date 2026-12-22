@@ -37,7 +37,7 @@ export type DecodeChain = 'base' | 'bsc';
  * Which kind of RPC served a report's `latest` reads.
  *   sentinel — our own Base node
  *   fallback — a public Base RPC, used because the sentinel was unfit
- *   public   — a public RPC on a chain where we run no node (BSC)
+ *   public   — a public RPC as the primary: we run no node on that chain (BSC), or none is configured (Base)
  */
 export type DecodeDataSource = 'sentinel' | 'fallback' | 'public';
 
