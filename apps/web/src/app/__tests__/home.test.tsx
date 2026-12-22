@@ -87,7 +87,7 @@ describe('home page', () => {
   // Between the two forms a button follows the reader; it starts hidden, also from the keyboard.
   it('keeps the ask in reach between the forms without adding a stray tab stop', () => {
     const { html } = render();
-    expect(html).toMatch(/<div class="follow" aria-hidden="true"><a href="#ask" tabindex="-1">/);
+    expect(html).toMatch(/<div class="follow follow--home" aria-hidden="true"><a href="#ask" tabindex="-1">/);
   });
 
   // Without JavaScript a plain form would put the visitor's contact in the page's address.

@@ -50,4 +50,11 @@ describe('decode page metadata', () => {
     expect(ld.mainEntityOfPage).toBe(`https://chainward.ai/decodes/${slug}`);
     expect(ld.image).toMatch(new RegExp(`^https://chainward\\.ai/(api/)?decodes/${slug}/og(\\.png)?$`));
   });
+
+  // Nearly every reader who comes from a search lands on an article, and the form is at its end.
+  it('keeps the free first check in reach, and out of the tab order until it shows', async () => {
+    const html = renderToStaticMarkup(await DecodePage({ params }));
+    expect(html).toMatch(/<div class="follow follow--decode" aria-hidden="true"><a href="#list-ask" tabindex="-1">Check your payout list</);
+    expect(html).toContain('id="list-ask"');
+  });
 });

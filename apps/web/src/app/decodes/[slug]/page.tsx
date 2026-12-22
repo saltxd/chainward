@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { PressShell, Masthead, Colophon, ListAsk, FreeTools } from '@/components/press';
+import { Follow } from '@/app/_home/follow';
 import {
   DECODES_FEED_TYPES,
   articleJsonLd,
@@ -142,6 +143,10 @@ export default async function DecodePage({ params }: PageProps) {
           </footer>
         </article>
 
+        {/* The form is ten screens down on a phone, and most readers never get there. */}
+        <Follow placement="decode" top=".da-header" form="#list-ask">
+          Check your payout list
+        </Follow>
         <Colophon />
       </div>
 
