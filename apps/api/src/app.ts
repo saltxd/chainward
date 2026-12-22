@@ -32,6 +32,7 @@ import { x402InFlightLock } from './middleware/x402InFlight.js';
 import { x402NoteChargedGoneClient } from './middleware/x402ClientGone.js';
 import { x402PaymentLog } from './middleware/x402PaymentLog.js';
 import { logger } from './lib/logger.js';
+import { traceRequests } from './lib/tracing.js';
 import { apiHomePage, x402DiscoveryDocument, x402OpenApiDocument, x402PublicUrl } from './lib/x402.js';
 import { walletPaid, walletV1 } from './routes/walletLookup.js';
 import { parsePaidTokenInput, tokenCheck, tokenReport } from './routes/tokenCheck.js';
@@ -75,6 +76,9 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   const livezHandler = (c: import('hono').Context) => c.text('ok');
   app.get('/livez', livezHandler);
   app.get('/api/livez', livezHandler);
+
+  // After the probes: they are asked every few seconds and must stay as cheap as they are.
+  app.use('*', traceRequests);
 
   // Global middleware. No allowHeaders list: the preflight reflects what the
   // browser asks for, which is how chainward.ai's pay-with-wallet sends

@@ -21,6 +21,9 @@ const envSchema = z.object({
   SOLANA_RPC_URL: z.string().url().optional(),
   HELIUS_API_KEY: z.string().optional(),
   COINGECKO_API_KEY: z.string().optional(),
+  // Where to send traces (OTLP over HTTP, .../v1/traces). Empty: no tracing at all (lib/tracing.ts).
+  TRACING_ENDPOINT: z.string().url().optional().or(z.literal('').transform(() => undefined)),
+  TRACING_SAMPLE: z.coerce.number().min(0).max(1).default(0.2),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
 });
 

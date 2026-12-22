@@ -5,6 +5,7 @@ import { getEnv } from './config.js';
 import { createApp } from './app.js';
 import { logger } from './lib/logger.js';
 import { drain } from './lib/drain.js';
+import { startTracing } from './lib/tracing.js';
 import { getWebhookProvider } from './providers/index.js';
 import { x402CheckMiddleware } from './lib/x402.js';
 import { startOfacRefresh } from '@chainward/decode';
@@ -20,6 +21,11 @@ import { startOfacRefresh } from '@chainward/decode';
 // Validate env on startup
 const env = getEnv();
 getWebhookProvider().init();
+
+// Before the app, the database and Redis are made: they look at whether it is on.
+if (startTracing({ endpoint: env.TRACING_ENDPOINT, sample: env.TRACING_SAMPLE, version: process.env.GIT_SHA })) {
+  logger.info({ sample: env.TRACING_SAMPLE }, 'Tracing requests');
+}
 
 const app = createApp({ corsOrigins: env.CORS_ORIGINS.split(','), x402Check: x402CheckMiddleware() });
 
