@@ -1,8 +1,10 @@
 import 'dotenv/config';
+import type { Server } from 'node:http';
 import { serve } from '@hono/node-server';
 import { getEnv } from './config.js';
 import { createApp } from './app.js';
 import { logger } from './lib/logger.js';
+import { drain } from './lib/drain.js';
 import { getWebhookProvider } from './providers/index.js';
 import { x402CheckMiddleware } from './lib/x402.js';
 import { startOfacRefresh } from '@chainward/decode';
@@ -37,8 +39,19 @@ process.on('uncaughtException', (err) => {
 const port = env.PORT;
 logger.info({ port, env: env.NODE_ENV }, 'Starting ChainWard API');
 
-serve({ fetch: app.fetch, port }, (info) => {
+const server = serve({ fetch: app.fetch, port }, (info) => {
   logger.info(`ChainWard API running on http://localhost:${info.port}`);
-});
+}) as Server;
+
+// The pod gets 30 s to stop and spends the first 5 in preStop, so leave a margin.
+const DRAIN_LIMIT_MS = 20_000;
+async function shutdown(signal: string): Promise<void> {
+  logger.info({ signal }, 'Finishing open requests');
+  const clean = await drain(server, DRAIN_LIMIT_MS);
+  logger.info({ clean }, 'ChainWard API stopped');
+  process.exit(0);
+}
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
+process.once('SIGINT', () => void shutdown('SIGINT'));
 
 export default app;
