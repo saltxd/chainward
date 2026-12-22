@@ -75,6 +75,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
       {
+        // The folder name carries a version, so a changed font is a new address.
+        source: '/fonts/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
         // Override Next.js's default ISR Cache-Control (s-maxage=N, stale-while-revalidate=31535700)
         // The year-long SWR window meant Cloudflare served year-stale pages.
         // 60s fresh + 60s SWR keeps the audit close to live without hammering the upstreams.

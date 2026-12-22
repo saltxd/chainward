@@ -194,7 +194,7 @@ export default function HomePage() {
               <tbody>
                 {LOOP.map((l) => (
                   <tr key={l.time}>
-                    <td>{l.time}</td>
+                    <th scope="row">{l.time}</th>
                     <td>
                       {l.from} pays {l.to}
                     </td>

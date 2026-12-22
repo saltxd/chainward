@@ -245,6 +245,8 @@
 }
 .ph-name .ph-name-tld {
   color: var(--oxblood);
+  /* Not Newsreader next in line: browsers fetch it while the small file is on its way. */
+  font-family: 'Newsreader Mark', 'Newsreader Fallback', serif;
   font-style: italic;
 }
 .ph-nav {

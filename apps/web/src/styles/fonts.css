@@ -1,0 +1,90 @@
+/*
+ * Newsreader (SIL Open Font License, public/fonts/newsreader-1/OFL.txt), cut for this site by
+ * scripts/build-newsreader.py: the weights we use, and the everyday characters in a file of
+ * their own. A browser fetches the other files only for a page that has an accented letter or
+ * italics. Later rules win where ranges overlap, so the everyday file comes last.
+ * The files are cached for a year: a changed font needs a new folder number.
+ */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/newsreader-1/latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/newsreader-1/latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/newsreader-1/basic.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00A7, U+00A9, U+00B7, U+00D7,
+    U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2212;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/newsreader-1/italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/newsreader-1/italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/newsreader-1/italic-basic.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00A7, U+00A9, U+00B7, U+00D7,
+    U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2212;
+}
+
+/* The italic ".ai" in the masthead and nothing else, so the logo costs a page 3 KB and not 70. */
+@font-face {
+  font-family: 'Newsreader Mark';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/newsreader-1/mark.woff2') format('woff2');
+  unicode-range: U+0020, U+002E, U+0061, U+0069;
+}
+
+/* Times New Roman at Newsreader's size, so nothing moves when the real face arrives. */
+@font-face {
+  font-family: 'Newsreader Fallback';
+  src: local('Times New Roman');
+  ascent-override: 69.68%;
+  descent-override: 25.12%;
+  line-gap-override: 0%;
+  size-adjust: 105.48%;
+}
+
+:root {
+  --font-reader: 'Newsreader', 'Newsreader Fallback';
+}

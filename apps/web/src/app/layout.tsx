@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import {
-  JetBrains_Mono,
-  Newsreader,
-} from 'next/font/google';
+import { JetBrains_Mono } from 'next/font/google';
+import '../styles/fonts.css';
 import './globals.css';
 import '../styles/v2-tokens.css';
 import '../styles/press.css';
@@ -13,18 +11,14 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
+  // Only pages that show code or addresses need it.
+  preload: false,
 });
 
-// The site's one serif: a screen-tuned news face for
-// headlines and long-form text alike (the opsz axis picks the display cut at
-// headline sizes), with JetBrains Mono for chain data.
-const newsreader = Newsreader({
-  subsets: ['latin'],
-  style: ['normal', 'italic'],
-  axes: ['opsz'],
-  variable: '--font-reader',
-  display: 'swap',
-});
+// The site's one serif is Newsreader, a screen-tuned news face for headlines and
+// long-form text alike (the opsz axis picks the display cut at headline sizes).
+// It lives in styles/fonts.css. This is the only file of it most pages need.
+const READER_FONT = '/fonts/newsreader-1/basic.woff2';
 
 // No canonical (or og:url) here: every page inherits the root metadata, so a
 // canonical set here told Google that each page without its own was the home
@@ -86,7 +80,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // a force-dynamic route that reads pod env per request — and injects the
   // tracker client-side. Pages stay static; config stays runtime-changeable.
   return (
-    <html lang="en" className={`dark scroll-smooth ${jetbrainsMono.variable} ${newsreader.variable}`}>
+    <html lang="en" className={`dark scroll-smooth ${jetbrainsMono.variable}`}>
+      <head>
+        <link rel="preload" as="font" type="font/woff2" href={READER_FONT} crossOrigin="anonymous" />
+      </head>
       <body className="min-h-screen antialiased">
         {children}
         <Analytics />
