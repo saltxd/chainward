@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 import { DECODES_DESCRIPTION, DECODES_FEED_TYPES, getAllDecodes } from '@/lib/decodes';
 
 export const metadata: Metadata = {
@@ -31,12 +31,10 @@ export default function DecodesPage() {
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <section className="dx-lead">
-          <span className="press-label">The Casebook</span>
           <h1 className="dx-title press-display">
             On-chain investigations.
           </h1>
@@ -55,10 +53,10 @@ export default function DecodesPage() {
               <li key={decode.slug} className="dx-filing">
                 <Link href={`/decodes/${decode.slug}`} className="dx-filing-link">
                   <div className="dx-filing-meta">
-                    <span className="dx-filing-no mono">
-                      № {String(decodes.length - i).padStart(3, '0')}
+                    <span className="dx-filing-no">
+                      {decodes.length - i}
                     </span>
-                    <time className="dx-filing-date mono" dateTime={decode.date}>
+                    <time className="dx-filing-date" dateTime={decode.date}>
                       {formatIsoDate(decode.date)}
                     </time>
                   </div>
@@ -100,7 +98,7 @@ export default function DecodesPage() {
           list-style: none;
           margin: 0;
           padding: 0;
-          border-top: 3px double var(--rule-strong);
+          border-top: 1px solid var(--rule-strong);
         }
         .dx-filing {
           border-bottom: 1px solid var(--rule);
@@ -120,14 +118,13 @@ export default function DecodesPage() {
           padding-top: 6px;
         }
         .dx-filing-no {
-          font-size: 12px;
-          letter-spacing: 0.08em;
+          font-size: 15px;
           color: var(--oxblood);
         }
         .dx-filing-date {
-          font-size: 12px;
+          font-size: 15px;
           color: var(--ink-faint);
-          letter-spacing: 0.04em;
+
         }
         .dx-filing-title {
           margin: 0;
@@ -147,16 +144,14 @@ export default function DecodesPage() {
         .dx-filing-read {
           display: inline-block;
           margin-top: 16px;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--oxblood);
         }
         .dx-empty {
           padding: 48px 0;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 13px;
+          font-family: var(--font-text);
+          font-size: 16px;
           color: var(--ink-faint);
         }
         @media (max-width: 640px) {

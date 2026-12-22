@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 import type { RiskLibraryResult } from '@/lib/api';
 import { RegisterTable } from './register-table';
 
@@ -59,12 +59,10 @@ export default async function ReportsLibraryPage() {
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <section className="reg-lead">
-          <span className="press-label">The Public Record</span>
           <h1 className="reg-title press-display">Every address we&apos;ve checked.</h1>
           <p className="reg-lede">
             The first time an address is checked, its report is filed here as a
@@ -72,7 +70,7 @@ export default async function ReportsLibraryPage() {
             with the on-chain evidence. It reads on-chain behavior only, so Pay
             isn&apos;t a guarantee.
           </p>
-          <p className="reg-legend mono">
+          <p className="reg-legend">
             A flag is one observation with the transactions behind it, ranked info → low → medium → high.
             &ldquo;Nothing flagged&rdquo; means nothing in the window checked, not a clearance.
           </p>
@@ -119,7 +117,7 @@ export default async function ReportsLibraryPage() {
           margin-bottom: 12px;
         }
         .reg-table {
-          border-top: 3px double var(--rule-strong);
+          border-top: 1px solid var(--rule-strong);
           border-bottom: 1px solid var(--rule-strong);
         }
         .reg-head {
@@ -128,10 +126,8 @@ export default async function ReportsLibraryPage() {
           gap: 20px;
           padding: 10px 12px;
           border-bottom: 1px solid var(--rule-strong);
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10px;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
         }
         .reg-row {
@@ -159,30 +155,29 @@ export default async function ReportsLibraryPage() {
           overflow-wrap: anywhere;
         }
         .reg-chain {
+          font-family: var(--font-text);
           margin-left: 8px;
           padding: 1px 5px;
           border: 1px solid var(--rule-strong);
-          font-size: 9.5px;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
+          font-size: 15px;
           color: var(--ink-faint);
           vertical-align: middle;
         }
         .reg-subject-addr {
-          font-size: 11px;
+          font-size: 13px;
           color: var(--ink-faint);
         }
-        .reg-flags { font-size: 12.5px; }
+        .reg-flags { font-size: 15px; }
         .reg-found { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-        .reg-found-title { color: var(--ink); font-size: 14px; line-height: 1.3; display: flex; align-items: center; gap: 8px; }
+        .reg-found-title { color: var(--ink); font-size: 15px; line-height: 1.3; display: flex; align-items: center; gap: 8px; }
         .reg-sev-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-        .reg-found-meta { font-size: 11px; color: var(--ink-soft); letter-spacing: 0.04em; }
-        .reg-found--none { color: var(--ink-faint); font-size: 13px; font-style: italic; }
-        .reg-legend { font-size: 11.5px; color: var(--ink-soft); margin-top: 10px; max-width: 70ch; line-height: 1.5; }
-        .reg-filed { font-size: 12px; color: var(--ink-faint); }
+        .reg-found-meta { font-size: 15px; color: var(--ink-soft);}
+        .reg-found--none { color: var(--ink-faint); font-size: 15px; font-style: italic; }
+        .reg-legend { font-size: 15px; color: var(--ink-soft); margin-top: 10px; max-width: 70ch; line-height: 1.5; }
+        .reg-filed { font-size: 15px; color: var(--ink-faint); }
         .reg-filed-val { display: flex; flex-direction: column; gap: 2px; }
-        .reg-filed-count { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
-        .reg-views { font-size: 12px; color: var(--ink-faint); text-align: right; }
+        .reg-filed-count { font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); }
+        .reg-views { font-size: 15px; color: var(--ink-faint); text-align: right; }
         .reg-empty {
           padding: 48px 0;
           font-family: var(--font-text);
@@ -205,10 +200,8 @@ export default async function ReportsLibraryPage() {
           }
           .reg-cell-label {
             display: inline-block;
-            font-family: var(--font-mono), ui-monospace, monospace;
-            font-size: 10px;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
+            font-family: var(--font-text);
+            font-size: 15px;
             color: var(--ink-faint);
             flex-shrink: 0;
           }

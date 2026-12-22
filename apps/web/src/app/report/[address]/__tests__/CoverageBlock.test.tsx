@@ -41,8 +41,8 @@ describe('CoverageBlock', () => {
   it('shows the window it looked at', () => {
     const html = renderToStaticMarkup(<CoverageBlock coverage={coverage} />);
     expect(html).toContain('40');
-    expect(html).toContain('transfers scanned');
-    expect(html).toContain('counterparties');
+    expect(html).toContain('Transfers read');
+    expect(html).toContain('different addresses');
   });
 
   it('renders nothing when the API did not provide coverage', () => {
@@ -101,9 +101,9 @@ describe('CoverageBlock when the transfer list could not be read', () => {
   it('does not print zeros for transfer figures it never read', () => {
     const html = renderToStaticMarkup(<CoverageBlock coverage={unread} />);
     expect(html).not.toContain('none in window');
-    expect(html).not.toMatch(/rr-stat-value mono">0</);
+    expect(html).not.toMatch(/rr-stat-value">0</);
     // The nonce comes from an RPC read that did succeed, so txs.sent still shows.
-    expect(html).toContain('rr-stat-value mono">17<');
+    expect(html).toContain('rr-stat-value">17<');
   });
 
   it('names a failed balance read in the window notice and the quiet copy, never "across N transfers" as a clean result', () => {
@@ -132,8 +132,8 @@ describe('CoverageBlock window days', () => {
     const bsc: RiskCoverage = { ...coverage, window: { ...coverage.window, days: 14 } };
     const html = renderToStaticMarkup(<CoverageBlock coverage={bsc} />);
     expect(html).toContain('in the 14-day window');
-    expect(html).toContain('transfers.window');
-    expect(html).not.toContain('30-day');
+    expect(html).toContain('>Transfers<');
+    expect(html).not.toMatch(/30.day/);
     expect(zeroFlagsCopy(bsc)).toContain('14-day window');
     const partial: RiskCoverage = { ...coverage, window: { ...coverage.window, days: 4.63 } };
     expect(renderToStaticMarkup(<CoverageBlock coverage={partial} />)).toContain('in the 4.6-day window');

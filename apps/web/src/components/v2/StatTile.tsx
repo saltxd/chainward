@@ -5,20 +5,20 @@ interface StatTileProps {
   value: ReactNode;
   unit?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
-  tone?: 'default' | 'phosphor' | 'danger' | 'amber';
+  tone?: 'default' | 'good' | 'danger' | 'amber';
 }
 
 export function StatTile({ label, value, unit, size = 'lg', tone = 'default' }: StatTileProps) {
   const fontSize =
     size === 'lg'
-      ? 'clamp(24px, 6vw, 52px)'
+      ? 'clamp(30px, 6vw, 56px)'
       : size === 'md'
-        ? 'clamp(20px, 3.5vw, 34px)'
+        ? 'clamp(27px, 3.2vw, 40px)'
         : '20px';
 
   const valueColor =
-    tone === 'phosphor'
-      ? 'var(--phosphor)'
+    tone === 'good'
+      ? 'var(--good)'
       : tone === 'danger'
         ? 'var(--danger)'
         : tone === 'amber'

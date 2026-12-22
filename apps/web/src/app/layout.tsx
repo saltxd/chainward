@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import {
-  Inter,
   JetBrains_Mono,
-  Instrument_Serif,
   Newsreader,
 } from 'next/font/google';
 import './globals.css';
@@ -11,32 +9,15 @@ import '../styles/press.css';
 import { Analytics } from '@/components/press/Analytics';
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '@/lib/siteCopy';
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  display: 'swap',
-  // Dashboard only: don't preload it on every public page.
-  preload: false,
-});
-
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
 });
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
-  display: 'swap',
-  preload: false,
-});
-
-// The public "dossier" surface's one serif: a screen-tuned news face for
+// The site's one serif: a screen-tuned news face for
 // headlines and long-form text alike (the opsz axis picks the display cut at
-// headline sizes), with JetBrains Mono for chain data. Dashboard keeps Inter.
+// headline sizes), with JetBrains Mono for chain data.
 const newsreader = Newsreader({
   subsets: ['latin'],
   style: ['normal', 'italic'],
@@ -95,9 +76,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  // Paper — the public surface is the front door. (Dashboard keeps its dark
-  // page look; only the mobile browser-chrome tint is shared here.)
-  themeColor: '#f2ede3',
+  themeColor: '#0a0a0a',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -107,7 +86,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // a force-dynamic route that reads pod env per request — and injects the
   // tracker client-side. Pages stay static; config stays runtime-changeable.
   return (
-    <html lang="en" className={`dark scroll-smooth ${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} ${newsreader.variable}`}>
+    <html lang="en" className={`dark scroll-smooth ${jetbrainsMono.variable} ${newsreader.variable}`}>
       <body className="min-h-screen antialiased">
         {children}
         <Analytics />

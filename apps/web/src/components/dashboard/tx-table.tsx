@@ -1,126 +1,121 @@
 'use client';
 
 import type { Transaction } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { dollars } from '@/lib/money';
+import { shortAddress, shortTime } from '@/lib/when';
+import { DataTable, type Column } from '@/components/v2';
 
-function formatTxType(txType: string | null, methodName?: string | null): string {
+const DIRECTION: Record<string, string> = { in: 'Received', out: 'Sent', self: 'To itself' };
+
+export function formatTxType(txType: string | null, methodName?: string | null): string {
   if (methodName) {
     const name = methodName.toLowerCase();
     if (name.includes('swap')) return 'Swap';
     if (name.includes('approve')) return 'Approval';
     if (name.includes('transfer')) return 'Transfer';
     if (name.includes('deposit') || name.includes('wrap')) return 'Deposit';
-    if (name.includes('withdraw') || name.includes('unwrap')) return 'Withdraw';
+    if (name.includes('withdraw') || name.includes('unwrap')) return 'Withdrawal';
   }
-  if (txType === 'contract_call') return 'Contract Call';
-  if (txType === 'transfer') return 'Transfer';
+  if (txType === 'contract_call') return 'Contract call';
+  if (txType === 'transfer' || txType === 'erc20') return 'Transfer';
   return txType ?? 'Unknown';
+}
+
+export function directionLabel(direction: string): string {
+  return DIRECTION[direction] ?? direction;
 }
 
 interface TxTableProps {
   transactions: Transaction[];
-  showWallet?: boolean;
+  /** Names for the wallets, to show whose transaction each one is. */
+  walletName?: (address: string) => string;
   onSelectTx?: (tx: Transaction) => void;
 }
 
-export function TxTable({ transactions, showWallet, onSelectTx }: TxTableProps) {
-  if (transactions.length === 0) {
-    return (
-      <p className="py-8 text-center text-sm text-muted-foreground">No transactions yet</p>
-    );
+export function TxTable({ transactions, walletName, onSelectTx }: TxTableProps) {
+  const columns: Column<Transaction>[] = [
+    {
+      key: 'time',
+      header: 'When',
+      width: 'minmax(120px, 0.9fr)',
+      render: (tx) => <span className="quiet">{shortTime(tx.timestamp)}</span>,
+    },
+    ...(walletName
+      ? [{
+          key: 'wallet',
+          header: 'Agent',
+          width: 'minmax(110px, 1fr)',
+          render: (tx: Transaction) => <span className="words">{walletName(tx.walletAddress)}</span>,
+        }]
+      : []),
+    {
+      key: 'what',
+      header: 'What',
+      width: 'minmax(150px, 1.2fr)',
+      render: (tx) => (
+        <span className="words">
+          {directionLabel(tx.direction)}
+          <span className="quiet"> {formatTxType(tx.txType, tx.methodName).toLowerCase()}</span>
+          {tx.status === 'failed' && <span className="failed"> failed</span>}
+        </span>
+      ),
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      align: 'right',
+      width: 'minmax(120px, 1fr)',
+      render: (tx) => (
+        <span>
+          {tx.amountUsd && parseFloat(tx.amountUsd) > 0.005 ? (
+            <>
+              {dollars(parseFloat(tx.amountUsd))} <span className="quiet">{tx.tokenSymbol ?? 'ETH'}</span>
+            </>
+          ) : (
+            <span className="quiet">{tx.tokenSymbol ?? 'ETH'}</span>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: 'gas',
+      header: 'Gas',
+      align: 'right',
+      width: '84px',
+      render: (tx) => (
+        <span className="dim">{tx.gasCostUsd ? `$${parseFloat(tx.gasCostUsd).toFixed(4)}` : '–'}</span>
+      ),
+    },
+    {
+      key: 'with',
+      header: 'With',
+      align: 'right',
+      width: '116px',
+      render: (tx) => <span className="dim">{tx.counterparty ? shortAddress(tx.counterparty) : '–'}</span>,
+    },
+  ];
+
+  if (!onSelectTx) {
+    columns.push({
+      key: 'hash',
+      header: '',
+      align: 'right',
+      width: '70px',
+      render: (tx) => (
+        <a className="part-link" href={`https://basescan.org/tx/${tx.txHash}`} target="_blank" rel="noopener noreferrer">
+          Open
+        </a>
+      ),
+    });
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            <th className="pb-3 pr-4">Time</th>
-            <th className="pb-3 pr-4">Type</th>
-            <th className="pb-3 pr-4">Dir</th>
-            {showWallet && <th className="pb-3 pr-4">Wallet</th>}
-            <th className="pb-3 pr-4">Token</th>
-            <th className="pb-3 pr-4 text-right">Amount (USD)</th>
-            <th className="pb-3 pr-4 text-right">Gas (USD)</th>
-            <th className="pb-3 pr-4">Counterparty</th>
-            <th className="pb-3 pr-4">Status</th>
-            <th className="pb-3">Tx Hash</th>
-          </tr>
-        </thead>
-        <tbody>
-          {transactions.map((tx, i) => (
-            <tr
-              key={`${tx.txHash}-${i}`}
-              onClick={() => onSelectTx?.(tx)}
-              className={cn(
-                'border-b border-border/50 last:border-0',
-                onSelectTx && 'cursor-pointer transition-colors hover:bg-muted/50',
-              )}
-            >
-              <td className="py-3 pr-4 text-muted-foreground">
-                {new Date(tx.timestamp).toLocaleString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </td>
-              <td className="py-3 pr-4">
-                <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                  {formatTxType(tx.txType, tx.methodName)}
-                </span>
-              </td>
-              <td className="py-3 pr-4">
-                <span
-                  className={cn(
-                    'text-xs font-medium',
-                    tx.direction === 'in' && 'text-accent-foreground',
-                    tx.direction === 'out' && 'text-destructive',
-                    tx.direction === 'self' && 'text-muted-foreground',
-                  )}
-                >
-                  {tx.direction === 'in' ? '↓ IN' : tx.direction === 'out' ? '↑ OUT' : '↔ SELF'}
-                </span>
-              </td>
-              {showWallet && (
-                <td className="py-3 pr-4 font-mono text-xs text-muted-foreground">
-                  {tx.walletAddress.slice(0, 6)}...{tx.walletAddress.slice(-4)}
-                </td>
-              )}
-              <td className="py-3 pr-4 font-mono text-xs">{tx.tokenSymbol ?? 'ETH'}</td>
-              <td className="py-3 pr-4 text-right font-mono text-xs">
-                {tx.amountUsd && parseFloat(tx.amountUsd) > 0.005
-                  ? `$${parseFloat(tx.amountUsd).toFixed(2)}`
-                  : <span className="text-muted-foreground">&mdash;</span>}
-              </td>
-              <td className="py-3 pr-4 text-right font-mono text-xs text-muted-foreground">
-                {tx.gasCostUsd ? `$${parseFloat(tx.gasCostUsd).toFixed(4)}` : '-'}
-              </td>
-              <td className="py-3 pr-4 font-mono text-xs text-muted-foreground">
-                {tx.counterparty
-                  ? `${tx.counterparty.slice(0, 6)}...${tx.counterparty.slice(-4)}`
-                  : '-'}
-              </td>
-              <td className="py-3 pr-4">
-                <span
-                  className={cn(
-                    'text-xs',
-                    tx.status === 'confirmed' && 'text-accent-foreground',
-                    tx.status === 'failed' && 'text-destructive',
-                  )}
-                >
-                  {tx.status}
-                </span>
-              </td>
-              <td className="py-3">
-                <span className="font-mono text-xs text-muted-foreground">
-                  {tx.txHash.slice(0, 10)}...
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={columns}
+      rows={transactions}
+      empty="Nothing yet. Transactions show up here as they happen."
+      onRowClick={onSelectTx}
+      mobileCard
+    />
   );
 }

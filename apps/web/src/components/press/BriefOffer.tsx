@@ -39,7 +39,7 @@ export function BriefOffer({
     <aside className="brief-doc" aria-label="Intel Brief offer">
       <div className="brief-doc-head">
         <span className="press-label">Intel Brief · one wallet, fully decoded</span>
-        <span className="brief-doc-price mono">{priceLabel}</span>
+        <span className="brief-doc-price">{priceLabel}</span>
       </div>
       <h3 className="brief-doc-title press-display">{title}</h3>
       <p className="brief-doc-lede">{lede}</p>
@@ -64,7 +64,7 @@ export function BriefOffer({
       <style>{`
         .brief-doc {
           border: 1px solid var(--rule-strong);
-          border-top: 3px double var(--rule-strong);
+          border-top: 1px solid var(--rule-strong);
           background: var(--paper-2);
           padding: 30px 32px;
         }
@@ -78,9 +78,9 @@ export function BriefOffer({
           flex-wrap: wrap;
         }
         .brief-doc-price {
-          font-size: 13px;
+          font-size: 15px;
           color: var(--ink);
-          letter-spacing: 0.02em;
+
         }
         .brief-doc-title {
           margin: 20px 0 0;
@@ -104,13 +104,13 @@ export function BriefOffer({
         .brief-doc-list li {
           position: relative;
           padding-left: 22px;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 12.5px;
+          font-family: var(--font-text);
+          font-size: 15px;
           line-height: 1.55;
           color: var(--ink-soft);
         }
         .brief-doc-list li::before {
-          content: "§";
+          content: "–";
           position: absolute;
           left: 0;
           color: var(--oxblood);
@@ -123,8 +123,8 @@ export function BriefOffer({
           flex-wrap: wrap;
         }
         .brief-doc-fine {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
+          font-family: var(--font-text);
+          font-size: 15px;
           line-height: 1.6;
           color: var(--ink-faint);
           max-width: 300px;

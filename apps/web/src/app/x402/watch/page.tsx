@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getAddress, isAddress } from 'viem';
-import { PressShell, Masthead, PressDateline, Colophon, CodeBlock } from '@/components/press';
+import { PressShell, Masthead, Colophon, CodeBlock } from '@/components/press';
 import { BASE_USDC } from '@/lib/x402Pay';
 import { WatchEmailLink, WATCH_CONTACT } from './WatchEmailLink';
 
@@ -96,16 +96,11 @@ export default async function X402WatchPage() {
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <article className="da">
           <header className="da-header press-measure">
-            <div className="press-fileno">
-              Services <span className="ph-dateline-sep">·</span> For x402 sellers{' '}
-              <span className="ph-dateline-sep">·</span> $10 a month
-            </div>
             <h1 className="da-title press-display">{HEADLINE}</h1>
             <p className="da-sub">
               Every day a stock x402 client (@x402/fetch with its default settings) tries each of your paid
@@ -300,7 +295,7 @@ export default async function X402WatchPage() {
         .da { padding-top: 44px; }
         .da-header {
           padding-bottom: 28px;
-          border-bottom: 3px double var(--rule-strong);
+          border-bottom: 1px solid var(--rule-strong);
           margin-bottom: 40px;
         }
         .da-title {
@@ -326,8 +321,8 @@ export default async function X402WatchPage() {
         }
         .wa-cta--body { margin: 0 0 1.3rem; }
         .wa-cta-note {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 12px;
+          font-family: var(--font-text);
+          font-size: 15px;
           line-height: 1.5;
           color: var(--ink-faint);
         }
@@ -342,14 +337,14 @@ export default async function X402WatchPage() {
           color: var(--ink);
         }
         .wa-count {
-          font-family: var(--font-mono), ui-monospace, monospace;
+          font-family: var(--font-text);
           font-size: 0.78em;
           color: var(--ink-faint);
           white-space: nowrap;
         }
         .wa-exhibit {
           border: 1px solid var(--rule-strong);
-          border-top: 3px double var(--rule-strong);
+          border-top: 1px solid var(--rule-strong);
           background: var(--paper-2);
           padding: 22px 24px 6px;
           margin: 0 0 1.3rem;

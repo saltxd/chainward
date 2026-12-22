@@ -79,9 +79,8 @@ describe('noindex pages', () => {
     expect(meta.robots).toMatchObject({ index: false });
   });
 
-  it('/hyperliquid, /deck/bnb and /base/digest/snippets stay noindex', async () => {
+  it('/deck/bnb and /base/digest/snippets stay noindex', async () => {
     const pages = await Promise.all([
-      import('../hyperliquid/page'),
       import('../deck/bnb/page'),
       import('../base/digest/snippets/page'),
     ]);

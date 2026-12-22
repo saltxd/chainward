@@ -8,30 +8,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { useToast } from '@/components/ui/toast';
 import { AlertCard } from '@/components/dashboard/alert-card';
-import { alertEventStatus, deliveryChannelOptions, type AlertEventStatus } from '@/lib/alertChannels';
-import {
-  SectionHead,
-  Button,
-  Badge,
-  DataTable,
-  type Column,
-} from '@/components/v2';
-
-/* ── Alert type config ── */
-
-const ALERT_TYPE_CONFIG: Record<string, { label: string; hasThreshold: boolean; defaultUnit: string; thresholdLabel?: string }> = {
-  large_transfer: { label: 'Large Transfer', hasThreshold: true, defaultUnit: 'usd' },
-  balance_drop: { label: 'Balance Drop', hasThreshold: true, defaultUnit: 'percentage' },
-  gas_spike: { label: 'Gas Spike', hasThreshold: true, defaultUnit: 'usd' },
-  failed_tx: { label: 'Failed Transaction', hasThreshold: false, defaultUnit: 'usd' },
-  inactivity: { label: 'Inactivity', hasThreshold: false, defaultUnit: 'usd' },
-  new_contract: { label: 'New Contract', hasThreshold: false, defaultUnit: 'usd' },
-  idle_balance: { label: 'Idle Balance', hasThreshold: true, defaultUnit: 'usd', thresholdLabel: 'Min Balance (USD)' },
-};
+import { ChannelFields, channelBody, channelErrors, channelNames } from '@/components/dashboard/channel-fields';
+import { alertEventStatus, type AlertEventStatus } from '@/lib/alertChannels';
+import { ALERT_TYPES } from '@/lib/alertTypes';
+import { shortAddress, shortTime } from '@/lib/when';
+import { SectionHead, Button, DataTable, type Column } from '@/components/v2';
 
 /** Delivery dot colour: a missing destination is amber like "pending", only a failed send is red. */
 const STATUS_COLOR: Record<AlertEventStatus, string> = {
-  delivered: 'var(--phosphor)',
+  delivered: 'var(--good)',
   failed: 'var(--danger)',
   setup: 'var(--amber)',
   pending: 'var(--amber)',
@@ -49,15 +34,15 @@ const ALERT_PRESETS: Record<AlertPresetKey, {
   cooldown: string;
 }> = {
   failed_tx: {
-    label: 'Failed Transaction',
-    description: 'Catch reverted transactions as soon as an agent fails.',
+    label: 'A transaction fails',
+    description: 'Know as soon as one of its transactions fails.',
     alertType: 'failed_tx',
     lookback: '1h',
     cooldown: '1m',
   },
   gas_spike: {
-    label: 'Gas Spike',
-    description: 'Get warned when a wallet pays unusually high gas.',
+    label: 'Gas costs spike',
+    description: 'Know when it pays far more gas than usual.',
     alertType: 'gas_spike',
     thresholdValue: '25',
     thresholdUnit: 'usd',
@@ -65,8 +50,8 @@ const ALERT_PRESETS: Record<AlertPresetKey, {
     cooldown: '5m',
   },
   inactivity: {
-    label: 'Inactivity',
-    description: 'Get nudged when an agent stops doing anything on-chain.',
+    label: 'It goes quiet',
+    description: 'Know when it stops doing anything on Base.',
     alertType: 'inactivity',
     lookback: '24h',
     cooldown: '1h',
@@ -75,7 +60,7 @@ const ALERT_PRESETS: Record<AlertPresetKey, {
 
 function getPresetFormPatch(presetKey: AlertPresetKey, walletAddress?: string) {
   const preset = ALERT_PRESETS[presetKey];
-  const config = ALERT_TYPE_CONFIG[preset.alertType]!;
+  const config = ALERT_TYPES[preset.alertType]!;
 
   return {
     ...(walletAddress ? { walletAddress } : {}),
@@ -87,27 +72,6 @@ function getPresetFormPatch(presetKey: AlertPresetKey, walletAddress?: string) {
   };
 }
 
-/* ── URL validation ── */
-
-const DISCORD_WEBHOOK_RE = /^https:\/\/discord\.com\/api\/webhooks\/\d+\/.+$/;
-const TELEGRAM_CHAT_ID_RE = /^-?\d+$/;
-
-function validateWebhookUrls(channels: string[], webhookUrl: string, telegramChatId: string, discordWebhook: string) {
-  const errors: Record<string, string> = {};
-  if (channels.includes('discord') && discordWebhook && !DISCORD_WEBHOOK_RE.test(discordWebhook)) {
-    errors.discordWebhook = 'Must be a valid Discord webhook URL';
-  }
-  if (channels.includes('telegram') && telegramChatId && !TELEGRAM_CHAT_ID_RE.test(telegramChatId)) {
-    errors.telegramChatId = 'Must be a numeric chat ID';
-  }
-  if (channels.includes('webhook') && webhookUrl && !webhookUrl.startsWith('https://')) {
-    errors.webhookUrl = 'Must be an HTTPS URL';
-  }
-  return errors;
-}
-
-/* ── Explorer URL helper ── */
-
 const EXPLORER_BASE: Record<string, string> = {
   base: 'https://basescan.org/tx/',
   solana: 'https://solscan.io/tx/',
@@ -117,18 +81,6 @@ function txUrl(chain: string, hash: string): string {
   return `${EXPLORER_BASE[chain] ?? EXPLORER_BASE.base}${hash}`;
 }
 
-/* ── Alert type labels ── */
-
-const TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  Object.entries(ALERT_TYPE_CONFIG).map(([k, v]) => [k, v.label]),
-);
-
-const CHANNEL_TONE: Record<string, 'cyan' | 'phosphor' | 'neutral'> = {
-  discord: 'cyan',
-  telegram: 'cyan',
-  webhook: 'neutral',
-};
-
 export default function AlertsPage() {
   return (
     <Suspense>
@@ -136,6 +88,10 @@ export default function AlertsPage() {
     </Suspense>
   );
 }
+
+const LOOKBACKS = [['5m', '5 minutes'], ['1h', '1 hour'], ['6h', '6 hours'], ['24h', '24 hours'], ['7d', '7 days']];
+const IDLE_WINDOWS = [['6h', '6 hours'], ['12h', '12 hours'], ['24h', '24 hours'], ['48h', '48 hours'], ['7d', '7 days']];
+const COOLDOWNS = [['1m', 'Minute'], ['5m', '5 minutes'], ['15m', '15 minutes'], ['1h', 'Hour']];
 
 function AlertsContent() {
   const searchParams = useSearchParams();
@@ -180,10 +136,8 @@ function AlertsContent() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [didApplyQueryPreset, setDidApplyQueryPreset] = useState(false);
 
-  // Form validation
-  const urlErrors = validateWebhookUrls(form.channels, form.webhookUrl, form.telegramChatId, form.discordWebhook);
-  const hasUrlErrors = Object.keys(urlErrors).length > 0;
-  const currentTypeConfig = ALERT_TYPE_CONFIG[form.alertType];
+  const hasUrlErrors = Object.keys(channelErrors(form)).length > 0;
+  const currentTypeConfig = ALERT_TYPES[form.alertType];
   const defaultWallet = form.walletAddress || agents?.[0]?.walletAddress || '';
 
   function applyPreset(presetKey: AlertPresetKey, walletAddress = defaultWallet) {
@@ -238,10 +192,7 @@ function AlertsContent() {
           thresholdUnit: form.thresholdUnit,
         }),
         lookbackWindow: form.lookback,
-        channels: form.channels,
-        webhookUrl: form.channels.includes('webhook') ? form.webhookUrl || undefined : undefined,
-        telegramChatId: form.channels.includes('telegram') ? form.telegramChatId || undefined : undefined,
-        discordWebhook: form.channels.includes('discord') ? form.discordWebhook || undefined : undefined,
+        ...channelBody(form),
         cooldown: form.cooldown,
       });
       setShowCreate(false);
@@ -257,7 +208,7 @@ function AlertsContent() {
   async function toggleAlert(alert: AlertConfig) {
     try {
       await api.updateAlert(alert.id, { enabled: !alert.enabled });
-      toast(alert.enabled ? 'Alert disabled' : 'Alert enabled', 'info');
+      toast(alert.enabled ? 'Alert off' : 'Alert on', 'info');
       refetch();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to toggle alert', 'error');
@@ -274,632 +225,255 @@ function AlertsContent() {
     }
   }
 
-  const currentPresetKey: AlertPresetKey = (form.alertType in ALERT_PRESETS
-    ? form.alertType
-    : 'failed_tx') as AlertPresetKey;
-  const currentPresetDescription =
-    ALERT_PRESETS[currentPresetKey]?.description ??
-    'Choose a preset, then pick a delivery channel to finish setup.';
+  const presetDescription = ALERT_PRESETS[form.alertType as AlertPresetKey]?.description;
 
-  // Alert events columns
   const eventColumns: Column<AlertEvent>[] = [
     {
       key: 'status',
       header: '',
-      width: '20px',
+      width: '10px',
       render: (event) => {
         const { status, label } = alertEventStatus(event);
-        const color = STATUS_COLOR[status];
         return (
-          <span
-            className="v2-alerts-dot"
-            role="img"
-            aria-label={label}
-            title={label}
-            style={{ background: color, boxShadow: `0 0 6px ${color}` }}
-          />
+          <span className="dot" role="img" aria-label={label} title={label} style={{ background: STATUS_COLOR[status] }} />
         );
       },
     },
     {
       key: 'time',
-      header: 'time',
-      width: '140px',
-      render: (event) => (
-        <span style={{ color: 'var(--muted)' }}>
-          {new Date(event.timestamp).toLocaleString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </span>
-      ),
-    },
-    {
-      key: 'type',
-      header: 'type',
-      width: '150px',
-      render: (event) => (
-        <span style={{ color: 'var(--phosphor)' }}>
-          {TYPE_LABELS[event.alertType] ?? event.alertType}
-        </span>
-      ),
+      header: 'When',
+      width: 'minmax(130px, 0.6fr)',
+      render: (event) => <span className="quiet">{shortTime(event.timestamp)}</span>,
     },
     {
       key: 'title',
-      header: 'event',
+      header: 'What happened',
+      width: 'minmax(200px, 2fr)',
       render: (event) => (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-          <span style={{ color: 'var(--fg)' }}>{event.title}</span>
-          {event.description && (
-            <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{event.description}</span>
-          )}
-          {event.triggerTxHash && (
-            <a
-              href={txUrl(event.chain, event.triggerTxHash)}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                fontSize: 11,
-                color: 'var(--cyan)',
-                textDecoration: 'none',
-                fontFamily: 'var(--font-mono)',
-              }}
-            >
-              {event.triggerTxHash.slice(0, 18)}…
-            </a>
-          )}
-        </div>
+        <span className="words">
+          <span className={event.severity === 'critical' ? 'failed' : undefined}>{event.title}</span>
+          {event.description && <span className="quiet event-more">{event.description}</span>}
+        </span>
       ),
     },
     {
       key: 'channels',
-      header: 'channels',
-      width: '180px',
-      render: (event) => (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {event.deliveryChannel && event.deliveryChannel.split(',').map((ch) => (
-            <Badge key={ch} tone={CHANNEL_TONE[ch.trim()] ?? 'neutral'}>
-              {ch.trim()}
-            </Badge>
-          ))}
-        </div>
-      ),
+      header: 'Sent to',
+      width: '150px',
+      render: (event) => {
+        const { status, label } = alertEventStatus(event);
+        return (
+          <span className="words dim">
+            {event.deliveryChannel ? channelNames(event.deliveryChannel.split(',')) : 'Nowhere yet'}
+            {status === 'failed' && <span className="failed event-more">{label}</span>}
+          </span>
+        );
+      },
     },
     {
-      key: 'severity',
-      header: 'severity',
-      width: '100px',
+      key: 'tx',
+      header: '',
       align: 'right',
-      render: (event) => (
-        <Badge
-          tone={
-            event.severity === 'critical'
-              ? 'danger'
-              : event.severity === 'warning'
-                ? 'amber'
-                : 'neutral'
-          }
-        >
-          {event.severity}
-        </Badge>
-      ),
+      width: '60px',
+      render: (event) =>
+        event.triggerTxHash ? (
+          <a className="part-link" href={txUrl(event.chain, event.triggerTxHash)} target="_blank" rel="noopener noreferrer">
+            Open
+          </a>
+        ) : null,
     },
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 40 }}>
-      <div className="v2-alerts-header">
+    <div className="page">
+      <div className="page-head">
         <SectionHead
-          tag="alerts.configured"
-          title={
-            <>
-              Triggers <span className="serif">you&apos;ve armed.</span>
-            </>
-          }
-          lede="Watch agents for anomalies: reverts, gas spikes, silence. Deliver to Discord or a webhook."
+          level="page"
+          title="Alerts"
+          lede="A message on Discord or your own server when something goes wrong with an agent."
         />
-        <Button onClick={() => setShowCreate(!showCreate)}>
-          {showCreate ? 'cancel' : '+ create alert'}
+        <Button variant={showCreate ? 'ghost' : 'primary'} onClick={() => setShowCreate(!showCreate)}>
+          {showCreate ? 'Cancel' : 'New alert'}
         </Button>
       </div>
 
       {error && <ErrorBanner message={error} onRetry={refetch} />}
 
-      {/* Create form */}
       {showCreate && (
-        <form onSubmit={handleCreate} className="v2-alerts-form">
-          {/* Preset picker */}
-          <div className="v2-alerts-preset">
-            <span className="v2-alerts-label">start from preset</span>
-            <div className="v2-alerts-preset-row">
-              {(Object.entries(ALERT_PRESETS) as [AlertPresetKey, typeof ALERT_PRESETS.failed_tx][]).map(([key, preset]) => {
-                const active = form.alertType === preset.alertType;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => applyPreset(key)}
-                    className={`v2-alerts-preset-btn ${active ? 'v2-alerts-preset-btn-active' : ''}`}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
+        <form onSubmit={handleCreate} className="form">
+          <div>
+            <span className="form-label">Start with</span>
+            <div className="picks">
+              {(Object.keys(ALERT_PRESETS) as AlertPresetKey[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => applyPreset(key)}
+                  aria-pressed={form.alertType === key}
+                  className="pick"
+                >
+                  {ALERT_PRESETS[key].label}
+                </button>
+              ))}
             </div>
-            <p className="v2-alerts-preset-desc">{currentPresetDescription}</p>
+            {presetDescription && <p className="field-hint">{presetDescription}</p>}
           </div>
 
-          <div className="v2-alerts-form-grid">
-            <label>
-              <span>agent wallet</span>
+          <div className="form-grid">
+            <label className="field">
+              <span>Agent</span>
               <select
                 value={form.walletAddress}
                 onChange={(e) => setForm({ ...form, walletAddress: e.target.value })}
                 required
               >
-                <option value="">select wallet…</option>
+                <option value="">Pick one</option>
                 {agents?.map((a) => (
                   <option key={a.id} value={a.walletAddress}>
-                    {a.agentName ?? a.walletAddress.slice(0, 10) + '...'}
+                    {a.agentName ?? shortAddress(a.walletAddress)}
                   </option>
                 ))}
               </select>
             </label>
-            <label>
-              <span>alert type</span>
+            <label className="field">
+              <span>Tell me when</span>
               <select
                 value={form.alertType}
                 onChange={(e) => {
                   const alertType = e.target.value;
-                  const cfg = ALERT_TYPE_CONFIG[alertType];
+                  const type = ALERT_TYPES[alertType];
                   setForm({
                     ...form,
                     alertType,
-                    thresholdUnit: cfg?.defaultUnit ?? 'usd',
-                    thresholdValue: cfg?.hasThreshold ? form.thresholdValue : '',
+                    thresholdUnit: type?.defaultUnit ?? 'usd',
+                    thresholdValue: type?.hasThreshold ? form.thresholdValue : '',
                   });
                 }}
               >
-                {Object.entries(ALERT_TYPE_CONFIG).map(([val, cfg]) => (
-                  <option key={val} value={val}>{cfg.label}</option>
+                {Object.entries(ALERT_TYPES).map(([key, type]) => (
+                  <option key={key} value={key}>{type.label}</option>
                 ))}
               </select>
             </label>
             {currentTypeConfig?.hasThreshold && (
-              <label>
-                <span>{currentTypeConfig.thresholdLabel ?? 'threshold'}</span>
-                <div className="v2-alerts-threshold">
+              <label className="field">
+                <span>{currentTypeConfig.thresholdLabel ?? 'More than'}</span>
+                <div className="field-pair">
                   <input
                     value={form.thresholdValue}
                     onChange={(e) => setForm({ ...form, thresholdValue: e.target.value })}
                     placeholder={form.alertType === 'idle_balance' ? '50' : '500'}
+                    inputMode="decimal"
                   />
                   {form.alertType !== 'idle_balance' && (
                     <select
                       value={form.thresholdUnit}
                       onChange={(e) => setForm({ ...form, thresholdUnit: e.target.value })}
+                      aria-label="Unit"
                     >
-                      <option value="usd">USD</option>
-                      <option value="native">Native</option>
-                      <option value="percentage">%</option>
+                      <option value="usd">Dollars</option>
+                      <option value="native">ETH</option>
+                      <option value="percentage">Percent</option>
                     </select>
                   )}
                 </div>
                 {form.alertType === 'idle_balance' && (
-                  <span className="v2-alerts-form-hint">
-                    fires when balance stays above this amount with no outgoing tx for the lookback duration
-                  </span>
+                  <p className="field-hint">Fires when it holds more than this and sends nothing for that long.</p>
                 )}
               </label>
             )}
-            <label>
-              <span>{form.alertType === 'idle_balance' ? 'idle duration' : 'lookback window'}</span>
-              <select
-                value={form.lookback}
-                onChange={(e) => setForm({ ...form, lookback: e.target.value })}
-              >
-                {form.alertType === 'idle_balance' ? (
-                  <>
-                    <option value="6h">6 hours</option>
-                    <option value="12h">12 hours</option>
-                    <option value="24h">24 hours</option>
-                    <option value="48h">48 hours</option>
-                    <option value="7d">7 days</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="5m">5 minutes</option>
-                    <option value="1h">1 hour</option>
-                    <option value="6h">6 hours</option>
-                    <option value="24h">24 hours</option>
-                    <option value="7d">7 days</option>
-                  </>
-                )}
+            <label className="field">
+              <span>{form.alertType === 'idle_balance' ? 'Idle for' : 'Looking back over'}</span>
+              <select value={form.lookback} onChange={(e) => setForm({ ...form, lookback: e.target.value })}>
+                {(form.alertType === 'idle_balance' ? IDLE_WINDOWS : LOOKBACKS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </label>
-            <label>
-              <span>cooldown</span>
-              <select
-                value={form.cooldown}
-                onChange={(e) => setForm({ ...form, cooldown: e.target.value })}
-              >
-                <option value="1m">1 minute</option>
-                <option value="5m">5 minutes</option>
-                <option value="15m">15 minutes</option>
-                <option value="1h">1 hour</option>
+            <label className="field">
+              <span>At most once every</span>
+              <select value={form.cooldown} onChange={(e) => setForm({ ...form, cooldown: e.target.value })}>
+                {COOLDOWNS.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </label>
           </div>
 
-          {/* Delivery channels */}
-          <div className="v2-alerts-channels">
-            <span className="v2-alerts-label">delivery channels</span>
-            <div className="v2-alerts-channel-row">
-              {deliveryChannelOptions().map((channel) => (
-                <label key={channel} className="v2-alerts-channel-check">
-                  <input
-                    type="checkbox"
-                    checked={form.channels.includes(channel)}
-                    onChange={(e) => {
-                      const channels = e.target.checked
-                        ? [...form.channels, channel]
-                        : form.channels.filter((c) => c !== channel);
-                      setForm({ ...form, channels });
-                    }}
-                  />
-                  <span>{channel}</span>
-                </label>
-              ))}
-            </div>
-            <p className="v2-alerts-form-hint">
-              choose at least one delivery channel to activate this alert
-            </p>
+          <ChannelFields form={form} onChange={(patch) => setForm({ ...form, ...patch })} />
 
-            <div className="v2-alerts-channel-inputs">
-              {form.channels.includes('webhook') && (
-                <label>
-                  <span>webhook url</span>
-                  <input
-                    value={form.webhookUrl}
-                    onChange={(e) => setForm({ ...form, webhookUrl: e.target.value })}
-                    placeholder="https://your-server.com/webhook"
-                    style={{
-                      borderColor: urlErrors.webhookUrl ? 'var(--danger)' : undefined,
-                    }}
-                  />
-                  {urlErrors.webhookUrl && (
-                    <span className="v2-alerts-form-err">{urlErrors.webhookUrl}</span>
-                  )}
-                </label>
-              )}
-              {form.channels.includes('telegram') && (
-                <label>
-                  <span>telegram chat id</span>
-                  <input
-                    value={form.telegramChatId}
-                    onChange={(e) => setForm({ ...form, telegramChatId: e.target.value })}
-                    placeholder="chat id (e.g. 123456789)"
-                    style={{
-                      borderColor: urlErrors.telegramChatId ? 'var(--danger)' : undefined,
-                    }}
-                  />
-                  {urlErrors.telegramChatId && (
-                    <span className="v2-alerts-form-err">{urlErrors.telegramChatId}</span>
-                  )}
-                </label>
-              )}
-              {form.channels.includes('discord') && (
-                <label>
-                  <span>discord webhook url</span>
-                  <input
-                    value={form.discordWebhook}
-                    onChange={(e) => setForm({ ...form, discordWebhook: e.target.value })}
-                    placeholder="https://discord.com/api/webhooks/..."
-                    style={{
-                      borderColor: urlErrors.discordWebhook ? 'var(--danger)' : undefined,
-                    }}
-                  />
-                  {urlErrors.discordWebhook && (
-                    <span className="v2-alerts-form-err">{urlErrors.discordWebhook}</span>
-                  )}
-                </label>
-              )}
-            </div>
-          </div>
-
-          <div style={{ marginTop: 4 }}>
-            <Button
-              type="submit"
-              disabled={creating || form.channels.length === 0 || hasUrlErrors}
-            >
-              {creating ? 'creating…' : './create alert'}
+          <div className="actions">
+            <Button type="submit" disabled={creating || form.channels.length === 0 || hasUrlErrors}>
+              {creating ? 'Creating it…' : 'Create the alert'}
             </Button>
           </div>
         </form>
       )}
 
-      {/* Alert list */}
-      <div>
-        <div className="v2-alerts-section-head">
-          <SectionHead tag="alerts.active" title={<>Active <span className="serif">triggers.</span></>} />
+      {loading ? (
+        <Skeleton className="h-40" />
+      ) : alertList && alertList.length > 0 ? (
+        <div className="rows">
+          {alertList.map((alert) => (
+            <AlertCard
+              key={alert.id}
+              alert={alert}
+              agentName={agentNameMap.get(alert.walletAddress) ?? null}
+              onTest={handleTestAlert}
+              onToggle={toggleAlert}
+              onDelete={deleteAlert}
+              onUpdated={refetch}
+              isTesting={testingId === alert.id}
+              isEditing={editingId === alert.id}
+              onEditStart={() => setEditingId(alert.id)}
+              onEditCancel={() => setEditingId(null)}
+            />
+          ))}
         </div>
-        {loading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Skeleton className="h-20" />
-            <Skeleton className="h-20" />
-          </div>
-        ) : alertList && alertList.length > 0 ? (
-          <div
-            style={{
-              border: '1px solid var(--line)',
-              background: 'var(--bg-1)',
-            }}
-          >
-            {alertList.map((alert) => (
-              <AlertCard
-                key={alert.id}
-                alert={alert}
-                agentName={agentNameMap.get(alert.walletAddress) ?? null}
-                onTest={handleTestAlert}
-                onToggle={toggleAlert}
-                onDelete={deleteAlert}
-                onUpdated={refetch}
-                isTesting={testingId === alert.id}
-                isEditing={editingId === alert.id}
-                onEditStart={() => setEditingId(alert.id)}
-                onEditCancel={() => setEditingId(null)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="v2-alerts-empty">
-            <p style={{ color: 'var(--fg)', fontSize: 14, margin: 0 }}>
-              No alerts configured yet.
-            </p>
-            <p style={{ color: 'var(--fg-dim)', fontSize: 13, marginTop: 8, marginBottom: 0 }}>
-              Start with a recommended preset, then choose where notifications should go.
-            </p>
-            {agents && agents.length > 0 && (
-              <div className="v2-alerts-empty-presets">
-                {(Object.entries(ALERT_PRESETS) as [AlertPresetKey, typeof ALERT_PRESETS.failed_tx][]).map(([key, preset]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => applyPreset(key, agents[0]!.walletAddress)}
-                    className="v2-alerts-preset-btn"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
+      ) : (
+        !showCreate && (
+          <div className="empty">
+            {agents && agents.length === 0 ? (
+              <p>
+                <strong>Nothing to watch yet.</strong> Add an agent first, then come back for its alerts.
+              </p>
+            ) : (
+              <>
+                <p>
+                  <strong>No alerts yet.</strong> Tell me when:
+                </p>
+                <div className="picks">
+                  {agents &&
+                    (Object.keys(ALERT_PRESETS) as AlertPresetKey[]).map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => applyPreset(key, agents[0]!.walletAddress)}
+                        className="pick"
+                      >
+                        {ALERT_PRESETS[key].label}
+                      </button>
+                    ))}
+                </div>
+              </>
             )}
           </div>
-        )}
-      </div>
+        )
+      )}
 
-      {/* Alert history */}
-      <div>
-        <div className="v2-alerts-section-head">
-          <SectionHead
-            tag="alerts.history"
-            title={<>Recent <span className="serif">events.</span></>}
-          />
-        </div>
+      <section className="part">
+        <SectionHead level="small" title="What we sent" />
         {eventsLoading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Skeleton className="h-14" />
-            <Skeleton className="h-14" />
-            <Skeleton className="h-14" />
-          </div>
+          <Skeleton className="h-40" />
         ) : (
           <DataTable
             columns={eventColumns}
             rows={eventsResponse ?? []}
-            empty="No alert events yet."
+            empty="Nothing has set off an alert yet."
+            mobileCard
           />
         )}
-      </div>
-
-      <style>{`
-        .v2-alerts-header {
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          gap: 24px;
-          flex-wrap: wrap;
-        }
-        .v2-alerts-header .v2-sh-head { margin-bottom: 0; }
-        .v2-alerts-section-head {
-          margin-bottom: 16px;
-        }
-        .v2-alerts-section-head .v2-sh-head { margin-bottom: 0; }
-        .v2-alerts-form {
-          border: 1px solid var(--line-2);
-          background: var(--bg-1);
-          padding: 24px;
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
-        }
-        .v2-alerts-label {
-          font-family: var(--font-mono);
-          font-size: 11px;
-          color: var(--muted);
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-        }
-        .v2-alerts-preset {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          padding-bottom: 20px;
-          border-bottom: 1px solid var(--line);
-        }
-        .v2-alerts-preset-row {
-          display: flex;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-        .v2-alerts-preset-btn {
-          padding: 9px 14px;
-          background: transparent;
-          border: 1px solid var(--line-2);
-          color: var(--fg-dim);
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 12px;
-          letter-spacing: 0.04em;
-          cursor: pointer;
-          transition: all 0.15s;
-        }
-        .v2-alerts-preset-btn:hover {
-          border-color: var(--phosphor);
-          color: var(--phosphor);
-        }
-        .v2-alerts-preset-btn-active {
-          border-color: var(--phosphor);
-          color: var(--phosphor);
-          background: rgba(58, 167, 109, 0.06);
-        }
-        .v2-alerts-preset-desc {
-          font-size: 12px;
-          color: var(--fg-dim);
-          margin: 0;
-        }
-        .v2-alerts-form-grid {
-          display: grid;
-          gap: 16px;
-          grid-template-columns: 1fr 1fr;
-        }
-        .v2-alerts-form-grid label {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-        .v2-alerts-form-grid label > span,
-        .v2-alerts-channels label > span {
-          font-family: var(--font-mono);
-          font-size: 11px;
-          color: var(--muted);
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-        }
-        .v2-alerts-form input,
-        .v2-alerts-form select {
-          background: transparent;
-          border: 1px solid var(--line-2);
-          color: var(--fg);
-          padding: 10px 14px;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 13px;
-          min-height: 42px;
-        }
-        .v2-alerts-form input:focus,
-        .v2-alerts-form select:focus {
-          outline: none;
-          border-color: var(--phosphor);
-        }
-        .v2-alerts-threshold {
-          display: flex;
-          gap: 8px;
-        }
-        .v2-alerts-threshold input { flex: 1; min-width: 0; }
-        .v2-alerts-threshold select { flex: 0 0 auto; }
-        .v2-alerts-form-hint {
-          font-size: 11px;
-          color: var(--muted);
-          margin: 0;
-        }
-        .v2-alerts-form-err {
-          font-size: 11px;
-          color: var(--danger);
-        }
-        .v2-alerts-channels {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          padding-top: 20px;
-          border-top: 1px solid var(--line);
-        }
-        .v2-alerts-channel-row {
-          display: flex;
-          gap: 18px;
-          flex-wrap: wrap;
-        }
-        .v2-alerts-channel-check {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-family: var(--font-mono);
-          font-size: 13px;
-          color: var(--fg);
-          cursor: pointer;
-        }
-        .v2-alerts-channel-check input {
-          width: 14px;
-          height: 14px;
-          margin: 0;
-          min-height: 0;
-          padding: 0;
-          appearance: none;
-          -webkit-appearance: none;
-          background: transparent;
-          border: 1px solid var(--line-2);
-          cursor: pointer;
-          position: relative;
-          flex-shrink: 0;
-        }
-        .v2-alerts-channel-check input:checked {
-          background: var(--phosphor);
-          border-color: var(--phosphor);
-        }
-        .v2-alerts-channel-check input:checked::after {
-          content: '';
-          position: absolute;
-          left: 3px;
-          top: 0px;
-          width: 4px;
-          height: 8px;
-          border: solid var(--bg);
-          border-width: 0 1.5px 1.5px 0;
-          transform: rotate(45deg);
-        }
-        .v2-alerts-channel-inputs {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          margin-top: 8px;
-        }
-        .v2-alerts-channel-inputs label {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-        .v2-alerts-empty {
-          border: 1px solid var(--line);
-          background: var(--bg-1);
-          padding: 48px 24px;
-          text-align: center;
-        }
-        .v2-alerts-empty-presets {
-          margin-top: 20px;
-          display: flex;
-          justify-content: center;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-        .v2-alerts-dot {
-          display: inline-block;
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-        }
-
-        @media (max-width: 720px) {
-          .v2-alerts-form-grid { grid-template-columns: 1fr; }
-        }
-      `}</style>
+      </section>
     </div>
   );
 }

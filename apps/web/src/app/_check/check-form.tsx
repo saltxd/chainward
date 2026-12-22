@@ -116,9 +116,8 @@ export function CheckForm({ initialChain, variant = 'wallet' }: { initialChain?:
         .intake {
           width: 100%;
           max-width: 620px;
-          background: var(--paper);
-          border: 1px solid var(--ink);
-          box-shadow: 6px 6px 0 var(--paper-3);
+          background: var(--paper-2);
+          border: 1px solid var(--rule-strong);
         }
         .intake-head {
           display: flex;
@@ -126,20 +125,13 @@ export function CheckForm({ initialChain, variant = 'wallet' }: { initialChain?:
           justify-content: space-between;
           gap: 16px;
           padding: 11px 18px;
-          border-bottom: 1px solid var(--ink);
-          background: var(--ink);
-          color: var(--paper);
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10.5px;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
+          border-bottom: 1px solid var(--rule);
+          color: var(--ink-faint);
+          font-family: var(--font-text);
+          font-size: 16px;
         }
         .intake-head-file b {
-          color: var(--paper);
           font-weight: 400;
-          opacity: 0.7;
-          text-transform: none;
-          letter-spacing: 0.04em;
         }
         .intake-body {
           padding: 24px 22px 22px;
@@ -154,10 +146,8 @@ export function CheckForm({ initialChain, variant = 'wallet' }: { initialChain?:
         }
         .intake-field-label {
           display: block;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 16px;
           color: var(--ink-faint);
         }
         .intake-chains {
@@ -170,10 +160,8 @@ export function CheckForm({ initialChain, variant = 'wallet' }: { initialChain?:
           border: none;
           border-right: 1px solid var(--rule-strong);
           padding: 4px 10px;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10.5px;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 16px;
           color: var(--ink-faint);
           cursor: pointer;
         }
@@ -183,7 +171,7 @@ export function CheckForm({ initialChain, variant = 'wallet' }: { initialChain?:
           color: var(--paper);
         }
         .intake-field {
-          border-bottom: 2px solid var(--ink);
+          border-bottom: 2px solid var(--thread);
           transition: border-color 0.15s;
         }
         .intake-field:focus-within {
@@ -204,16 +192,16 @@ export function CheckForm({ initialChain, variant = 'wallet' }: { initialChain?:
         }
         .intake-field-hint {
           margin: 8px 0 0;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
+          font-family: var(--font-text);
+          font-size: 16px;
           line-height: 1.5;
           color: var(--ink-faint);
         }
         .intake-error {
           margin: 14px 0 0;
           color: var(--oxblood);
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 12px;
+          font-family: var(--font-text);
+          font-size: 16px;
           line-height: 1.5;
         }
         .intake-actions {
@@ -224,10 +212,9 @@ export function CheckForm({ initialChain, variant = 'wallet' }: { initialChain?:
           flex-wrap: wrap;
         }
         .intake-hint {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
+          font-family: var(--font-text);
+          font-size: 16px;
           color: var(--ink-faint);
-          letter-spacing: 0.02em;
           line-height: 1.5;
           max-width: 300px;
         }

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 import { proxiedPayersLabel, type ProxiedPayers } from '@/lib/x402Board';
 import { PAID_CHECK_PRICE, sellerCheckUrl } from '@/lib/paidChecks';
 import { PayCheckRow } from '@/components/pay/PayCheckButton';
@@ -86,12 +86,10 @@ export default async function X402BoardPage() {
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <section className="xb-hero">
-          <div className="press-fileno">x402 Seller Board · Base · weekly</div>
           <h1 className="xb-title press-display">
             Where do their buyers get <em>their USDC?</em>
           </h1>
@@ -232,7 +230,7 @@ export default async function X402BoardPage() {
         <hr className="press-rule" />
 
         <section className="xb-section">
-          <span className="press-label">How to read it</span>
+          <h2 className="press-h2">How to read it</h2>
           <p className="xb-p">
             <strong>Top buyers tracing back to seller</strong>: of the seller’s 30 largest buyers in the
             last 30 days, how many reach the seller’s own address by following their largest funder (at
@@ -264,7 +262,7 @@ export default async function X402BoardPage() {
         <hr className="press-rule" />
 
         <section className="xb-section">
-          <span className="press-label">Check any seller</span>
+          <h2 className="press-h2">Check any seller</h2>
           <p className="xb-p">
             Before your agent pays an x402 seller, run the same check on its payTo:{' '}
             <span className="mono">GET api.chainward.ai/api/risk/seller-demand?address=0x…</span>, 0.10
@@ -285,20 +283,20 @@ export default async function X402BoardPage() {
         .xb-title { margin: 16px 0 0; font-size: clamp(34px, 5.2vw, 62px); line-height: 1.08; letter-spacing: -0.01em; max-width: 900px; }
         .xb-title em { font-style: italic; color: var(--oxblood); }
         .xb-lede { margin: 22px 0 0; font-family: var(--font-text); font-size: 19px; line-height: 1.55; color: var(--ink-soft); max-width: 700px; }
-        .xb-meta { margin-top: 20px; display: flex; gap: 10px 22px; flex-wrap: wrap; font-family: var(--font-mono), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
-        .xb-meta span::before { content: '§ '; color: var(--oxblood); }
+        .xb-meta { margin-top: 20px; display: flex; gap: 10px 22px; flex-wrap: wrap; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); }
+        .xb-meta span::before { content: ''; color: var(--oxblood); }
         .xb-section { padding: 36px 0; }
         .xb-p { margin: 16px 0 0; font-family: var(--font-text); font-size: 17px; line-height: 1.6; color: var(--ink-soft); max-width: 760px; }
         .xb-p strong { color: var(--ink); font-weight: 640; }
         .xb-scroll { overflow-x: auto; }
-        .xb-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
-        .xb-table th { text-align: left; font-family: var(--font-mono), ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); border-bottom: 1px solid var(--rule-strong); padding: 10px 10px; vertical-align: bottom; }
+        .xb-table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 900px; }
+        .xb-table th { text-align: left; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); border-bottom: 1px solid var(--rule-strong); padding: 10px 10px; vertical-align: bottom; }
         .xb-table td { font-family: var(--font-mono), ui-monospace, monospace; color: var(--ink-soft); border-bottom: 1px solid var(--rule); padding: 10px 10px; vertical-align: top; }
         .xb-table tr:hover td { background: var(--oxblood-wash); }
         .xb-addr { color: var(--ink); text-decoration: none; }
         .xb-addr:hover { color: var(--oxblood); }
-        .xb-sub { color: var(--ink-faint); font-size: 11px; margin-top: 2px; }
-        .xb-chip { display: inline-block; margin: 0 4px 4px 0; padding: 2px 6px; border: 1px solid var(--rule-strong); font-size: 11px; color: var(--ink); cursor: help; }
+        .xb-sub { color: var(--ink-faint); font-size: 15px; margin-top: 2px; }
+        .xb-chip { display: inline-block; margin: 0 4px 4px 0; padding: 2px 6px; border: 1px solid var(--rule-strong); font-size: 15px; color: var(--ink); cursor: help; }
         .xb-verdict { display: block; font-weight: 640; color: var(--ink); }
         .xb-verdict .xb-sub { display: block; font-weight: 400; margin-top: 2px; }
         .xb-verdict--self_funded_demand { color: var(--oxblood); }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {
   api,
+  type Agent,
   type FleetOverview,
   type Transaction,
   type TxVolumeBucket,
@@ -10,19 +11,20 @@ import {
   type GasBucket,
 } from '@/lib/api';
 import { useApi } from '@/hooks/use-api';
+import { dollars } from '@/lib/money';
+import { shortAddress } from '@/lib/when';
 import { Skeleton } from '@/components/ui/skeleton';
 import { VolumeChart } from '@/components/charts/volume-chart';
 import { BalanceChart } from '@/components/charts/balance-chart';
 import { GasChart } from '@/components/charts/gas-chart';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { OnboardingBanner } from '@/components/onboarding-banner';
-import {
-  SectionHead,
-  StatTile,
-  DataTable,
-  Badge,
-  type Column,
-} from '@/components/v2';
+import { TxTable } from '@/components/dashboard/tx-table';
+import { PayoutOffer } from '@/components/dashboard/payout-offer';
+import { SectionHead, StatTile } from '@/components/v2';
+
+const DAY = 24 * 60 * 60 * 1000;
+const since = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 
 export default function OverviewPage() {
   const {
@@ -30,276 +32,106 @@ export default function OverviewPage() {
     loading: overviewLoading,
     error: overviewError,
   } = useApi<FleetOverview>(() => api.getOverview(), []);
-
-  const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-
+  const { data: agents } = useApi<Agent[]>(() => api.getAgents(), []);
   const { data: volumeData } = useApi<TxVolumeBucket[]>(
-    () => api.getTxStats({ bucket: '1d', from }),
+    () => api.getTxStats({ bucket: '1d', from: since(7) }),
     [],
   );
-
   const { data: balanceData } = useApi<BalanceHistoryBucket[]>(
-    () =>
-      api.getBalanceHistory({
-        bucket: '1d',
-        from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      }),
+    () => api.getBalanceHistory({ bucket: '1d', from: since(30) }),
     [],
   );
-
   const { data: gasData } = useApi<GasBucket[]>(
-    () => api.getGasAnalytics({ bucket: '1d', from }),
+    () => api.getGasAnalytics({ bucket: '1d', from: since(7) }),
     [],
   );
-
   const { data: recentTxs } = useApi<Transaction[]>(
     () => api.getTransactions({ limit: '5' }).then((r) => ({ data: r.data })),
     [],
   );
 
-  const hasVolumeData =
-    volumeData && volumeData.some((d) => parseFloat(d.total_volume_usd ?? '0') > 0);
-  const hasGasData = gasData && gasData.some((d) => parseFloat(d.total_gas_usd ?? '0') > 0);
-
-  const txColumns: Column<Transaction>[] = [
-    {
-      key: 'time',
-      header: 'time',
-      width: '140px',
-      render: (tx) => (
-        <span style={{ color: 'var(--muted)' }}>
-          {new Date(tx.timestamp).toLocaleString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </span>
-      ),
-    },
-    {
-      key: 'dir',
-      header: 'dir',
-      width: '70px',
-      render: (tx) => (
-        <Badge tone={tx.direction === 'in' ? 'phosphor' : tx.direction === 'out' ? 'danger' : 'neutral'}>
-          {tx.direction === 'in' ? 'IN' : tx.direction === 'out' ? 'OUT' : 'SELF'}
-        </Badge>
-      ),
-    },
-    {
-      key: 'tok',
-      header: 'token',
-      width: '80px',
-      render: (tx) => tx.tokenSymbol ?? 'ETH',
-    },
-    {
-      key: 'usd',
-      header: 'amount',
-      align: 'right',
-      render: (tx) =>
-        tx.amountUsd && parseFloat(tx.amountUsd) > 0.005 ? (
-          `$${parseFloat(tx.amountUsd).toFixed(2)}`
-        ) : (
-          <span style={{ color: 'var(--muted)' }}>—</span>
-        ),
-    },
-    {
-      key: 'gas',
-      header: 'gas',
-      align: 'right',
-      width: '90px',
-      render: (tx) =>
-        tx.gasCostUsd ? (
-          <span style={{ color: 'var(--fg-dim)' }}>
-            ${parseFloat(tx.gasCostUsd).toFixed(4)}
-          </span>
-        ) : (
-          '-'
-        ),
-    },
-    {
-      key: 'hash',
-      header: 'tx',
-      width: '120px',
-      render: (tx) => (
-        <a
-          href={`https://basescan.org/tx/${tx.txHash}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ color: 'var(--fg-dim)', textDecoration: 'none' }}
-        >
-          {tx.txHash.slice(0, 10)}…
-        </a>
-      ),
-    },
-  ];
+  const hasVolumeData = volumeData?.some((d) => parseFloat(d.total_volume_usd ?? '0') > 0);
+  const hasGasData = gasData?.some((d) => parseFloat(d.total_gas_usd ?? '0') > 0);
+  const isNew = overview?.agents.total === 0;
+  const walletName = (address: string) =>
+    agents?.find((a) => a.walletAddress === address)?.agentName ?? shortAddress(address);
 
   return (
-    <div className="flex flex-col" style={{ gap: 40 }}>
+    <div className="page">
+      <div className="page-head">
+        <SectionHead
+          level="page"
+          title="Your agents"
+          lede={
+            isNew
+              ? 'Watch a wallet on Base: what it moves, what that costs, and an alert when something goes wrong.'
+              : 'What they moved, what it cost, and what they hold on Base.'
+          }
+        />
+      </div>
+
       {overviewError && (
         <ErrorBanner message={overviewError} onRetry={() => window.location.reload()} />
       )}
 
-      {overview && overview.agents.total === 0 && <OnboardingBanner />}
+      {isNew && <OnboardingBanner />}
 
-      <SectionHead
-        tag="fleet.overview"
-        title={
-          <>
-            Your agents,{' '}
-            <span className="serif" style={{ color: 'var(--phosphor)' }}>
-              at a glance.
-            </span>
-          </>
-        }
-        lede="Fleet-wide monitoring dashboard. Transaction volumes, gas analytics, and balance history — all on Base."
-      />
+      {overviewLoading && <Skeleton className="h-28" />}
 
-      {/* Stats */}
-      {overviewLoading ? (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: 32,
-            paddingTop: 8,
-            borderTop: '1px solid var(--line)',
-          }}
-        >
-          <Skeleton className="h-20" />
-          <Skeleton className="h-20" />
-          <Skeleton className="h-20" />
-          <Skeleton className="h-20" />
-        </div>
-      ) : (
-        <div className="v2-dash-stats">
-          <StatTile
-            label="agents.registered"
-            value={String(overview?.agents.total ?? 0)}
-            size="md"
-          />
-          <StatTile
-            label="tx.24h"
-            value={String(overview?.transactions24h ?? 0)}
-            size="md"
-          />
-          <StatTile
-            label="gas.24h"
-            value={`$${(overview?.gasSpend24h ?? 0).toFixed(2)}`}
-            size="md"
-          />
-          <StatTile
-            label="portfolio"
-            value={`$${(overview?.totalValue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-            size="md"
-          />
-        </div>
+      {overview && !isNew && (
+        <>
+          <div className="stats">
+            <StatTile label="Agents watched" value={String(overview.agents.total)} size="md" />
+            <StatTile label="Transactions, 24 hours" value={String(overview.transactions24h ?? 0)} size="md" />
+            <StatTile label="Gas, 24 hours" value={dollars(overview.gasSpend24h ?? 0)} size="md" />
+            <StatTile
+              label="Held now"
+              value={`$${(overview.totalValue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              size="md"
+            />
+          </div>
+
+          <section className="part">
+            <SectionHead level="small" title="What they hold, last 30 days" />
+            {balanceData && balanceData.length > 0 ? (
+              <BalanceChart data={balanceData} />
+            ) : (
+              <div className="empty">The first balance reading shows up within the hour.</div>
+            )}
+          </section>
+
+          <section className="part">
+            <div className="part-head">
+              <SectionHead level="small" title="Last five transactions" />
+              <Link href="/transactions" className="part-link">
+                See all
+              </Link>
+            </div>
+            <TxTable transactions={recentTxs ?? []} walletName={walletName} />
+          </section>
+
+          <div className="split">
+            <section className="part">
+              <SectionHead level="small" title="Moved per day" />
+              {hasVolumeData ? (
+                <VolumeChart data={volumeData!} bucket="1d" />
+              ) : (
+                <div className="empty">Nothing moved in the last seven days.</div>
+              )}
+            </section>
+            <section className="part">
+              <SectionHead level="small" title="Gas per day" />
+              {hasGasData ? (
+                <GasChart data={gasData!} />
+              ) : (
+                <div className="empty">No gas spent in the last seven days.</div>
+              )}
+            </section>
+          </div>
+        </>
       )}
 
-      {/* Charts */}
-      <div className="v2-dash-grid">
-        <div className="v2-dash-card">
-          <SectionHead tag="volume.7d" title="Transaction volume." />
-          {hasVolumeData ? (
-            <VolumeChart data={volumeData!} bucket="1d" />
-          ) : (
-            <div className="v2-dash-empty">
-              No transaction volume yet. Data appears when your agents transact.
-            </div>
-          )}
-        </div>
-        <div className="v2-dash-card">
-          <SectionHead tag="balance.30d" title="Fleet balance." />
-          {balanceData && balanceData.length > 0 ? (
-            <BalanceChart data={balanceData} />
-          ) : (
-            <div className="v2-dash-empty">No balance data yet.</div>
-          )}
-        </div>
-      </div>
-
-      <div className="v2-dash-card">
-        <SectionHead tag="gas.7d" title="Gas spend." />
-        {hasGasData ? (
-          <GasChart data={gasData!} />
-        ) : (
-          <div className="v2-dash-empty">
-            No gas spend yet. Data appears when your agents transact.
-          </div>
-        )}
-      </div>
-
-      <div>
-        <div className="v2-dash-section-head">
-          <SectionHead
-            tag="recent.activity"
-            title={
-              <>
-                Last five <span className="serif">transactions.</span>
-              </>
-            }
-          />
-          <Link href="/transactions" className="v2-dash-link">
-            view all →
-          </Link>
-        </div>
-        <DataTable
-          columns={txColumns}
-          rows={recentTxs ?? []}
-          empty="No transactions yet."
-        />
-      </div>
-
-      <style>{`
-        .v2-dash-stats {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 32px;
-          padding-top: 8px;
-          border-top: 1px solid var(--line);
-        }
-        .v2-dash-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 32px;
-        }
-        .v2-dash-card {
-          border: 1px solid var(--line);
-          background: var(--bg-1);
-          padding: 24px;
-        }
-        .v2-dash-empty {
-          padding: 48px 24px;
-          text-align: center;
-          font-size: 13px;
-          color: var(--muted);
-          border: 1px solid var(--line);
-          font-style: italic;
-        }
-        .v2-dash-section-head {
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          margin-bottom: 16px;
-          flex-wrap: wrap;
-          gap: 16px;
-        }
-        .v2-dash-section-head .v2-sh-head { margin-bottom: 0; }
-        .v2-dash-link {
-          color: var(--phosphor);
-          font-size: 12px;
-          letter-spacing: 0.04em;
-          text-decoration: none;
-          transition: color 0.15s;
-          font-family: var(--font-mono);
-        }
-        .v2-dash-link:hover { color: var(--fg); }
-        @media (max-width: 960px) {
-          .v2-dash-stats { grid-template-columns: repeat(2, 1fr); }
-          .v2-dash-grid { grid-template-columns: 1fr; }
-        }
-      `}</style>
+      <PayoutOffer />
     </div>
   );
 }

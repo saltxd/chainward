@@ -1,15 +1,10 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import {
-  Sidebar,
-  MobileDrawer,
-  MobileRegisterFab,
-  useMobileSidebar,
-} from '@/components/layout/sidebar';
+import { Sidebar, MobileDrawer, useMobileSidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { ToastProvider } from '@/components/ui/toast';
-import { PageShell, StatusTicker } from '@/components/v2';
+import '@/styles/app.css';
 
 const Web3Provider = dynamic(
   () => import('@/providers/web3-provider').then((mod) => mod.Web3Provider),
@@ -22,27 +17,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <Web3Provider>
       <ToastProvider>
-        <PageShell>
-          <StatusTicker />
-          <div className="flex" style={{ minHeight: 'calc(100vh - 34px)' }}>
-            <Sidebar />
-            <MobileDrawer open={open} onClose={close} />
-
-            <div className="flex flex-1 flex-col overflow-hidden">
-              <Header onMenuToggle={toggle} />
-              <main
-                className="flex-1 overflow-y-auto"
-                style={{
-                  padding: '32px 32px 80px',
-                  paddingBottom: 'calc(80px + env(safe-area-inset-bottom))',
-                }}
-              >
-                {children}
-              </main>
-            </div>
-          </div>
-          <MobileRegisterFab />
-        </PageShell>
+        <div className="app">
+          <Header open={open} onMenuToggle={toggle} />
+          <Sidebar />
+          <MobileDrawer open={open} onClose={close} />
+          <main className="app-main">{children}</main>
+        </div>
       </ToastProvider>
     </Web3Provider>
   );

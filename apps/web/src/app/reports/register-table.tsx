@@ -59,7 +59,7 @@ function RegisterRow({ card }: { card: RiskReportCard }) {
                 <span className="reg-sev-dot" style={{ background: SEV_VAR[topFlag.severity] }} aria-hidden="true" />
                 {topFlag.title}
               </span>
-              {head.flag && head.more > 0 && <span className="reg-found-meta mono">+{head.more} more</span>}
+              {head.flag && head.more > 0 && <span className="reg-found-meta">+{head.more} more</span>}
             </span>
           ) : (
             <span className="reg-found reg-found--none">Nothing flagged in the window checked</span>
@@ -69,15 +69,15 @@ function RegisterRow({ card }: { card: RiskReportCard }) {
       <span className="reg-cell reg-filed">
         <span className="reg-cell-label">Last checked</span>
         <span className="reg-filed-val">
-          <time className="mono" dateTime={card.as_of_date}>
+          <time dateTime={card.as_of_date}>
             {formatDate(card.as_of_date)}
           </time>
           {(card.report_count ?? 1) > 1 && (
-            <span className="reg-filed-count mono">re-checked {(card.report_count ?? 1) - 1}×</span>
+            <span className="reg-filed-count">re-checked {(card.report_count ?? 1) - 1}×</span>
           )}
         </span>
       </span>
-      <span className="reg-cell reg-views mono">
+      <span className="reg-cell reg-views">
         <span className="reg-cell-label">Views</span>
         {card.view_count}
       </span>

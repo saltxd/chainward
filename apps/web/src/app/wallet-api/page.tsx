@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon, CodeBlock } from '@/components/press';
+import { PressShell, Masthead, Colophon, CodeBlock } from '@/components/press';
 
 // The fast wallet lookup over HTTP (apps/api/src/routes/walletLookup.ts): free with
 // a key up to 1,000 lookups a month, or paid per call over x402 with no account.
@@ -55,15 +55,11 @@ const response = `{
 export default function WalletApiPage() {
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <article className="da">
           <header className="da-header press-measure">
-            <div className="press-fileno">
-              API <span className="ph-dateline-sep">·</span> Base and BNB Chain
-            </div>
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">
               One call tells you whether a wallet is on the US sanctions list, how old it is, when it last
@@ -160,7 +156,7 @@ export default function WalletApiPage() {
         .da { padding-top: 44px; }
         .da-header {
           padding-bottom: 28px;
-          border-bottom: 3px double var(--rule-strong);
+          border-bottom: 1px solid var(--rule-strong);
           margin-bottom: 40px;
         }
         .da-title {

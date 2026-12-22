@@ -11,7 +11,6 @@ vi.mock('@/components/press', async (importOriginal) => {
     ...actual,
     PressShell: ({ children, tone }: { children: ReactNode; tone?: string }) => <div data-tone={tone}>{children}</div>,
     Masthead: () => null,
-    PressDateline: () => null,
     Colophon: () => null,
   };
 });

@@ -1,52 +1,40 @@
 /* ─────────────────────────────────────────────────────────────────────────
-   PRESS — the public "forensic dossier / editorial print" surface.
-
-   Everything here is scoped under `.press` so the authenticated dashboard
-   (which keeps the dark v2 look) is never touched. Paper-light ground,
-   ink-dark text, hairline ledger rules, oxblood signal ink. Chain data is the
-   only thing set in monospace.
+   The public pages: black, bone and one red thread, in light mode too.
+   Everything here is scoped under `.press`. Chain data is the only thing set
+   in monospace.
 
    Token roles:
-     --paper / --paper-2 / --paper-3  warm manila grounds (base → exhibit inset)
+     --paper / --paper-2 / --paper-3  the grounds (base → inset)
      --ink / --ink-soft / --ink-faint text (primary → secondary → caption)
-     --rule / --rule-strong           hairline ledger rules
-     --oxblood                        the single signal color (flags, stamps)
-     --seal                           deep green, verified/receipt marks ONLY
-     --gold / --gold-text             warm accent of the home hero only
+     --rule / --rule-strong           hairlines
+     --thread                         the red thread as drawn; the main action
+     --oxblood                        the same red, light enough to read as text (6.1:1)
+     --seal                           green, for a verified mark ONLY
+   Keep lib/pressPalette.ts (chart colors) in step with these values.
    ──────────────────────────────────────────────────────────────────────── */
 
 .press {
-  --paper: #ece6da;
-  --paper-2: #e3dccd;
-  --paper-3: #dad2c0;
-
-  --ink: #1b1815;
-  --ink-soft: #4a4238;
-  --ink-faint: #5f5647;
-
-  --rule: #d8cfbe;
-  --rule-strong: #bcb19b;
-
-  --oxblood: #7a2016;
-  --oxblood-bright: #9a2a1c;
-  --oxblood-wash: rgba(122, 32, 22, 0.06);
-
-  --seal: #2e5637;
-
-  /* Gold: the one warm accent of the home hero (its survey ring, labels,
-     bullets and the Pay/Hold seals). --gold-text is the shade that reads as
-     text on paper (5.3:1). */
-  --gold: #a87a2c;
-  --gold-text: #7a571a;
-
-
-  --sev-high: #7a2016;
-  --sev-medium: #8a5a12;
-  --sev-low: #3c4a63;
-  --sev-info: #6b6152;
-
-  --font-text: var(--font-reader), Georgia, "Times New Roman", serif;
-
+  --paper: #0a0a0a;
+  --paper-2: #131312;
+  --paper-3: #1c1b1a;
+  --ink: #ece5d8;
+  --ink-soft: #b9af9e;
+  --ink-faint: #938979;
+  --rule: #27231e;
+  --rule-strong: #453e34;
+  --thread: #c5212c;
+  --thread-hover: #dd2f39;
+  --oxblood: #ec6a5e;
+  --oxblood-bright: #f4867a;
+  --oxblood-wash: rgba(236, 106, 94, 0.1);
+  --seal: #86b590;
+  --gold: #b9af9e;
+  --gold-text: #ece5d8;
+  --sev-high: #ec6a5e;
+  --sev-medium: #d6a24e;
+  --sev-low: #93a6c9;
+  --sev-info: #938979;
+  color-scheme: dark;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-text);
@@ -54,53 +42,14 @@
   letter-spacing: 0;
 }
 
-/* Flip the (globally dark) body to paper only when a press page is mounted,
-   so overscroll/rubber-banding doesn't reveal the dashboard's dark ground. */
-body:has(.press) {
-  background: #ece6da;
-}
-
-/* Night paper: the same dossier, for viewers in dark mode. Warm near-black
-   ground, off-white ink (never pure white), oxblood lifted so it stays legible.
-   Keep lib/pressPalette.ts (chart colors) in step with these values. */
-@media (prefers-color-scheme: dark) {
-  .press {
-    --paper: #15130f;
-    --paper-2: #1f1c16;
-    --paper-3: #28241c;
-
-    --ink: #e6ddcc;
-    --ink-soft: #bdb3a1;
-    --ink-faint: #9a907e;
-
-    --rule: #2f2a22;
-    --rule-strong: #4a4336;
-
-    --oxblood: #d77a63;
-    --oxblood-bright: #e58b73;
-    --oxblood-wash: rgba(215, 122, 99, 0.1);
-
-    --seal: #86b590;
-
-    --gold: #d2a552;
-    --gold-text: #e0b867;
-
-
-    --sev-high: #d77a63;
-    --sev-medium: #d6a24e;
-    --sev-low: #93a6c9;
-    --sev-info: #8c8271;
-
-    color-scheme: dark;
-  }
-  body:has(.press) {
-    background: #15130f;
-  }
-}
-
 .press ::selection {
-  background: var(--oxblood);
-  color: var(--paper);
+  background: var(--thread);
+  color: #fff;
+}
+
+/* The shared header and footer on a page that is not a .press page. */
+.press--bar {
+  min-height: 0;
 }
 
 /* ── Layout containers ─────────────────────────────────────────────────── */
@@ -130,15 +79,13 @@ body:has(.press) {
 }
 .press-rule--double {
   border: 0;
-  border-top: 3px double var(--rule-strong);
+  border-top: 1px solid var(--rule-strong);
 }
 
-/* ── Utility label / dateline (mono, ledger furniture) ─────────────────── */
+/* ── Small label ───────────────────────────────────────────────────────── */
 .press-label {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-family: var(--font-text);
+  font-size: 16px;
   color: var(--ink-faint);
 }
 .press-label--ox {
@@ -147,9 +94,8 @@ body:has(.press) {
 
 /* File number / case reference — the case-file numbering device. */
 .press-fileno {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-family: var(--font-text);
+  font-size: 15px;
   color: var(--ink-faint);
   display: inline-flex;
   align-items: center;
@@ -170,11 +116,20 @@ body:has(.press) {
 /* ── Display type ──────────────────────────────────────────────────────── */
 .press-display {
   font-family: var(--font-display), Georgia, serif;
-  font-weight: 540;
+  font-weight: 420;
   color: var(--ink);
-  letter-spacing: -0.01em;
-  line-height: 1.08;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
   text-wrap: balance;
+}
+.press-h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 30px;
+  font-weight: 420;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  color: var(--ink);
 }
 .press-kicker {
   font-family: var(--font-display), Georgia, serif;
@@ -182,33 +137,35 @@ body:has(.press) {
   font-weight: 400;
   color: var(--oxblood);
 }
+.press p {
+  text-wrap: pretty;
+}
 
 /* ── Buttons ───────────────────────────────────────────────────────────── */
 .press-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-text);
+  font-size: 18px;
+  font-weight: 560;
+  line-height: 1.2;
   text-decoration: none;
-  padding: 13px 22px;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: var(--paper);
+  padding: 14px 22px 11px;
+  border: 1px solid var(--thread);
+  border-radius: 2px;
+  background: var(--thread);
+  color: #fff;
   cursor: pointer;
   transition:
     background 0.15s,
-    color 0.15s,
     border-color 0.15s,
     transform 0.1s;
   white-space: nowrap;
 }
 .press-btn:hover {
-  background: var(--oxblood);
-  border-color: var(--oxblood);
-  color: var(--paper);
+  background: var(--thread-hover);
+  border-color: var(--thread-hover);
 }
 .press-btn:active {
   transform: translateY(1px);
@@ -224,24 +181,22 @@ body:has(.press) {
 }
 .press-btn--ghost:hover {
   background: transparent;
-  color: var(--oxblood);
-  border-color: var(--oxblood);
+  border-color: var(--ink-soft);
 }
 .press-btn--full {
   width: 100%;
   justify-content: center;
 }
 .press-link {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  font-family: var(--font-text);
+  font-size: 18px;
   color: var(--oxblood);
   text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.15s;
 }
 .press-link:hover {
-  border-bottom-color: var(--oxblood);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 /* ── The signature: oxblood exhibit stamp ─────────────────────────────── */
@@ -253,8 +208,7 @@ body:has(.press) {
   padding: 8px 16px;
   border: 2px solid var(--oxblood);
   color: var(--oxblood);
-  font-family: var(--font-mono), ui-monospace, monospace;
-  text-transform: uppercase;
+  font-family: var(--font-text);
   transform: rotate(-4deg);
   box-shadow: inset 0 0 0 1px var(--oxblood);
   user-select: none;
@@ -262,18 +216,17 @@ body:has(.press) {
 .press-stamp-lead {
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.06em;
   line-height: 1;
 }
 .press-stamp-sub {
-  font-size: 9px;
+  font-size: 15px;
   letter-spacing: 0.28em;
   opacity: 0.85;
 }
 
 /* ── Masthead ──────────────────────────────────────────────────────────── */
 .ph-mast {
-  padding: 20px 0 14px;
+  padding: 24px 0 18px;
 }
 .ph-mast-row {
   display: flex;
@@ -282,9 +235,6 @@ body:has(.press) {
   gap: 24px;
 }
 .ph-name {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 2px;
   text-decoration: none;
   color: var(--ink);
   font-family: var(--font-display), Georgia, serif;
@@ -299,152 +249,107 @@ body:has(.press) {
 }
 .ph-nav {
   display: flex;
-  align-items: center;
-  gap: 22px;
+  align-items: baseline;
+  gap: 24px;
 }
 .ph-nav a {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-text);
+  font-size: 17px;
   color: var(--ink-soft);
   text-decoration: none;
+  white-space: nowrap;
   transition: color 0.15s;
 }
 .ph-nav a:hover {
+  color: var(--ink);
+}
+/* The main link hangs on the thread. */
+.ph-nav a.ph-nav-main {
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid var(--thread);
+  color: var(--ink);
+}
+.ph-nav a.ph-nav-main:hover {
   color: var(--oxblood);
 }
-.ph-nav-cta {
-  color: var(--oxblood) !important;
-  border-bottom: 1px solid var(--oxblood);
-  padding-bottom: 1px;
-}
-/* Quiet account entry — separated from the editorial sections by a hairline. */
 .ph-nav a.ph-nav-signin {
-  margin-left: 4px;
-  padding-left: 22px;
-  border-left: 1px solid var(--rule-strong);
   color: var(--ink-faint);
 }
 .ph-nav a.ph-nav-signin:hover {
-  color: var(--oxblood);
+  color: var(--ink);
 }
-@media (max-width: 620px) {
+/* The full menu needs about 740px. */
+@media (max-width: 800px) {
   .ph-nav a.ph-nav-hide {
     display: none;
   }
-  .ph-nav a.ph-nav-signin {
-    margin-left: 0;
-    padding-left: 12px;
-  }
+}
+@media (max-width: 480px) {
   .ph-name {
     font-size: 22px;
   }
-}
-/* The full nav needs about 665px: from 621 to 660px it pushed the page sideways
-   (iPhone Duo unfolded in portrait is 626px). Keep the short nav up to 700px. */
-@media (max-width: 700px) {
-  .ph-nav a.ph-nav-hide {
-    display: none;
-  }
-}
-/* Phones: the sign-in link pushed the nav past a 390px viewport and the whole
-   page scrolled sideways. Checkout signs in on /request-brief itself. */
-@media (max-width: 480px) {
   .ph-nav {
-    gap: 14px;
+    gap: 16px;
   }
+  .ph-nav a {
+    font-size: 16px;
+  }
+  /* Beside a browser's side bar there is no room for it; checkout signs in on its own page. */
   .ph-nav a.ph-nav-signin {
     display: none;
   }
 }
 
-/* ── Dateline (live wire from our own node) ────────────────────────────── */
-.ph-dateline {
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-}
-.ph-dateline-row {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding: 7px 0;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-.ph-dateline-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.ph-dateline-item b {
-  color: var(--ink);
-  font-weight: 600;
-}
-.ph-dateline-sep {
-  color: var(--rule-strong);
-}
-.ph-dateline-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--seal);
-  display: inline-block;
-}
-.ph-dateline-dot--warn {
-  background: var(--sev-medium);
-}
-.ph-dateline-dot--down {
-  background: var(--oxblood);
-}
-@media (max-width: 620px) {
-  .ph-dateline-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    gap: 14px;
-  }
-  .ph-dateline-item {
-    flex-shrink: 0;
-  }
-}
-
-/* ── Colophon (footer) ─────────────────────────────────────────────────── */
+/* ── Footer ────────────────────────────────────────────────────────────── */
 .ph-colophon {
-  border-top: 3px double var(--rule-strong);
-  margin-top: 72px;
-  padding: 28px 0 56px;
+  border-top: 1px solid var(--rule-strong);
+  margin-top: 84px;
+  padding: 30px 0 60px;
 }
 .ph-colophon-row {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  gap: 24px;
+  gap: 32px 64px;
   flex-wrap: wrap;
 }
 .ph-colophon-note {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  flex: 1 1 340px;
+  max-width: 480px;
   color: var(--ink-faint);
-  max-width: 460px;
-  line-height: 1.7;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.ph-colophon-note p {
+  margin: 0;
+}
+.ph-colophon-note .ph-live {
+  margin-top: 14px;
+}
+.ph-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--seal);
+  vertical-align: 1px;
+}
+.ph-live-dot--late {
+  background: var(--sev-medium);
+}
+.ph-live .mono {
+  font-size: 0.86em;
 }
 .ph-colophon-links {
-  display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
+  flex: 0 1 420px;
+  columns: 3 110px;
+  column-gap: 28px;
 }
 .ph-colophon-links a {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  display: block;
+  padding: 3px 0;
   color: var(--ink-soft);
+  font-size: 17px;
   text-decoration: none;
 }
 .ph-colophon-links a:hover {
@@ -549,7 +454,7 @@ body:has(.press) {
 }
 .press .decode-prose hr {
   border: 0;
-  border-top: 3px double var(--rule-strong);
+  border-top: 1px solid var(--rule-strong);
   margin: 2.6rem 0;
 }
 .press .decode-prose ul,
@@ -571,16 +476,14 @@ body:has(.press) {
 }
 .press .decode-prose th {
   text-align: left;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-text);
+  font-size: 14px;
   color: var(--ink-faint);
   border-bottom: 1px solid var(--rule-strong);
   padding: 10px 12px;
 }
 .press .decode-prose td {
-  font-family: var(--font-mono), ui-monospace, monospace;
+  font-family: var(--font-text);
   color: var(--ink-soft);
   border-bottom: 1px solid var(--rule);
   padding: 10px 12px;
@@ -656,10 +559,8 @@ body:has(.press) {
   flex: none;
   margin: 9px 9px 0 0;
   padding: 4px 9px;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-text);
+  font-size: 15px;
   line-height: 1.4;
   color: var(--ink-faint);
   background: var(--paper);
@@ -726,36 +627,12 @@ body:has(.press) {
   margin-bottom: 16px;
 }
 .press .docs-endpoint-label {
-  font-size: 10px;
+  font-size: 15px;
   letter-spacing: 0.14em;
   margin: 0 0 6px;
 }
 .press .docs-endpoint-body .press-code:last-child {
   margin-bottom: 0;
-}
-
-/* ── Paper overrides for shared v2 primitives used inside press pages ────
-   Docs prose embeds the v2 Badge component; restyle it on paper here instead
-   of forking it (the dark dashboard keeps its own). */
-.press .v2-badge {
-  border-color: var(--rule-strong);
-  color: var(--ink-soft);
-}
-.press .v2-badge-phosphor {
-  color: var(--seal);
-  border-color: var(--seal);
-}
-.press .v2-badge-amber {
-  color: var(--sev-medium);
-  border-color: var(--sev-medium);
-}
-.press .v2-badge-danger {
-  color: var(--oxblood);
-  border-color: var(--oxblood);
-}
-.press .v2-badge-cyan {
-  color: var(--sev-low);
-  border-color: var(--sev-low);
 }
 
 /* ── Pay with wallet (components/pay) ─────────────────────────────────────
@@ -769,9 +646,8 @@ body:has(.press) {
   text-align: left;
 }
 .press .pay-open--compact {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-family: var(--font-text);
+  font-size: 15px;
   white-space: nowrap;
   padding: 4px 8px;
   border: 1px solid var(--rule-strong);
@@ -820,7 +696,7 @@ body:has(.press) {
 }
 .press .pay-panel .pay-sub,
 .press .pay-panel .pay-status {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink-faint);
 }
 .press .pay-panel .pay-error {
@@ -828,7 +704,7 @@ body:has(.press) {
 }
 .press .pay-panel .pay-disclaimer {
   margin-top: 12px;
-  font-size: 12px;
+  font-size: 15px;
   color: var(--ink-faint);
 }
 .press .pay-panel .pay-lede {
@@ -846,9 +722,8 @@ body:has(.press) {
   gap: 0.6rem;
 }
 .press .pay-verdict-tag {
+          font-family: var(--font-text);
   font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ink-faint);
 }
 .press .pay-verdict-text {
@@ -892,15 +767,13 @@ body:has(.press) {
   margin: 0;
 }
 .press .pay-panel .pay-list li span {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink-faint);
   overflow-wrap: anywhere;
 }
 .press .pay-panel .pay-sev {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-family: var(--font-text);
+  font-size: 15px;
   color: var(--sev-info);
 }
 .press .pay-panel .pay-sev--high { color: var(--sev-high); }
@@ -914,7 +787,7 @@ body:has(.press) {
   width: 100%;
   min-width: 520px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 15px;
 }
 .press .pay-panel .pay-table th,
 .press .pay-panel .pay-table td {
@@ -926,14 +799,13 @@ body:has(.press) {
   background: transparent;
 }
 .press .pay-panel .pay-table th {
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+          font-family: var(--font-text);
+  font-size: 15px;
   color: var(--ink-faint);
 }
 .press .pay-panel .pay-evidence {
   font-family: var(--font-text);
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink-soft);
 }
 .press .pay-panel .pay-json {
@@ -945,7 +817,7 @@ body:has(.press) {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 13px;
 }
 .press .pay-form {
   margin: 0 0 1.3rem;
@@ -1022,7 +894,7 @@ body:has(.press) {
 .press .press-notice-ref {
   margin: 14px 0 0;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 .press .press-notice-ctas {

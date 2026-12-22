@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 
 export const metadata = {
   title: 'ChainWard MCP: check an address before your AI assistant pays it',
@@ -44,15 +44,11 @@ const SURFACES = [
 export default function McpPage() {
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         {/* Hero */}
         <section className="mcp-hero">
-          <div className="press-fileno">
-            Integrations <span className="ph-dateline-sep">·</span> Live on npm
-          </div>
           <h1 className="mcp-title press-display">
             Your AI assistant can now ask who&apos;s on the other side.
           </h1>
@@ -78,7 +74,6 @@ export default function McpPage() {
 
         {/* What it does */}
         <section className="mcp-section">
-          <span className="press-label">What it does</span>
           <h2 className="mcp-h2 press-display">
             Your assistant asks <em>before</em> it pays.
           </h2>
@@ -102,7 +97,6 @@ export default function McpPage() {
 
         {/* The tools */}
         <section className="mcp-section">
-          <span className="press-label">The tools</span>
           <h2 className="mcp-h2 press-display">{TOOLS.length} tools. All read-only.</h2>
           <p className="mcp-p">
             Your assistant picks the right tool from the description. No prompting
@@ -122,7 +116,6 @@ export default function McpPage() {
 
         {/* Composition */}
         <section className="mcp-section">
-          <span className="press-label">Composition</span>
           <h2 className="mcp-h2 press-display">
             Pair it with Base MCP. Read before you write.
           </h2>
@@ -154,7 +147,6 @@ export default function McpPage() {
 
         {/* Install */}
         <section className="mcp-section">
-          <span className="press-label">Install</span>
           <h2 className="mcp-h2 press-display">
             Works in every MCP-capable surface today. No partnership required.
           </h2>
@@ -168,7 +160,7 @@ export default function McpPage() {
               <div key={s.surface} className="mcp-row">
                 <span>{s.surface}</span>
                 <span className="mono">{s.transport}</span>
-                <span className="mcp-ok mono">{s.status}</span>
+                <span className="mcp-ok">{s.status}</span>
               </div>
             ))}
           </div>
@@ -242,13 +234,11 @@ export default function McpPage() {
           display: flex;
           gap: 10px 22px;
           flex-wrap: wrap;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
         }
-        .mcp-meta span::before { content: '§ '; color: var(--oxblood); }
+        .mcp-meta span::before { content: ''; color: var(--oxblood); }
 
         .mcp-section { padding: 44px 0; }
         .mcp-h2 {
@@ -274,7 +264,7 @@ export default function McpPage() {
         .mcp-tools {
           margin: 28px 0 0;
           padding: 0;
-          border-top: 3px double var(--rule-strong);
+          border-top: 1px solid var(--rule-strong);
         }
         .mcp-tool {
           display: grid;
@@ -284,7 +274,7 @@ export default function McpPage() {
           border-bottom: 1px solid var(--rule);
           align-items: baseline;
         }
-        .mcp-tool-name { font-size: 13px; color: var(--oxblood); }
+        .mcp-tool-name { font-size: 15px; color: var(--oxblood); }
         .mcp-tool-desc {
           margin: 0;
           font-family: var(--font-text);
@@ -301,7 +291,7 @@ export default function McpPage() {
           background: var(--paper-2);
           border: 1px solid var(--rule-strong);
           padding: 18px 22px;
-          font-size: 12.5px;
+          font-size: 13px;
           line-height: 1.6;
           color: var(--ink);
           max-width: 620px;
@@ -318,7 +308,7 @@ export default function McpPage() {
 
         .mcp-table {
           margin-top: 28px;
-          border-top: 3px double var(--rule-strong);
+          border-top: 1px solid var(--rule-strong);
           border-bottom: 1px solid var(--rule-strong);
           max-width: 720px;
         }
@@ -333,20 +323,18 @@ export default function McpPage() {
           color: var(--ink-soft);
         }
         .mcp-row:last-child { border-bottom: none; }
-        .mcp-row .mono { font-size: 12px; }
+        .mcp-row .mono { font-size: 13px; }
         .mcp-row-head {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10px;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
           border-bottom: 1px solid var(--rule-strong);
         }
-        .mcp-ok { color: var(--seal); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+        .mcp-ok { font-family: var(--font-text); color: var(--seal); font-size: 15px;}
 
         .mcp-close {
           margin-top: 20px;
-          border-top: 3px double var(--rule-strong);
+          border-top: 1px solid var(--rule-strong);
           padding: 40px 0 8px;
         }
         .mcp-close-title {

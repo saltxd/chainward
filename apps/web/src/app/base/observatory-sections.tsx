@@ -55,7 +55,6 @@ export function ObservatoryHero({
 
   return (
     <section className="obs-lead">
-      <span className="press-label">The Observatory · Base</span>
       <h1 className="obs-title press-display">Base Agent Observatory.</h1>
       <p className="obs-lede">{observatoryLede(overview, trends)}</p>
 
@@ -63,7 +62,7 @@ export function ObservatoryHero({
         {stats.map(([label, value]) => (
           <div key={label} className="obs-stat">
             <span className="obs-stat-label">{label}</span>
-            <span className="obs-stat-value mono">{value}</span>
+            <span className="obs-stat-value">{value}</span>
           </div>
         ))}
       </div>
@@ -115,7 +114,7 @@ export function TopAgentsPanel({
       <div role="tabpanel" id="obs-tabpanel-mostActive" aria-labelledby="obs-tab-mostActive" hidden={tab !== 'mostActive'}>
         <div className="obs-table">
           <div className="obs-thead obs-lb-row">
-            <span>№</span>
+            <span aria-label="Rank" />
             <span>Agent</span>
             <span className="obs-framework">Framework</span>
             <span className="obs-right">Transfers</span>
@@ -125,13 +124,13 @@ export function TopAgentsPanel({
           ) : (
             rows.map((r) => (
               <Link key={r.walletAddress} href={`/base/${r.slug}`} className="obs-row obs-lb-row">
-                <span className="obs-rank mono">{r.rank}</span>
+                <span className="obs-rank">{r.rank}</span>
                 <span className="obs-agent">
                   <span className="obs-agent-name">{r.agentName || truncateAddress(r.walletAddress)}</span>
                   <span className="obs-agent-addr mono">{truncateAddress(r.walletAddress)}</span>
                 </span>
-                <span className="obs-framework mono">{r.agentFramework ?? ''}</span>
-                <span className="obs-value mono obs-right">{(r.txCount ?? 0).toLocaleString('en-US')}</span>
+                <span className="obs-framework">{r.agentFramework ?? ''}</span>
+                <span className="obs-value obs-right">{(r.txCount ?? 0).toLocaleString('en-US')}</span>
               </Link>
             ))
           )}
@@ -141,7 +140,7 @@ export function TopAgentsPanel({
       <div role="tabpanel" id="obs-tabpanel-x402" aria-labelledby="obs-tab-x402" hidden={tab !== 'x402'}>
         <div className="obs-table">
           <div className="obs-thead obs-x4-row">
-            <span>№</span>
+            <span aria-label="Rank" />
             <span>Seller</span>
             <span>Verdict</span>
             <span className="obs-value obs-right">7-day volume</span>
@@ -151,7 +150,7 @@ export function TopAgentsPanel({
           ) : (
             x402.rows.map((r, i) => (
               <Link key={r.seller} href="/x402" className="obs-row obs-x4-row">
-                <span className="obs-rank mono">{i + 1}</span>
+                <span className="obs-rank">{i + 1}</span>
                 <span className="obs-agent">
                   <span className="obs-agent-name">{r.label ?? truncateAddress(r.seller)}</span>
                   <span className="obs-agent-addr mono">
@@ -159,7 +158,7 @@ export function TopAgentsPanel({
                   </span>
                 </span>
                 <span className="obs-verdict">{r.verdict ?? 'check did not finish'}</span>
-                <span className="obs-value mono obs-right">{formatUsd(r.volumeUsd)}</span>
+                <span className="obs-value obs-right">{formatUsd(r.volumeUsd)}</span>
               </Link>
             ))
           )}
@@ -197,18 +196,18 @@ export function WirePanel({ feed }: { feed: ObservatoryFeedItem[] | null }) {
           rows.map((r, i) => (
             <Link key={`${r.txHash}-${i}`} href={feedHref(r)} className="obs-row obs-feed-row">
               {/* Relative time differs between the server render and the browser by design. */}
-              <span className="obs-time mono" suppressHydrationWarning>
+              <span className="obs-time" suppressHydrationWarning>
                 {timeAgo(r.timestamp)}
               </span>
               <span className="obs-agent-name">{r.agentName || truncateAddress(r.walletAddress)}</span>
               <span
-                className="obs-dir mono"
+                className="obs-dir"
                 style={{ color: r.direction.toUpperCase() === 'IN' ? 'var(--seal)' : 'var(--ink-faint)' }}
               >
                 {r.direction.slice(0, 3).toUpperCase()}
               </span>
-              <span className="obs-token mono">{r.tokenSymbol ?? 'ETH'}</span>
-              <span className="obs-usd mono obs-right">{r.amountUsd == null ? 'no price' : formatUsd(r.amountUsd)}</span>
+              <span className="obs-token">{r.tokenSymbol ?? 'ETH'}</span>
+              <span className="obs-usd obs-right">{r.amountUsd == null ? 'no price' : formatUsd(r.amountUsd)}</span>
             </Link>
           ))
         )}

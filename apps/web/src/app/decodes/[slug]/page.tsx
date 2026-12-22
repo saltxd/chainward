@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { PressShell, Masthead, PressDateline, Colophon, BriefOffer, FreeTools } from '@/components/press';
+import { PressShell, Masthead, Colophon, ListAsk, FreeTools } from '@/components/press';
 import {
   DECODES_FEED_TYPES,
   articleJsonLd,
@@ -89,25 +89,17 @@ export default async function DecodePage({ params }: PageProps) {
   return (
     <PressShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <article className="da">
           <header className="da-header press-measure">
-            <div className="press-fileno">
-              Decode <span className="ph-dateline-sep">·</span>{' '}
-              <span className="mono">{formatIsoDate(meta.date)}</span>
-            </div>
             <h1 className="da-title press-display">{meta.title}</h1>
             {meta.subtitle && <p className="da-sub">{meta.subtitle}</p>}
-            <div className="da-byline">
-              <span>By ChainWard</span>
-              <span className="ph-dateline-sep">·</span>
-              <span>Filed {formatEditorialDate(meta.date)}</span>
-              <span className="ph-dateline-sep">·</span>
-              <span>Verified against on-chain data</span>
-            </div>
+            <p className="da-byline">
+              By ChainWard, <time dateTime={formatIsoDate(meta.date)}>{formatEditorialDate(meta.date)}</time>. Checked
+              against the chain.
+            </p>
           </header>
 
           {plain && (
@@ -139,12 +131,8 @@ export default async function DecodePage({ params }: PageProps) {
 
           {/* The reader who finished a decode is the warmest lead we get. */}
           <div className="da-offer press-measure">
-            <BriefOffer
-              placement="decode-document"
-              title="Want this run on a wallet you care about?"
-              lede="This decode is what the engine produces in public. The Intel Brief points the same investigation at a wallet you choose: we trace the fund flows, test the public claims against the chain, and hand you a written brief you can cite."
-            />
-            <FreeTools />
+            <ListAsk />
+            <FreeTools list={false} />
           </div>
 
           <footer className="da-footer press-measure">
@@ -161,7 +149,7 @@ export default async function DecodePage({ params }: PageProps) {
         .da { padding-top: 44px; }
         .da-header {
           padding-bottom: 28px;
-          border-bottom: 3px double var(--rule-strong);
+          border-bottom: 1px solid var(--rule-strong);
           margin-bottom: 40px;
         }
         .da-title {
@@ -179,15 +167,9 @@ export default async function DecodePage({ params }: PageProps) {
           color: var(--ink-soft);
         }
         .da-byline {
-          margin-top: 22px;
-          display: flex;
-          gap: 10px;
-          flex-wrap: wrap;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+          margin: 20px 0 0;
           color: var(--ink-faint);
+          font-size: 16px;
         }
         .da-plain {
           margin: -12px 0 40px;
@@ -197,10 +179,8 @@ export default async function DecodePage({ params }: PageProps) {
         }
         .da-plain-label {
           display: block;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
         }
         .da-plain-text {
@@ -210,9 +190,9 @@ export default async function DecodePage({ params }: PageProps) {
           color: var(--ink);
         }
         .da-plain-cta {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 13px;
-          color: var(--seal);
+          font-family: var(--font-text);
+          font-size: 16px;
+          color: var(--oxblood);
           text-decoration: underline;
           text-underline-offset: 3px;
         }

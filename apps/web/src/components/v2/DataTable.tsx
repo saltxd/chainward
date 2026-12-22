@@ -18,7 +18,7 @@ interface DataTableProps<T> {
   rowHref?: (row: T) => string | undefined;
   onRowClick?: (row: T, index: number) => void;
   /**
-   * When true, the table renders as stacked label/value cards at ≤480px.
+   * When true, the table renders as stacked label/value cards at ≤720px.
    * Header row is hidden on mobile; each cell shows its column header inline.
    * Desktop layout is unchanged.
    */
@@ -56,7 +56,7 @@ export function DataTable<T>({
             className="v2-tbl-cell"
             style={{
               textAlign: c.align ?? 'left',
-              color: c.accent ? 'var(--phosphor)' : 'var(--fg)',
+              color: c.accent ? 'var(--accent)' : 'var(--fg)',
             }}
           >
             {mobileCard && (

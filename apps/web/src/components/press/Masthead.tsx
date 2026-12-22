@@ -8,14 +8,16 @@ export interface MastLink {
   external?: boolean;
   /** Hide on narrow phones (nav collapses to nameplate + a couple links). */
   hideOnMobile?: boolean;
+  /** The one link we most want pressed. */
+  main?: boolean;
 }
 
 const DEFAULT_LINKS: MastLink[] = [
-  { href: '/#check', label: 'Check' },
+  { href: '/decodes', label: 'Findings' },
   { href: '/reports', label: 'Reports', hideOnMobile: true },
-  { href: '/decodes', label: 'Decodes' },
   { href: '/base', label: 'Observatory', hideOnMobile: true },
-  { href: '/request-brief', label: 'Brief' },
+  { href: '/docs', label: 'Docs', hideOnMobile: true },
+  { href: '/#ask', label: 'Check your list', main: true },
 ];
 
 interface MastheadProps {
@@ -23,16 +25,12 @@ interface MastheadProps {
   brandHref?: string;
 }
 
-/**
- * The publication nameplate + running nav. A broadsheet masthead: the
- * ChainWard wordmark set in the display face, a thin oxblood-accented rule, and
- * a monospace nav rail. Consistent chrome across every public page.
- */
+/** The name and the menu at the top of every public page. */
 export function Masthead({ links = DEFAULT_LINKS, brandHref = '/' }: MastheadProps) {
   return (
     <header className="ph-mast">
       <div className="ph-mast-row">
-        <Link href={brandHref} className="ph-name" aria-label="ChainWard — home">
+        <Link href={brandHref} className="ph-name" aria-label="ChainWard, home">
           ChainWard<span className="ph-name-tld">.ai</span>
         </Link>
         <nav className="ph-nav" aria-label="Primary">
@@ -43,7 +41,7 @@ export function Masthead({ links = DEFAULT_LINKS, brandHref = '/' }: MastheadPro
                 href={l.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={l.hideOnMobile ? 'ph-nav-hide' : undefined}
+                className={l.hideOnMobile ? 'ph-nav-hide' : l.main ? 'ph-nav-main' : undefined}
               >
                 {l.label}
               </a>
@@ -52,7 +50,7 @@ export function Masthead({ links = DEFAULT_LINKS, brandHref = '/' }: MastheadPro
                 key={l.href}
                 href={l.href}
                 prefetch={publicLinkPrefetch(l.href)}
-                className={l.hideOnMobile ? 'ph-nav-hide' : undefined}
+                className={l.hideOnMobile ? 'ph-nav-hide' : l.main ? 'ph-nav-main' : undefined}
               >
                 {l.label}
               </Link>

@@ -6,7 +6,7 @@ Onchain agent monitoring SaaS. Tracks transactions, balances, and gas for AI age
 
 - **Stack:** Turborepo monorepo, pnpm workspaces, TypeScript everywhere
 - **API:** Hono (Node 22, port 8000) — `apps/api/`
-- **Web:** Next.js 15, Tailwind CSS v4, dark theme — `apps/web/`
+- **Web:** Next.js 15, Tailwind CSS v4 — `apps/web/`
 - **DB:** TimescaleDB (PostgreSQL + hypertables) via Drizzle ORM — `packages/db/`
 - **Queue:** BullMQ + Redis — `packages/indexer/`
 - **Auth:** SIWE (Sign In With Ethereum) + JWT in HTTP-only cookies
@@ -94,14 +94,14 @@ Curated data (agent labels, protocol registry) is separated from the open-source
 - **`useApi` hook unwraps `.data`** — the response IS the data array/object, not `{ data, success }`
 - **React hooks must come before early returns** in components
 - **API proxy (not rewrites)** for cookie forwarding — `apps/web/src/app/api/[...path]/route.ts`
-- **Brand color:** `#4ade80` (green)
+- **Look:** black, bone and one red thread, on every page and in light mode too. Public pages: tokens and shared parts in `apps/web/src/styles/press.css` (`--thread` `#c5212c`, `--oxblood` `#ec6a5e` for red text). Signed-in pages: `styles/v2-tokens.css` + `styles/app.css`. Reader type everywhere; mono only for addresses, hashes and code. The old green `#4ade80` is gone
 - **No shadcn** — custom UI components in `apps/web/src/components/ui/`
 - **API auth:** All data routes accept both `Bearer ag_` API keys AND session cookies via `requireApiKeyOrSession()` middleware
 
 ## Key Gotchas
 
 - Delivery channels are **Discord + Telegram** (not Slack). DB column: `telegram_chat_id`
-- Recharts BarChart tooltip cursor needs `cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }}` on dark themes
+- Charts take their colours from `components/charts/look.ts` (SVG attributes can't read CSS variables) and keep `isAnimationActive={false}`: a resize restarts the animation and leaves the chart blank
 - Agent detail balance chart uses `1h` buckets (new agents need this); Overview uses `1d`
 - SIWE nonces must be alphanumeric (strip hyphens from UUID)
 - `TELEGRAM_BOT_TOKEN` env var needed for Telegram delivery

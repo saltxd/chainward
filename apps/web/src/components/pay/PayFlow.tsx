@@ -9,7 +9,8 @@ import { useEffect, useRef } from 'react';
 import { createConfig, WagmiProvider, useAccount, useSignTypedData, useSwitchChain } from 'wagmi';
 import { base } from 'wagmi/chains';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RainbowKitProvider, darkTheme, lightTheme, useConnectModal } from '@rainbow-me/rainbowkit';
+import { RainbowKitProvider, useConnectModal } from '@rainbow-me/rainbowkit';
+import { walletTheme } from '@/lib/walletTheme';
 import { walletChains, walletConnectors, walletTransports } from '@/lib/walletConnectors';
 import { checkKind, priceAtomic } from '@/lib/paidChecks';
 import { payForCheck } from '@/lib/x402Pay';
@@ -21,11 +22,6 @@ import type { PayFlowProps } from './PayCheckButton';
 // render, so the flow never mistakes "still reconnecting" for "no wallet".
 const payConfig = createConfig({ connectors: walletConnectors, chains: walletChains, transports: walletTransports });
 const queryClient = new QueryClient();
-
-const theme = {
-  lightMode: lightTheme({ accentColor: '#7a2016', accentColorForeground: '#ece6da', borderRadius: 'none', fontStack: 'system' }),
-  darkMode: darkTheme({ accentColor: '#d77a63', accentColorForeground: '#15130f', borderRadius: 'none', fontStack: 'system' }),
-};
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -180,7 +176,7 @@ export default function PayFlow(props: PayFlowProps) {
   return (
     <WagmiProvider config={payConfig}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider theme={theme} initialChain={base} modalSize="compact">
+        <RainbowKitProvider theme={walletTheme} initialChain={base} modalSize="compact">
           <Flow {...props} />
         </RainbowKitProvider>
       </QueryClientProvider>

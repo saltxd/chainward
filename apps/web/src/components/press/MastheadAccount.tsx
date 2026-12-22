@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSession } from '@/lib/auth-client';
 
-/** Quiet account entry: the signed-in wallet goes to the dashboard, otherwise "Connect Wallet". */
+/** Quiet account entry: the signed-in wallet goes to the dashboard, otherwise "Sign in". */
 export function MastheadAccount() {
   const { data: session } = useSession();
   const address = session?.user?.walletAddress;
@@ -17,7 +17,7 @@ export function MastheadAccount() {
   }
   return (
     <Link href="/login" prefetch={false} className="ph-nav-signin">
-      Connect Wallet
+      Sign in
     </Link>
   );
 }

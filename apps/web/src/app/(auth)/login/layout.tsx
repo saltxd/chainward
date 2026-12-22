@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Connect Wallet',
+  title: 'Sign in',
   description:
     'Sign in to ChainWard with your wallet, no email or password. Watch your AI agent wallets on Base, with alerts.',
   robots: { index: false, follow: false },

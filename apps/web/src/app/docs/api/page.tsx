@@ -21,9 +21,9 @@ export const metadata = {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-const methodTone: Record<Method, 'cyan' | 'phosphor' | 'amber' | 'danger'> = {
-  GET: 'cyan',
-  POST: 'phosphor',
+const methodTone: Record<Method, 'info' | 'good' | 'amber' | 'danger'> = {
+  GET: 'info',
+  POST: 'good',
   PATCH: 'amber',
   DELETE: 'danger',
 };

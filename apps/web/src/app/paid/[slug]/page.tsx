@@ -7,7 +7,7 @@ import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useAccount } from 'wagmi';
 import { api, ApiError, type PaidFileMeta, type PaidFileLookup } from '@/lib/api';
 import { track } from '@/lib/track';
-import { Masthead, PressDateline, Colophon } from '@/components/press';
+import { Masthead, Colophon } from '@/components/press';
 import { PayButton } from '@/components/payment/pay-button';
 import { PaymentStatus } from '@/components/payment/PaymentStatus';
 import { ClaimByHash } from '@/components/payment/ClaimByHash';
@@ -77,12 +77,10 @@ export default function PaidFilePage() {
 
   return (
     <>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <section className="brf-lead">
-          <span className="press-label">Dataset · the full file behind a decode</span>
           <h1 className="brf-title press-display">{file?.title ?? (loadError ? 'Not found' : 'Loading…')}</h1>
           {file && <p className="brf-lede">{file.description}</p>}
           {loadError && <p className="brf-error">{loadError}</p>}
@@ -97,9 +95,9 @@ export default function PaidFilePage() {
             <aside className="brf-offer">
               <div className="brf-offer-head">
                 <span className="press-label">The file</span>
-                <span className="brf-offer-price mono">{priceLabel}</span>
+                <span className="brf-offer-price">{priceLabel}</span>
               </div>
-              <p className="brf-offer-terms mono">
+              <p className="brf-offer-terms">
                 {file.filename} · {formatBytes(file.sizeBytes)} · one-time · USDC on Base
               </p>
               <ul className="brf-offer-list">

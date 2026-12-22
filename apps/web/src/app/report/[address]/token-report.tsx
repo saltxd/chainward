@@ -42,7 +42,6 @@ export function TokenReportView({ check, now }: { check: TokenReport; now?: Date
       )}
 
       <div className="rr-block">
-        <span className="press-label">The launch</span>
         <h2 className="rr-h2 press-display">What the chain shows</h2>
         <dl className="rr-facts">
           {facts.map((f) => (
@@ -71,7 +70,6 @@ export function TokenReportView({ check, now }: { check: TokenReport; now?: Date
 
       {flags.length > 0 && (
         <div className="rr-block">
-          <span className="press-label">The details</span>
           <h2 className="rr-h2 press-display">What came up</h2>
           <ul className="rr-flags">
             {flags.map((f) => (
@@ -80,7 +78,7 @@ export function TokenReportView({ check, now }: { check: TokenReport; now?: Date
                   <span className={`rr-sev rr-sev--${f.severity}`}>{f.severity}</span>
                   <span className="rr-flag-title">{f.title}</span>
                 </div>
-                <span className="rr-flag-id mono" aria-hidden>
+                <span className="rr-flag-id" aria-hidden>
                   {f.id}
                 </span>
               </li>
@@ -133,7 +131,7 @@ export function TokenReportView({ check, now }: { check: TokenReport; now?: Date
         }
         .rr-fact dt { font-weight: 600; }
         .rr-fact dd { margin: 0; overflow-wrap: anywhere; }
-        .rr-fact-note { display: block; margin-top: 4px; font-size: 14px; opacity: 0.75; }
+        .rr-fact-note { display: block; margin-top: 4px; font-size: 15px; opacity: 0.75; }
         @media (max-width: 560px) { .rr-fact { grid-template-columns: 1fr; } }
         .rr-launcher { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
         .rr-launcher-q { font-weight: 600; }

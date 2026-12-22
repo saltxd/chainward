@@ -3,20 +3,21 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { track } from '@/lib/track';
 import { CONTACT_EMAIL, readContact, sendAsk } from './ask';
+import './ask.css';
 
 /** How far along the request is; the closing scene's scissors follow it. */
 export type AskStage = 0 | 1 | 2 | 3;
 
 /**
- * The page's one ask: which program, and where to answer. In the hero it opens
- * with a single field and asks for the contact once there is a program to
- * check; at the end of the page both fields show.
+ * The one ask: which program, and where to answer. It opens with a single field
+ * and asks for the contact once there is a program to check; at the end of the
+ * home page both fields show.
  */
 export function AskForm({
   placement,
   onStage,
 }: {
-  placement: 'hero' | 'close';
+  placement: 'hero' | 'close' | 'screen' | 'decode';
   onStage?: (stage: AskStage) => void;
 }) {
   const both = placement === 'close';

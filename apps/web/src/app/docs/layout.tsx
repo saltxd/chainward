@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 
 const navItems = [
   { href: '/docs', label: 'Public API' },
@@ -16,7 +16,6 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
@@ -105,10 +104,8 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
         .docs-nav-link {
           display: inline-block;
           padding: 6px 0;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 12px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-soft);
           text-decoration: none;
           border-bottom: 1px solid transparent;
@@ -135,9 +132,8 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
           }
         }
         .docs-sidebar-link {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
-          letter-spacing: 0.06em;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
           text-decoration: none;
           transition: color 0.15s;

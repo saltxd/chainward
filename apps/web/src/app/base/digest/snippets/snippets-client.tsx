@@ -4,12 +4,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   PageShell,
-  NavBar,
-  StatusTicker,
   SectionHead,
   Button,
   Badge,
 } from '@/components/v2';
+import { Masthead } from '@/components/press';
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -105,7 +104,7 @@ function SnippetRow({
     <div className="v2-snip-row">
       {/* Row label + copy button */}
       <div className="v2-snip-row-head">
-        <Badge tone="phosphor">{label}</Badge>
+        <Badge tone="good">{label}</Badge>
         <Button
           variant="ghost"
           size="sm"
@@ -210,9 +209,10 @@ export function SnippetsClient() {
   if (!authChecked || (loading && authChecked)) {
     return (
       <PageShell>
-        <StatusTicker />
         <div className="v2-shell">
-          <NavBar ctaHref="/base" ctaLabel="← observatory" hideArrow />
+          <div className="press press--bar">
+          <Masthead />
+        </div>
           <div className="v2-snip-loading">
             <span className="v2-snip-loading-dot" />
             loading…
@@ -224,18 +224,18 @@ export function SnippetsClient() {
 
   return (
     <PageShell>
-      <StatusTicker />
 
       <div className="v2-shell" style={{ paddingBottom: 80 }}>
-        <NavBar ctaHref="/base" ctaLabel="← observatory" hideArrow />
+        <div className="press press--bar">
+          <Masthead />
+        </div>
 
         <section style={{ paddingTop: 56 }}>
           <SectionHead
-            tag="internal · content"
             title={
               <>
                 Social{' '}
-                <span className="serif" style={{ color: 'var(--phosphor)' }}>
+                <span className="serif">
                   snippets.
                 </span>
               </>
@@ -248,7 +248,7 @@ export function SnippetsClient() {
           />
 
           {!loading && snippets.length === 0 ? (
-            <div className="v2-snip-empty">// no snippets available for the current digest</div>
+            <div className="v2-snip-empty">No snippets for this digest.</div>
           ) : (
             <div className="v2-snip-list">
               {snippets.map((snippet, i) => (
@@ -273,14 +273,14 @@ export function SnippetsClient() {
           justify-content: center;
           gap: 12px;
           color: var(--muted);
-          font-size: 13px;
-          letter-spacing: 0.08em;
+          font-size: 15px;
+
         }
         .v2-snip-loading-dot {
           width: 8px;
           height: 8px;
-          background: var(--phosphor);
-          box-shadow: 0 0 8px var(--phosphor);
+          background: var(--good);
+          box-shadow: 0 0 8px var(--good);
           animation: v2-pulse 1.4s ease-in-out infinite;
           display: inline-block;
         }
@@ -291,7 +291,7 @@ export function SnippetsClient() {
           color: var(--muted);
           border: 1px solid var(--line);
           background: var(--bg-1);
-          font-size: 13px;
+          font-size: 15px;
         }
 
         .v2-snip-list {
@@ -331,7 +331,7 @@ export function SnippetsClient() {
         }
         .v2-snip-text-content {
           white-space: pre-wrap;
-          font-size: 13px;
+          font-size: 15px;
           line-height: 1.7;
           color: var(--fg);
           margin: 0;
@@ -339,8 +339,7 @@ export function SnippetsClient() {
         .v2-snip-count {
           margin-top: 14px;
           text-align: right;
-          font-size: 11px;
-          letter-spacing: 0.04em;
+          font-size: 15px;
           font-variant-numeric: tabular-nums;
         }
 
@@ -365,9 +364,9 @@ export function SnippetsClient() {
           align-items: center;
           justify-content: center;
           color: var(--muted);
-          font-size: 11px;
+          font-size: 15px;
           border: 1px dashed var(--line);
-          letter-spacing: 0.04em;
+
         }
       `}</style>
     </PageShell>

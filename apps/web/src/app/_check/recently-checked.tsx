@@ -59,7 +59,7 @@ export function RecentRow({ card }: { card: RiskReportCard }) {
               <>
                 <span className="recent-sev-mark" style={{ background: sevColor }} aria-hidden />
                 {plainFlagTitle(topFlag)}
-                {more && <span className="recent-more mono">{more}</span>}
+                {more && <span className="recent-more">{more}</span>}
               </>
             ) : card.flag_count === 0 || head.known ? (
               // Only claim "no flags" when the count says so — an older
@@ -71,7 +71,7 @@ export function RecentRow({ card }: { card: RiskReportCard }) {
           </span>
         </span>
         <span className="recent-meta">
-          <span className="recent-when mono">
+          <span className="recent-when">
             {timeAgo(card.as_of_date)}
             {card.view_count > 1 ? ` · ${card.view_count} views` : ''}
           </span>
@@ -169,12 +169,11 @@ export function RecentlyChecked() {
         }
         .recent-link:hover .recent-subject { color: var(--oxblood); }
         .recent-chain {
+          font-family: var(--font-text);
           margin-left: 8px;
           padding: 1px 5px;
           border: 1px solid var(--rule-strong);
-          font-size: 9.5px;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
+          font-size: 15px;
           color: var(--ink-faint);
           vertical-align: middle;
         }
@@ -210,16 +209,16 @@ export function RecentlyChecked() {
           align-items: center;
         }
         .recent-more {
-          font-size: 11px;
+          font-size: 15px;
           color: var(--ink-faint);
         }
         .recent-when {
-          font-size: 10.5px;
+          font-size: 15px;
           color: var(--ink-faint);
         }
         .recent-go {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 13px;
+          font-family: var(--font-text);
+          font-size: 16px;
           color: transparent;
           transition: color 0.15s, transform 0.15s;
         }
