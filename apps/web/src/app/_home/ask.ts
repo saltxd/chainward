@@ -1,4 +1,4 @@
-import { parseBriefContact } from '@chainward/common/brief-input';
+import { parseReplyContact } from '@chainward/common/brief-input';
 
 export const CONTACT_EMAIL = 'hello@chainward.ai';
 
@@ -11,10 +11,22 @@ export interface AskInput {
 
 export type AskResult = { ok: true } | { ok: false; message: string };
 
-/** An email address or a Telegram handle, in the shape the API accepts; null for anything else. */
-export function readContact(raw: string): string | null {
-  const s = raw.trim().replace(/^https?:\/\/(?:t|telegram)\.me\//i, '');
-  return parseBriefContact(s, 'email') ?? parseBriefContact(s, 'telegram');
+export type Network = 'x' | 'telegram';
+
+/**
+ * Where to answer: `to` is what we send, `shown` how the page repeats it. 'which' means a bare name that
+ * could be on X or on Telegram, until the visitor picks one; null means we could not write there.
+ */
+export function readContact(raw: string, on: Network | null = null): { to: string; shown: string } | 'which' | null {
+  const read = parseReplyContact(raw);
+  if (!read) return null;
+  if (read.method === 'email') return { to: read.value, shown: read.value };
+  const method = read.method === 'unsaid' ? on : read.method;
+  if (!method) return 'which';
+  const name = read.value.replace(/^@|^.*\//, '');
+  return method === 'x'
+    ? { to: `x.com/${name}`, shown: `@${name} on X` }
+    : { to: `t.me/${name}`, shown: `@${name} on Telegram` };
 }
 
 const FAILED = `That didn't go through on our side. Please write to ${CONTACT_EMAIL} instead.`;

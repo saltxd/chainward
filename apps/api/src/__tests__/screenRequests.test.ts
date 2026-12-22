@@ -63,9 +63,13 @@ describe('POST /api/screen/requests', () => {
     expect(sent().allowed_mentions).toEqual({ parse: [], users: [ID] });
   });
 
-  it('takes a Telegram name', async () => {
-    expect((await ask({ ...good, contact: '@example_ops' })).status).toBe(200);
-    expect(sent().content).toContain('_(telegram)_');
+  it.each([
+    ['t.me/example_ops', '`t.me/example_ops` _(Telegram)_'],
+    ['https://x.com/example_ops', '`x.com/example_ops` _(X)_'],
+    ['@example_ops', '`@example_ops` _(X or Telegram, they did not say'],
+  ])('says where to answer %s', async (contact, line) => {
+    expect((await ask({ ...good, contact })).status).toBe(200);
+    expect(sent().content).toContain(line);
   });
 
   it.each([

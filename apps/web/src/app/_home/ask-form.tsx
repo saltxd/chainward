@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { track } from '@/lib/track';
 import { ADDRESS_RE, carryAddress } from '../_check/carry';
-import { CONTACT_EMAIL, invitedProgram, readContact, sendAsk } from './ask';
+import { CONTACT_EMAIL, invitedProgram, readContact, sendAsk, type Network } from './ask';
 import './ask.css';
 
 /** How far along the request is; the closing scene's scissors follow it. */
@@ -27,23 +27,32 @@ export function AskForm({
   const id = useId();
   const [program, setProgram] = useState('');
   const [contact, setContact] = useState('');
+  const [on, setOn] = useState<Network | null>(null);
   const [website, setWebsite] = useState('');
   const [open, setOpen] = useState(both);
-  const [error, setError] = useState<{ field: 'program' | 'wallet' | 'contact' | 'send'; text: string } | null>(null);
+  const [error, setError] = useState<{ field: 'program' | 'wallet' | 'contact' | 'which' | 'send'; text: string } | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [ready, setReady] = useState(false);
   const programRef = useRef<HTMLInputElement>(null);
   const contactRef = useRef<HTMLInputElement>(null);
+  const whichRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setReady(true), []);
 
   const named = program.trim().length >= 2;
-  const stage: AskStage = state === 'done' ? 3 : named && readContact(contact) ? 2 : named ? 1 : 0;
+  const reply = readContact(contact, on);
+  // A bare name could be an email address half typed; one that starts with @ is a name.
+  const which = readContact(contact) === 'which' && (contact.trim().startsWith('@') || on !== null || error?.field === 'which');
+  const answerable = reply !== null && reply !== 'which';
+  const stage: AskStage = state === 'done' ? 3 : named && answerable ? 2 : named ? 1 : 0;
   useEffect(() => onStage?.(stage), [stage, onStage]);
   useEffect(() => {
     if (state === 'done') doneRef.current?.focus();
   }, [state]);
+  useEffect(() => {
+    if (error?.field === 'which') whichRef.current?.focus();
+  }, [error]);
   // A link we sent can name the program. The name leaves the address before analytics loads:
   // we count that an invited person came, never which program.
   useEffect(() => {
@@ -83,15 +92,18 @@ export function AskForm({
       track('ask_start', { placement });
       return;
     }
-    const where = readContact(contact);
-    if (!where) {
-      setError({ field: 'contact', text: 'Enter an email address or a Telegram name, so we can answer.' });
+    if (!reply) {
+      setError({ field: 'contact', text: 'Enter an email address, or your name on X or Telegram, so we can answer.' });
       contactRef.current?.focus();
+      return;
+    }
+    if (reply === 'which') {
+      setError({ field: 'which', text: 'Is that name on X or on Telegram? Pick one, so we write to the right person.' });
       return;
     }
     setError(null);
     setState('sending');
-    const result = await sendAsk({ program: program.trim(), contact: where, website });
+    const result = await sendAsk({ program: program.trim(), contact: reply.to, website });
     track(result.ok ? 'ask_sent' : 'ask_failed', { placement });
     if (result.ok) {
       setState('done');
@@ -106,7 +118,7 @@ export function AskForm({
       <div ref={doneRef} className="ask ask-done" role="status" tabIndex={-1}>
         <p className="ask-done-lead">Got it. We&apos;ll look at {program.trim()}.</p>
         <p>
-          The answer goes to {contact.trim()}. Have the payout list ready? Send it to{' '}
+          The answer goes to {answerable ? reply.shown : contact.trim()}. Have the payout list ready? Send it to{' '}
           <a href={`mailto:${CONTACT_EMAIL}?subject=Payout%20list`}>{CONTACT_EMAIL}</a>, one wallet per line, and
           you&apos;ll have the groups within 48 hours.
         </p>
@@ -151,7 +163,7 @@ export function AskForm({
           />
         </div>
         {open && (
-          <div className="ask-field">
+          <div className={`ask-field${which ? ' ask-field--which' : ''}`}>
             <label htmlFor={`${id}-contact`}>Where should we write to you?</label>
             <input
               ref={contactRef}
@@ -161,7 +173,7 @@ export function AskForm({
               inputMode="email"
               value={contact}
               maxLength={254}
-              placeholder="Email or Telegram"
+              placeholder="Email, X or Telegram"
               autoComplete="email"
               autoCapitalize="off"
               spellCheck={false}
@@ -172,6 +184,26 @@ export function AskForm({
                 if (error) setError(null);
               }}
             />
+            {which && (
+              <fieldset className="ask-which" aria-describedby={error?.field === 'which' ? `${id}-error` : undefined}>
+                <legend>Is that name on X or on Telegram?</legend>
+                {(['x', 'telegram'] as const).map((network) => (
+                  <label key={network}>
+                    <input
+                      ref={network === 'x' ? whichRef : undefined}
+                      type="radio"
+                      name={`${id}-on`}
+                      checked={on === network}
+                      onChange={() => {
+                        setOn(network);
+                        if (error) setError(null);
+                      }}
+                    />
+                    <span>{network === 'x' ? 'X' : 'Telegram'}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
           </div>
         )}
         {/* People never see this field; anything in it marks the request as a bot's. */}
