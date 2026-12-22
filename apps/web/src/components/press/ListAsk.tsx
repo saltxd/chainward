@@ -4,7 +4,7 @@ import { AskForm } from '@/app/_home/ask-form';
 /** The free first check, offered to a reader who has just seen what one finds. */
 export function ListAsk() {
   return (
-    <section className="list-ask" aria-labelledby="list-ask-title">
+    <section id="list-ask" className="list-ask" aria-labelledby="list-ask-title">
       <h2 id="list-ask-title" className="press-display">
         Paying out to a list of wallets?
       </h2>
