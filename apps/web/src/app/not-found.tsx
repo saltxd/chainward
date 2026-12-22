@@ -23,7 +23,7 @@ export default function NotFound() {
             decodes.
           </p>
           <div className="press-notice-ctas">
-            <Link href="/#check" className="press-btn">
+            <Link href="/check" className="press-btn">
               Check an address →
             </Link>
             <Link href="/decodes" className="press-btn press-btn--ghost">

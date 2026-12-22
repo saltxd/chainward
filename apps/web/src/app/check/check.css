@@ -1,0 +1,79 @@
+/* The free check of one address. Tokens and shared parts: styles/press.css. */
+.check {
+  padding-top: clamp(40px, 7vw, 90px);
+}
+.check > * + * {
+  margin-top: 90px;
+}
+.check h1 {
+  margin: 0;
+  font-size: clamp(32px, 4.2vw, 56px);
+  line-height: 1.06;
+}
+.check h2 {
+  margin: 0;
+  font-size: clamp(23px, 2.2vw, 29px);
+  line-height: 1.12;
+}
+.check section p,
+.check dd {
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.check-top {
+  display: grid;
+  grid-template-columns: minmax(0, 10fr) minmax(0, 11fr);
+  gap: 60px;
+  align-items: start;
+}
+.check-top > div > p {
+  margin: 20px 0 0;
+}
+.check .intake {
+  max-width: none;
+}
+.check-read dl,
+.check-doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+}
+.check-read dl {
+  margin: 22px 0 0;
+}
+.check-read dt {
+  font-size: 20px;
+  color: var(--ink);
+}
+.check-read dd {
+  margin: 6px 0 0;
+}
+.check-doors p {
+  margin: 12px 0 14px;
+}
+.check-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 30px;
+  margin-top: 26px;
+}
+.check-recent .recent {
+  margin-top: 0;
+}
+@media (max-width: 860px) {
+  .check > * + * {
+    margin-top: 64px;
+  }
+  .check-top,
+  .check-read dl,
+  .check-doors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .check-top {
+    gap: 34px;
+  }
+  .check-read dl {
+    gap: 24px;
+  }
+}

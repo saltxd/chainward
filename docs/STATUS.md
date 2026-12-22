@@ -17,7 +17,8 @@ Domain chainward.ai, API api.chainward.ai, code github.com/saltxd/chainward.
 
 | Page | What it is |
 |---|---|
-| `/` | Home: the payout-list question and its form (`/#ask`), then the free address check (`/#check`) |
+| `/` | Home: the payout-list question and its form (`/#ask`) |
+| `/check` | The free check of one address (was `/#check`) |
 | `/decodes`, `/decodes/[slug]` | The published investigations |
 | `/report/[address]`, `/reports` | Pay or Hold reports for Base and BNB Chain addresses, and their library |
 | `/rugcheck` | Free token rug check |

@@ -105,6 +105,10 @@
   line-height: 1.45;
   color: var(--ink-soft);
 }
+.night .hero-sub strong {
+  font-weight: inherit;
+  color: var(--ink);
+}
 .night .hero .ask {
   margin-top: 26px;
 }
@@ -635,116 +639,6 @@
   color: var(--ink-soft);
 }
 
-/* The free check is the site's own tool; here it wears the page's serif. */
-.night .intake {
-  max-width: none;
-}
-
-/* ── For everyone else ──────────────────────────────────────────────────── */
-.night .also {
-  padding-top: 100px;
-}
-.night .also h2 {
-  margin: 0;
-  font-size: clamp(26px, 2.9vw, 38px);
-  line-height: 1.12;
-}
-.night .also p,
-.night .also dd {
-  font-size: 18px;
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-.night .also > * + * {
-  margin-top: 84px;
-}
-.night .also-check {
-  display: grid;
-  grid-template-columns: minmax(0, 10fr) minmax(0, 13fr);
-  gap: 60px;
-  align-items: start;
-  scroll-margin-top: 40px;
-}
-.night .also-check p {
-  margin: 16px 0 0;
-}
-.night .also-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 20px;
-}
-.night .filings {
-  list-style: none;
-  margin: 22px 0 0;
-  padding: 0;
-}
-.night .filings a {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 20px;
-  padding: 18px 0;
-  border-top: 1px solid var(--rule);
-  color: inherit;
-  text-decoration: none;
-}
-.night .filings time {
-  padding-top: 0.5em;
-  font-size: 13px;
-  color: var(--ink-faint);
-}
-.night .filings b {
-  display: block;
-  font-size: clamp(21px, 2vw, 26px);
-  line-height: 1.18;
-  transition: color 0.15s;
-}
-.night .filings a:hover b {
-  color: var(--oxblood);
-}
-.night .filings-sub {
-  display: block;
-  margin-top: 6px;
-  max-width: 48em;
-  font-size: 17px;
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-.night .also-doors {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px;
-}
-.night .also-doors h2,
-.night .also-read h2 {
-  font-size: clamp(23px, 2.2vw, 29px);
-}
-.night .also-doors p {
-  margin: 12px 0 14px;
-}
-.night .also-read dl {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 40px;
-  margin: 22px 0 0;
-}
-.night .also-read dt {
-  font-size: 20px;
-  color: var(--ink);
-}
-.night .also-read dd {
-  margin: 6px 0 0;
-}
-.night .also-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 30px;
-  margin-top: 26px;
-}
-.night .also-recent .recent {
-  margin-top: 0;
-}
-
 /* ── Narrow screens ─────────────────────────────────────────────────────── */
 @media (max-width: 720px) {
   /* Beside a browser's side bar there is no room for the account link; it is on every other page. */
@@ -829,8 +723,7 @@
     padding: 30px 0 70px;
   }
   .night .give-grid,
-  .night .asked-grid,
-  .night .also-check {
+  .night .asked-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 44px;
   }
@@ -857,18 +750,6 @@
   .night .cut-copy {
     padding-top: calc(max(1000px, 100vw + 230px) * 0.448 - 42px);
     padding-bottom: 50px;
-  }
-  .night .also-doors,
-  .night .also-read dl {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-  .night .also-read dl {
-    gap: 24px;
-  }
-  .night .filings a {
-    grid-template-columns: 1fr;
-    gap: 2px;
   }
 }
 

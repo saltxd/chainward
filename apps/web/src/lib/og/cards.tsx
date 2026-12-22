@@ -222,6 +222,55 @@ export function HomeCard({ picture }: { picture: string }) {
   );
 }
 
+/** /screen's card: the page a program gets back, lying on black. People see it in a chat before they see the site. */
+export function ScreenCard({ rows }: { rows: { wallets: string; found: string; tone: 'hold' | 'look' | 'pay' }[] }) {
+  const ink = '#191511';
+  const count = { hold: '#a8161f', look: '#7a4c00', pay: '#2f6b3d' } as const;
+  return (
+    <div style={{ display: 'flex', position: 'relative', width: '100%', height: '100%', backgroundColor: PAPER, color: INK }}>
+      <div style={{ display: 'flex', position: 'absolute', left: 0, top: 330, width: 1200, height: 3, backgroundColor: THREAD }} />
+      <div style={{ display: 'flex', position: 'absolute', left: 60, top: 52 }}>
+        <Wordmark size={36} />
+      </div>
+      <span style={{ ...HEADLINE, position: 'absolute', left: 58, top: 232, fontSize: 70, lineHeight: 1.02, letterSpacing: -1.8 }}>
+        Send the list.
+      </span>
+      <span style={{ ...HEADLINE, position: 'absolute', left: 58, top: 352, fontSize: 70, lineHeight: 1.02, letterSpacing: -1.8 }}>
+        Get this back.
+      </span>
+      <span style={{ fontFamily: OG_FONT.text, position: 'absolute', left: 60, top: 540, fontSize: 30, color: INK_SOFT }}>
+        The first one is free.
+      </span>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          position: 'absolute',
+          left: 556,
+          top: 46,
+          width: 584,
+          height: 538,
+          padding: '34px 40px 0',
+          backgroundColor: '#e9e0cf',
+          color: ink,
+          transform: 'rotate(1.4deg)',
+        }}
+      >
+        <span style={{ ...HEADLINE, fontSize: 104, lineHeight: 1, letterSpacing: -3, color: count.hold }}>18,862</span>
+        <span style={{ ...HEADLINE, fontSize: 40, lineHeight: 1.1, marginTop: 6 }}>of 19,900 wallets were paying each other.</span>
+        <div style={{ display: 'flex', flexDirection: 'column', marginTop: 24 }}>
+          {rows.map((r) => (
+            <div key={r.wallets} style={{ display: 'flex', alignItems: 'center', borderTop: '2px solid #c9bda6', padding: '16px 0 18px' }}>
+              <span style={{ ...HEADLINE, width: 172, fontSize: 46, lineHeight: 1, color: count[r.tone] }}>{r.wallets}</span>
+              <span style={{ fontFamily: OG_FONT.text, fontSize: 31, lineHeight: 1.15 }}>{r.found}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** A report's card: the answer stamp, what it means, and the one reason. */
 export function ReportCard({ card }: { card: ReportCardModel }) {
   if (card.kind === 'ask') return <AskCard short={card.short} chainName={card.chainName} />;

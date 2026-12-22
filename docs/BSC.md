@@ -6,7 +6,7 @@ only, because there is no Blockscout for BSC and we run no BSC node.
 
 ## How to use it
 
-- **Web:** the check on the home page (`/#check`) has a Base / BNB Chain toggle. BSC reports live at
+- **Web:** the check at `/check` has a Base / BNB Chain toggle. BSC reports live at
   `/report/<address>?chain=bsc`; bare `/report/<address>` is still Base.
 - **API:** `POST /api/risk/check` takes `chain: 'base' | 'bsc'` (default base).
   `GET /api/risk/report/:address?chain=bsc`, `GET /api/risk/library?chain=bsc`

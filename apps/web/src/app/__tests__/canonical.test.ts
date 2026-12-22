@@ -13,6 +13,7 @@ const src = (path: string) => readFileSync(join(appDir, path), 'utf8');
 
 const PUBLIC_PAGES = [
   'page.tsx',
+  'check/page.tsx',
   'decodes/page.tsx',
   'decodes/[slug]/page.tsx',
   'report/[address]/page.tsx',

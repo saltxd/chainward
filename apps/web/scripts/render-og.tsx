@@ -4,6 +4,7 @@
  *
  *   pnpm --filter @chainward/web og:render default          public/chainward-og-card.png
  *   pnpm --filter @chainward/web og:render home             public/story/og.png
+ *   pnpm --filter @chainward/web og:render screen           public/story/og-screen.png
  *   pnpm --filter @chainward/web og:render decodes [slug…]  public/decodes/<slug>/og.png
  *                                                            (no slugs: every decode that already has one)
  *   pnpm --filter @chainward/web og:render all              all of the above
@@ -16,8 +17,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import type { RiskReport } from '../src/lib/api';
+import { SAMPLE_SPLIT } from '../src/app/screen/sample';
 import { getDecodeBySlug } from '../src/lib/decodes';
-import { DecodeCard, DefaultCard, HomeCard, OG_SIZE, ReportCard } from '../src/lib/og/cards';
+import { DecodeCard, DefaultCard, HomeCard, OG_SIZE, ReportCard, ScreenCard } from '../src/lib/og/cards';
 import { decodeCard, reportCard } from '../src/lib/og/model';
 import { cardResponse } from '../src/lib/og/render';
 
@@ -47,6 +49,12 @@ async function renderHome(): Promise<void> {
   const picture = await readFile(join(process.cwd(), 'scripts/story/og-queue.jpg'));
   const card = <HomeCard picture={`data:image/jpeg;base64,${picture.toString('base64')}`} />;
   await renderTo(join(PUBLIC_DIR, 'story', 'og.png'), card, OG_SIZE.default);
+}
+
+/** The table's three answers, cut to what fits a card: "Linked by a transfer", "Linked by timing", "Nothing found". */
+async function renderScreen(): Promise<void> {
+  const rows = [0, 1, 3].map((i) => SAMPLE_SPLIT[i]!).map((r) => ({ ...r, found: r.found.split(/[:.]/)[0]! }));
+  await renderTo(join(PUBLIC_DIR, 'story', 'og-screen.png'), <ScreenCard rows={rows} />, OG_SIZE.default);
 }
 
 async function renderDecodes(slugs: string[]): Promise<void> {
@@ -136,12 +144,16 @@ switch (command) {
   case 'home':
     await renderHome();
     break;
+  case 'screen':
+    await renderScreen();
+    break;
   case 'decodes':
     await renderDecodes(rest);
     break;
   case 'all':
     await renderDefault();
     await renderHome();
+    await renderScreen();
     await renderDecodes([]);
     break;
   case 'preview':

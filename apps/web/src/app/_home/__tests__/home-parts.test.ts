@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readContact, sendAsk } from '../ask';
+import { invitedProgram, readContact, sendAsk } from '../ask';
 import { BETWEEN, CIRCLES, layoutField, ORDINARY, parseField, STRIDE } from '../field';
 import { sceneAt } from '../ring';
 import { threadPath } from '../thread';
@@ -17,6 +17,17 @@ describe('contact field', () => {
     ['ops@', null],
     ['', null],
   ])('reads %j as %j', (typed, read) => expect(readContact(typed)).toBe(read));
+});
+
+describe('a link that names the program', () => {
+  it.each([
+    ['?p=Example', 'Example'],
+    ['?p=Example%20Rewards&x=1', 'Example Rewards'],
+    ['?p=%20a%0A%0Ab%00c%20', 'a b c'],
+    [`?p=${'x'.repeat(300)}`, 'x'.repeat(60)],
+    ['?p=', ''],
+    ['', ''],
+  ])('reads %j', (search, name) => expect(invitedProgram(search)).toBe(name));
 });
 
 describe('sending the ask', () => {

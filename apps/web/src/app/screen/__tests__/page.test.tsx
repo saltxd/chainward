@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ScreenPage from '../page';
+import ScreenPage, { metadata } from '../page';
 import DocsPage from '../../docs/page';
 
 // /screen sells one thing: check a list of wallets before paying them. The page
@@ -9,6 +11,13 @@ import DocsPage from '../../docs/page';
 describe('/screen', () => {
   const html = renderToStaticMarkup(<ScreenPage />);
   const text = html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
+
+  // People meet this page as a preview in a chat, before they see the site.
+  it('shares its own card, not the wallet check\'s', () => {
+    expect(metadata.openGraph.images[0]!.url).toBe('/story/og-screen.png');
+    expect(metadata.twitter.images).toEqual(['/story/og-screen.png']);
+    expect(existsSync(join(process.cwd(), 'public/story/og-screen.png'))).toBe(true);
+  });
 
   it('names the offer', () => {
     expect(text).toContain('Check a payout list before you pay it');

@@ -448,7 +448,7 @@ export function apiHomePage(): string {
 <li><code>GET /api/paid/{slug}/check?address=</code>: is one wallet in a dataset, and at what tier (${x402LookupPrice()}).</li>
 <li><code>GET /api/paid/{slug}/file</code>: the CSV behind a decode; <code>GET /api/paid</code> lists them.</li>
 </ul>
-<p>Every verdict reads on-chain behavior only: Pay means nothing was found against paying, not a guarantee. Discovery: <a href="/.well-known/x402">/.well-known/x402</a> and <a href="/openapi.json">/openapi.json</a>. Docs: <a href="https://chainward.ai/docs">chainward.ai/docs</a>. Free check of one address: <a href="https://chainward.ai/#check">chainward.ai/#check</a>.</p>
+<p>Every verdict reads on-chain behavior only: Pay means nothing was found against paying, not a guarantee. Discovery: <a href="/.well-known/x402">/.well-known/x402</a> and <a href="/openapi.json">/openapi.json</a>. Docs: <a href="https://chainward.ai/docs">chainward.ai/docs</a>. Free check of one address: <a href="https://chainward.ai/check">chainward.ai/check</a>.</p>
 <p>Paying out to a list of wallets? The first check is free: <a href="https://chainward.ai/#ask">chainward.ai/#ask</a> or hello@chainward.ai.</p>
 </body>
 </html>
@@ -1040,7 +1040,7 @@ interface PaywallExtras {
 
 const DEFAULT_FREE_LINKS = [
   { label: 'Wallet screening API with a free key, 1,000 lookups a month', href: 'https://chainward.ai/wallet-api' },
-  { label: 'Check any address on the web, free', href: 'https://chainward.ai/#check' },
+  { label: 'Check any address on the web, free', href: 'https://chainward.ai/check' },
   { label: 'Screening a payout or airdrop list (the first check is free)', href: 'https://chainward.ai/screen' },
 ];
 
@@ -1152,7 +1152,7 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
     whatYouGet:
       'A verdict (pay / hold / unknown) with its reason, then the full risk report no older than 24h (a fresh check runs if needed), JSON. Base by default; add ?chain=bsc for a BNB Chain address. Not charged if the check fails.',
     freeAlternatives: {
-      web_check: 'https://chainward.ai/#check',
+      web_check: 'https://chainward.ai/check',
       latest_report: 'GET https://api.chainward.ai/api/risk/report/<address>',
       latest_attestation: 'GET https://api.chainward.ai/api/risk/attestation/<address>',
     },
@@ -1165,7 +1165,7 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
     tags: ['ofac', 'sanctions', 'compliance', 'screening', 'wallet'],
     whatYouGet:
       'sanctioned true/false, a verdict (sanctioned shown as Hold, or not_listed) with its reason, the list and its snapshot date, and the limit. Not charged if the address is malformed.',
-    freeAlternatives: { web_check: 'https://chainward.ai/#check' },
+    freeAlternatives: { web_check: 'https://chainward.ai/check' },
   };
   const walletLookup: Product = {
     price: x402WalletPrice(),

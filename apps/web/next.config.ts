@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
       { source: '/decodes/opengradient-decode', destination: '/decodes/opengradient-on-chain', permanent: true },
       // The live audit read degen.virtuals.io, which no longer exists.
       { source: '/hyperliquid', destination: '/decodes/degen-claw-on-chain', permanent: true },
+      // The wallet check left the home page for its own; the query comes along.
+      { source: '/', has: [{ type: 'query', key: 'chain' }], destination: '/check', permanent: true },
     ];
   },
   async headers() {

@@ -11,7 +11,7 @@
 ## Check an address (free)
 
 - Each report opens with a verdict: a machine label pay / hold / unknown with a human text (Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden), the one fact it rests on, and the evidence under it: each flag with the transactions or balances it was read from. Verdicts come from on-chain behavior only: Pay means nothing was found against paying in the window checked, not a guarantee.
-- Web check: https://chainward.ai/#check (Base) or https://chainward.ai/?chain=bsc#check (BNB Chain). Reports live at https://chainward.ai/report/<address> (add ?chain=bsc for BNB Chain); every report on file: https://chainward.ai/reports
+- Web check: https://chainward.ai/check (Base) or https://chainward.ai/check?chain=bsc (BNB Chain). Reports live at https://chainward.ai/report/<address> (add ?chain=bsc for BNB Chain); every report on file: https://chainward.ai/reports
 - API: POST https://api.chainward.ai/api/risk/check with JSON {"target":"<address>","chain":"base"} (or "bsc"). Limits: 30 checks a minute and 8 new decodes an hour per IP.
 - Latest report as JSON: GET https://api.chainward.ai/api/risk/report/<address> (add ?chain=bsc)
 - Latest on-chain attestation for an address (Base only; includes the canonical report JSON to verify the hash): GET https://api.chainward.ai/api/risk/attestation/<address>

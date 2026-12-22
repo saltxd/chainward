@@ -7,8 +7,8 @@
  * men waiting to be paid (hero), the same queue from above, a circle, which
  * breaks into the 19,900 wallets of a published investigation (Ring), how linked
  * wallets give themselves away, what a program sends and gets, the usual
- * questions, and the form at the end of the thread.
- * The free tools and the archive follow for everyone else.
+ * questions, and the form at the end of the thread. Nothing follows it: the free
+ * wallet check has its own page (/check).
  *
  * The page is black in light mode too (PressShell tone="night"): the film is.
  * Motion is an extra everywhere: without JavaScript, WebGL or motion the same
@@ -21,15 +21,10 @@ import {
   PressShell,
   Masthead,
   Colophon,
-  BriefCtaLink,
   OnTheRecord,
   type MastLink,
 } from '@/components/press';
-import { getAllDecodes } from '@/lib/decodes';
-import { watchWalletHref } from '@/lib/watch';
 import { HOME_DESCRIPTION, HOME_OG_IMAGE, HOME_TITLE, SITE_DESCRIPTION, SITE_URL } from '@/lib/siteCopy';
-import { CheckForm } from './_check/check-form';
-import { RecentlyChecked } from './_check/recently-checked';
 import { AskForm } from './_home/ask-form';
 import { CONTACT_EMAIL } from './_home/ask';
 import { Cut } from './_home/cut';
@@ -86,11 +81,10 @@ const jsonLd = {
 };
 
 const NAV: MastLink[] = [
+  { href: '/screen#sample', label: 'Sample result' },
   { href: '/decodes', label: 'Findings' },
-  { href: '/reports', label: 'Reports', hideOnMobile: true },
-  { href: '/base', label: 'Observatory', hideOnMobile: true },
   { href: '/docs', label: 'Docs', hideOnMobile: true },
-  { href: '/#check', label: 'Check a wallet' },
+  { href: '/check', label: 'Check a wallet', hideOnMobile: true },
 ];
 
 const TERMIX = '/decodes/termix-on-chain';
@@ -119,6 +113,10 @@ const QUESTIONS: { q: string; a: string }[] = [
     a: 'The name of the program, or the payout list. No keys, no wallet connection, no code in your app. We only read the public blockchain record.',
   },
   {
+    q: 'What if nothing is linked?',
+    a: 'Then that is what we tell you. The first check costs you nothing either way.',
+  },
+  {
     q: 'Will you publish what you find?',
     a: "No. We don't publish or share your list. The results go only to you.",
   },
@@ -132,21 +130,6 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
 ];
 
-const PRINCIPLES: { k: string; v: string }[] = [
-  {
-    k: 'Pay means nothing turned up',
-    v: "We found nothing on-chain against paying in the last 30 days (14 on BNB Chain). It isn't a guarantee, so for a big payment, start small.",
-  },
-  {
-    k: 'Hold means look closer',
-    v: 'Something should make you stop, like USDC left sitting in a wallet that has gone quiet. The report names it.',
-  },
-  {
-    k: 'What we cannot see',
-    v: 'Promises made off-chain, private deals, or what someone intends. Every finding links to the on-chain record, so you can check it yourself.',
-  },
-];
-
 // The thread, section by section. Each one starts where the one before it ended.
 const T_TELLS: Knot[] = [[0.5, 0], [0.8, 0.075], [0.585, 0.2], [0.43, 0.44], [0.59, 0.7], [0.5, 0.92], [0.52, 1]];
 const T_TELLS_NARROW: Knot[] = [[0.5, 0], [0.97, 0.03], [0.97, 0.36], [0.03, 0.44], [0.03, 0.68], [0.97, 0.76], [0.97, 1]];
@@ -155,24 +138,13 @@ const T_GIVE_NARROW: Knot[] = [[0.97, 0], [0.97, 1]];
 const T_ASKED: Knot[] = [[0.985, 0], [0.985, 0.74], [-0.02, 1]];
 const T_ASKED_NARROW: Knot[] = [[0.97, 0], [0.97, 0.7], [-0.04, 1]];
 
-/** "Oct 22": the day a finding was published, short enough to read at a glance. */
-function shortDate(dateStr: string): string {
-  const d = new Date(dateStr);
-  return `${d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${d.getUTCDate()}`;
-}
+/** The free check used to sit at the end of this page, and links to /#check are still out there. */
+const OLD_CHECK_LINK = "if(location.hash==='#check')location.replace('/check')";
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ chain?: string | string[] }>;
-}) {
-  const featuredDecodes = getAllDecodes().slice(0, 3);
-  // `/?chain=bsc` preselects the chain toggle.
-  const { chain } = await searchParams;
-  const initialChain = Array.isArray(chain) ? chain[0] : chain;
-
+export default function HomePage() {
   return (
     <PressShell tone="night">
+      <script dangerouslySetInnerHTML={{ __html: OLD_CHECK_LINK }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* The three-second message: some of the people you are paying are the same person. */}
@@ -181,8 +153,9 @@ export default async function HomePage({
           <Masthead links={NAV} />
           <h1 className="hero-title press-display">How many of your winners are the same person?</h1>
           <p className="hero-sub">
-            Paying out points, an airdrop or trading rewards? Before the money goes out, we find the wallets that
-            are linked and show you the transactions that tie them together.
+            Paying out points, an airdrop or trading rewards? In one program,{' '}
+            <strong>18,862 of the 19,900 wallets were paying each other.</strong> We find the linked ones on your list
+            before the money goes out, and show you the transactions that tie them together.
           </p>
           <AskForm placement="hero" />
           <p className="hero-note">
@@ -363,99 +336,6 @@ export default async function HomePage({
           </p>
         </Cut>
       </section>
-
-      {/* For everyone who isn't paying a list: the free tools and the archive. */}
-      <div className="press-wrap also">
-        <section id="check" className="also-check" aria-label="Free check">
-          <div>
-            <h2 className="press-display">About to buy a token or pay a wallet? Paste the address first.</h2>
-            <p>
-              Free, and back in about a minute. For a wallet, we answer Pay or Hold, with the reason. For a Base token,
-              the{' '}
-              <Link href="/rugcheck" className="press-link">
-                rug check
-              </Link>{' '}
-              shows who launched it and whether they dumped it. We only read the public blockchain record, and every
-              answer links to it.
-            </p>
-          </div>
-          <CheckForm initialChain={initialChain} />
-        </section>
-
-        <section className="also-latest" aria-label="Latest findings">
-          <div className="also-head">
-            <h2 className="press-display">Latest findings</h2>
-            <Link href="/decodes" className="press-link">
-              All findings →
-            </Link>
-          </div>
-          <ol className="filings">
-            {featuredDecodes.map((d) => (
-              <li key={d.slug}>
-                <Link href={`/decodes/${d.slug}`}>
-                  <time dateTime={d.date}>
-                    {shortDate(d.date)}
-                  </time>
-                  <span>
-                    <b className="press-display">{d.title}</b>
-                    {d.subtitle && <span className="filings-sub">{d.subtitle}</span>}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <div className="also-doors">
-          <section aria-label="For platforms">
-            <h2 className="press-display">Run a launchpad, a wallet or a trading bot?</h2>
-            <p>
-              Warn your users before they buy. A free first check of your last week of launches: which launch wallets
-              dumped, and which launch dozens of tokens a day. If it helps, get it as a daily feed or through our API.
-              Quoted per platform, paid on delivery.
-            </p>
-            <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`} className="press-link">
-              Ask for a free first check →
-            </a>
-          </section>
-          <section aria-label="Intel Brief">
-            <h2 className="press-display">Need one wallet taken apart?</h2>
-            <p>
-              The Intel Brief is the full investigation of a single wallet: where the money goes, and each public claim
-              checked against what the chain shows. Delivered privately within 48 hours.
-            </p>
-            <BriefCtaLink placement="landing-line" className="press-link">
-              Commission a brief →
-            </BriefCtaLink>
-          </section>
-        </div>
-
-        <section className="also-read" aria-label="How to read a report">
-          <h2 className="press-display">How to read a report</h2>
-          <dl>
-            {PRINCIPLES.map((p) => (
-              <div key={p.k}>
-                <dt>{p.k}</dt>
-                <dd>{p.v}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        {/* The latest public wallet checks: last 14 days, hidden when there are none. */}
-        <section className="also-recent" aria-label="Recent wallet checks">
-          <RecentlyChecked />
-          <div className="also-links">
-            <Link href="/reports" className="press-link">
-              The public record →
-            </Link>
-            {/* Signed-out visitors go through /login and come back to the form. */}
-            <a href={watchWalletHref()} className="press-link">
-              Run an agent? Watch it free →
-            </a>
-          </div>
-        </section>
-      </div>
 
       <Follow />
       <div className="press-wrap">

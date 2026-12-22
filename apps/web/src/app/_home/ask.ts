@@ -37,3 +37,12 @@ export async function sendAsk(input: AskInput): Promise<AskResult> {
     return { ok: false, message: FAILED };
   }
 }
+
+/**
+ * The program named in a link we sent, `/?p=Example`, so the person who opens it finds the form filled in.
+ * Plain text, one line, short enough to be a name.
+ */
+export function invitedProgram(search: string): string {
+  const raw = new URLSearchParams(search).get('p') ?? '';
+  return raw.replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 60);
+}

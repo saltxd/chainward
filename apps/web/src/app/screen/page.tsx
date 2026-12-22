@@ -8,6 +8,12 @@ import { SamplePage } from './sample-page';
 // trails behind the decodes; nothing is published.
 
 const TITLE = 'Check a payout list before you pay it';
+const CARD = {
+  url: '/story/og-screen.png',
+  width: 1200,
+  height: 630,
+  alt: 'Send the list. Get this back. A page that reads: 18,862 of 19,900 wallets were paying each other.',
+};
 const DESCRIPTION =
   'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We flag the wallets that share a funder, with the transactions behind each group, and any OFAC sanctions hits. The first check is free.';
 
@@ -15,8 +21,8 @@ export const metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: 'https://chainward.ai/screen' },
-  openGraph: { title: TITLE, description: DESCRIPTION, images: [{ url: '/chainward-og-card.png', width: 1200, height: 630 }] },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/chainward-og-card.png'] },
+  openGraph: { title: TITLE, description: DESCRIPTION, images: [CARD] },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: [CARD.url] },
 };
 
 const CONTACT = 'hello@chainward.ai';

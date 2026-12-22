@@ -15,7 +15,7 @@ export const SITE_DESCRIPTION =
 export const HOME_TITLE = 'ChainWard: how many of your winners are the same person?';
 
 export const HOME_DESCRIPTION =
-  'Paying out points, an airdrop or trading rewards? Before the money goes out, we find the wallets that are linked and show you the transactions that tie them together. The first check is free.';
+  'In one points program, 18,862 of 19,900 wallets were paying each other. Before you pay out points, an airdrop or trading rewards, we find the linked wallets on your list and show you the transactions. The first check is free.';
 
 /** Rendered by `pnpm --filter @chainward/web og:render home`. */
 export const HOME_OG_IMAGE = {
