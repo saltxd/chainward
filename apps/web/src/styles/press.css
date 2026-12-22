@@ -39,15 +39,6 @@
   --gold: #a87a2c;
   --gold-text: #7a571a;
 
-  /* The home hero's foggy scene (components/press/HeroScene.tsx). */
-  --scene-sky-top: #efece5;
-  --scene-sky-low: #cfd1cb;
-  --scene-ridge-far: #adb4b1;
-  --scene-ridge-mid: #848e8b;
-  --scene-ridge-near: #566160;
-  --scene-ridge-front: #313938;
-  --scene-fog: #f6f3ec;
-  --scene-tower: #646c6a;
 
   --sev-high: #7a2016;
   --sev-medium: #8a5a12;
@@ -94,14 +85,6 @@ body:has(.press) {
     --gold: #d2a552;
     --gold-text: #e0b867;
 
-    --scene-sky-top: #1b2023;
-    --scene-sky-low: #283033;
-    --scene-ridge-far: #252c2e;
-    --scene-ridge-mid: #1c2224;
-    --scene-ridge-near: #14191a;
-    --scene-ridge-front: #0c0f10;
-    --scene-fog: #8a9490;
-    --scene-tower: #2b3233;
 
     --sev-high: #d77a63;
     --sev-medium: #d6a24e;

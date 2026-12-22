@@ -266,7 +266,7 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
             address isn&apos;t one of ChainWard&apos;s own. At most 50 reports go on-chain a day. BNB
             Chain reports are not attested.
           </p>
-          <Link href="/" className="press-btn att-cta">
+          <Link href="/#check" className="press-btn att-cta">
             Run a free risk check →
           </Link>
         </section>

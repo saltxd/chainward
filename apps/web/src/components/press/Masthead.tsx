@@ -11,7 +11,7 @@ export interface MastLink {
 }
 
 const DEFAULT_LINKS: MastLink[] = [
-  { href: '/', label: 'Check' },
+  { href: '/#check', label: 'Check' },
   { href: '/reports', label: 'Reports', hideOnMobile: true },
   { href: '/decodes', label: 'Decodes' },
   { href: '/base', label: 'Observatory', hideOnMobile: true },

@@ -1,7 +1,8 @@
 import { BlockList, isIP } from 'node:net';
 import type { Context, Handler, MiddlewareHandler } from 'hono';
 import { extractSessionToken, verifyJwt } from '../lib/auth.js';
-import { inlineCode, type DiscordPayload } from '../lib/briefNotify.js';
+import { inlineCode } from '../lib/briefNotify.js';
+import type { DiscordPayload } from '../lib/opsDiscord.js';
 import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 import { getRedis } from '../lib/redis.js';

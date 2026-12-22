@@ -11,6 +11,20 @@ export const SITE_TITLE = 'ChainWard: check any address before you pay it';
 export const SITE_DESCRIPTION =
   'Paste any Base or BNB Chain address before you pay or hire it. ChainWard tells you Pay or Hold, and why, from the wallet’s on-chain history. Free.';
 
+/** The home page speaks to reward programs; the defaults above speak to someone about to pay an address. */
+export const HOME_TITLE = 'ChainWard: how many of your winners are the same person?';
+
+export const HOME_DESCRIPTION =
+  'Paying out points, an airdrop or trading rewards? Before the money goes out, we find the wallets that are linked and show you the transactions that tie them together. The first check is free.';
+
+/** Rendered by `pnpm --filter @chainward/web og:render home`. */
+export const HOME_OG_IMAGE = {
+  url: '/story/og.png',
+  width: 1200,
+  height: 630,
+  alt: 'How many of your winners are the same person? A queue of identical men in hats, tied together by one red thread.',
+};
+
 /** public/chainward-og-card.png, rendered by `pnpm --filter @chainward/web og:render default`. */
 export const DEFAULT_OG_IMAGE = {
   url: '/chainward-og-card.png',

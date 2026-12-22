@@ -2,6 +2,8 @@ import { ReactNode } from 'react';
 
 interface PressShellProps {
   children: ReactNode;
+  /** `night` keeps the page black in light mode too (the home page's film needs it). */
+  tone?: 'night';
 }
 
 /**
@@ -10,6 +12,6 @@ interface PressShellProps {
  * under it, so the dark v2 dashboard is never affected. No scanline/grain
  * overlays here — this surface is ink on paper, not a terminal.
  */
-export function PressShell({ children }: PressShellProps) {
-  return <div className="press">{children}</div>;
+export function PressShell({ children, tone }: PressShellProps) {
+  return <div className={tone ? `press ${tone}` : 'press'}>{children}</div>;
 }

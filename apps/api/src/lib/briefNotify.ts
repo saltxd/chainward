@@ -2,10 +2,7 @@
 // they can be tested. Contact, notes and a handle target are typed by the buyer:
 // mentions are off, and each of those sits in one inline-code span it can't close.
 
-export interface DiscordPayload {
-  content: string;
-  allowed_mentions: { parse: never[] };
-}
+import type { DiscordPayload } from './opsDiscord.js';
 
 export interface BriefOrderForNotify {
   id: string;

@@ -275,6 +275,33 @@ export function DefaultCard() {
   );
 }
 
+/** The home page's card: its question over its picture (a data URL, 1200x675), black like the page. */
+export function HomeCard({ picture }: { picture: string }) {
+  return (
+    <div style={{ display: 'flex', position: 'relative', width: '100%', height: '100%', backgroundColor: '#0a0a0a' }}>
+      <img src={picture} width={1200} height={675} style={{ position: 'absolute', left: 0, top: 24 }} />
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: 1200,
+          height: 330,
+          backgroundImage: 'linear-gradient(#0a0a0a 62%, rgba(10,10,10,0))',
+        }}
+      />
+      <div style={{ display: 'flex', flexDirection: 'column', padding: '40px 60px', color: '#efe6d8' }}>
+        <span style={{ ...HEADLINE, fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>How many of your winners</span>
+        <span style={{ ...HEADLINE, fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>are the same person?</span>
+      </div>
+      <span style={{ ...HEADLINE, position: 'absolute', right: 60, top: 156, fontSize: 34, color: '#efe6d8' }}>
+        ChainWard.ai
+      </span>
+    </div>
+  );
+}
+
 /** A report's card: the answer stamp, what it means, and the one reason. */
 export function ReportCard({ card }: { card: ReportCardModel }) {
   if (card.kind === 'ask') return <AskCard short={card.short} chainName={card.chainName} />;

@@ -10,7 +10,8 @@ import { requireOpsKey } from '../middleware/opsKey.js';
 import { logger } from '../lib/logger.js';
 import { verifyUsdcPayment } from '../lib/verifyUsdcPayment.js';
 import { buildFulfillmentUpdate } from '../lib/briefFulfillment.js';
-import { paidOrderPayload, privateDeliveredPayload, type DiscordPayload } from '../lib/briefNotify.js';
+import { paidOrderPayload, privateDeliveredPayload } from '../lib/briefNotify.js';
+import { postToOpsDiscord } from '../lib/opsDiscord.js';
 import { parseCreateBriefOrder } from '../lib/briefOrderInput.js';
 
 // Price for the paid "Intel Brief" (forensic on-chain decode), in micro-USDC
@@ -242,17 +243,6 @@ brief.post('/ops/orders/:id/status', requireOpsKey, async (c) => {
 });
 
 type BriefOrderRow = typeof briefOrders.$inferSelect;
-
-async function postToOpsDiscord(body: DiscordPayload): Promise<Response | null> {
-  const webhookUrl = process.env.DIGEST_DISCORD_WEBHOOK;
-  if (!webhookUrl) return null;
-  return fetch(webhookUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(5_000),
-  });
-}
 
 async function notifyPaidOrder(order: BriefOrderRow): Promise<void> {
   const res = await postToOpsDiscord(paidOrderPayload(order));

@@ -1,0 +1,180 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import { track } from '@/lib/track';
+import { CONTACT_EMAIL, readContact, sendAsk } from './ask';
+
+/** How far along the request is; the closing scene's scissors follow it. */
+export type AskStage = 0 | 1 | 2 | 3;
+
+/**
+ * The page's one ask: which program, and where to answer. In the hero it opens
+ * with a single field and asks for the contact once there is a program to
+ * check; at the end of the page both fields show.
+ */
+export function AskForm({
+  placement,
+  onStage,
+}: {
+  placement: 'hero' | 'close';
+  onStage?: (stage: AskStage) => void;
+}) {
+  const both = placement === 'close';
+  const id = useId();
+  const [program, setProgram] = useState('');
+  const [contact, setContact] = useState('');
+  const [website, setWebsite] = useState('');
+  const [open, setOpen] = useState(both);
+  const [error, setError] = useState<{ field: 'program' | 'contact' | 'send'; text: string } | null>(null);
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const programRef = useRef<HTMLInputElement>(null);
+  const contactRef = useRef<HTMLInputElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
+
+  const named = program.trim().length >= 2;
+  const stage: AskStage = state === 'done' ? 3 : named && readContact(contact) ? 2 : named ? 1 : 0;
+  useEffect(() => onStage?.(stage), [stage, onStage]);
+  useEffect(() => {
+    if (state === 'done') doneRef.current?.focus();
+  }, [state]);
+  const opened = useRef(both);
+  useEffect(() => {
+    if (open && !opened.current) {
+      opened.current = true;
+      contactRef.current?.focus();
+    }
+  }, [open]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (state === 'sending') return;
+    if (!named) {
+      setError({ field: 'program', text: 'Which program is it? A name or a link is enough.' });
+      programRef.current?.focus();
+      return;
+    }
+    if (!open) {
+      setError(null);
+      setOpen(true);
+      track('ask_start', { placement });
+      return;
+    }
+    const where = readContact(contact);
+    if (!where) {
+      setError({ field: 'contact', text: 'Enter an email address or a Telegram name, so we can answer.' });
+      contactRef.current?.focus();
+      return;
+    }
+    setError(null);
+    setState('sending');
+    const result = await sendAsk({ program: program.trim(), contact: where, website });
+    track(result.ok ? 'ask_sent' : 'ask_failed', { placement });
+    if (result.ok) {
+      setState('done');
+    } else {
+      setState('idle');
+      setError({ field: 'send', text: result.message });
+    }
+  }
+
+  if (state === 'done') {
+    return (
+      <div ref={doneRef} className="ask ask-done" role="status" tabIndex={-1}>
+        <p className="ask-done-lead">Got it. We&apos;ll look at {program.trim()}.</p>
+        <p>
+          The answer goes to {contact.trim()}. Have the payout list ready? Send it to{' '}
+          <a href={`mailto:${CONTACT_EMAIL}?subject=Payout%20list`}>{CONTACT_EMAIL}</a>, one wallet per line, and
+          you&apos;ll have the groups within 48 hours.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className={`ask${both ? ' ask--both' : ''}`}
+      onSubmit={submit}
+      // Pressed before the page is ready, a plain form would reload with the contact in the URL.
+      // The site's CSP refuses this target, so nothing happens and nothing typed is lost.
+      action={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}
+      method="post"
+      encType="text/plain"
+      noValidate
+      aria-label="Ask for a free first check"
+    >
+      <noscript>
+        <style>{'.ask-fields { display: none !important; }'}</style>
+        <p className="ask-write">
+          Write to <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>{CONTACT_EMAIL}</a> with the name of
+          your program.
+        </p>
+      </noscript>
+      <div className="ask-fields">
+        <div className="ask-field">
+          <label htmlFor={`${id}-program`}>Your program</label>
+          <input
+            ref={programRef}
+            id={`${id}-program`}
+            name="program"
+            type="text"
+            value={program}
+            maxLength={200}
+            placeholder="Name or link"
+            autoComplete="organization"
+            aria-invalid={error?.field === 'program' || undefined}
+            aria-describedby={error?.field === 'program' ? `${id}-error` : undefined}
+            onChange={(e) => {
+              setProgram(e.target.value);
+              if (error) setError(null);
+            }}
+          />
+        </div>
+        {open && (
+          <div className="ask-field">
+            <label htmlFor={`${id}-contact`}>Where should we answer?</label>
+            <input
+              ref={contactRef}
+              id={`${id}-contact`}
+              name="contact"
+              type="text"
+              inputMode="email"
+              value={contact}
+              maxLength={254}
+              placeholder="Email or Telegram"
+              autoComplete="email"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-invalid={error?.field === 'contact' || undefined}
+              aria-describedby={error?.field === 'contact' ? `${id}-error` : undefined}
+              onChange={(e) => {
+                setContact(e.target.value);
+                if (error) setError(null);
+              }}
+            />
+          </div>
+        )}
+        {/* People never see this field; anything in it marks the request as a bot's. */}
+        <div className="ask-trap" aria-hidden="true">
+          <label htmlFor={`${id}-website`}>Website</label>
+          <input
+            id={`${id}-website`}
+            name="website"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
+        </div>
+        <button type="submit" className="ask-go" disabled={state === 'sending'}>
+          {state === 'sending' ? 'Sending…' : open ? 'Send it' : 'Check it free'}
+        </button>
+      </div>
+      {error && (
+        <p id={`${id}-error`} className="ask-error" role="alert">
+          {error.text}
+        </p>
+      )}
+    </form>
+  );
+}

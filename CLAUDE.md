@@ -39,7 +39,7 @@ mostly raw-`sql` row casts) — errors fail CI, warnings don't.
 
 Kubernetes cluster `citadel-talos` (Talos Linux; moved off K3s on 2026-12-19), namespace `chainward`, **managed by Flux** (`saltxd/homelab-k3s`, `apps/chainward/helmrelease.yaml`) since 2026-10-11.
 
-**Every `kubectl`, `flux` and `helm` command needs `--kubeconfig ~/.kube/citadel-talos.yaml`** (scripts: `KUBECONFIG=~/.kube/citadel-talos.yaml`). The default context still points at the old K3s cluster, which keeps a parked copy of the release (0 pods, the old volumes, a stale copy of the Secrets) as the way back. Never resume, scale up or patch anything there: that would be a second database writer and a second wallet signer. `deploy/rotate-alchemy-key.sh` and `deploy/deploy.sh --migrate-only` refuse a cluster where the api has no ready pod.
+**Every `kubectl`, `flux` and `helm` command needs `--kubeconfig ~/.kube/citadel-talos.yaml`** (scripts: `KUBECONFIG=~/.kube/citadel-talos.yaml`). The old K3s cluster was deleted on 2026-12-21, so there is no parked copy to fall back to. `deploy/rotate-alchemy-key.sh` and `deploy/deploy.sh --migrate-only` refuse a cluster where the api has no ready pod.
 
 To ship, push to `main`:
 

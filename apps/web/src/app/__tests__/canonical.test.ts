@@ -50,9 +50,9 @@ describe('canonical URLs', () => {
 
 describe('site description', () => {
   it('says what you get, in plain words', async () => {
-    const { SITE_DESCRIPTION, SITE_TITLE } = await import('@/lib/siteCopy');
+    const { HOME_DESCRIPTION, HOME_TITLE, SITE_DESCRIPTION, SITE_TITLE } = await import('@/lib/siteCopy');
     expect(SITE_DESCRIPTION).toMatch(/Pay or Hold, and why/);
-    for (const text of [SITE_TITLE, SITE_DESCRIPTION]) {
+    for (const text of [SITE_TITLE, SITE_DESCRIPTION, HOME_TITLE, HOME_DESCRIPTION]) {
       expect(text).not.toMatch(/safety verdict|forensic|—/i);
     }
   });
