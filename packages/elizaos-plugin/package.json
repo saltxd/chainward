@@ -1,7 +1,7 @@
 {
   "name": "@chainward/elizaos-plugin",
-  "version": "0.1.4",
-  "description": "ChainWard plugin for elizaOS — real-time monitoring & alerts for AI agent wallets on Base",
+  "version": "0.1.5",
+  "description": "ChainWard plugin for elizaOS: monitoring and alerts for AI agent wallets on Base",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/saltxd/chainward.git",
@@ -40,7 +40,7 @@
       "CHAINWARD_AGENT_WALLET": {
         "type": "string",
         "optional": true,
-        "description": "Agent wallet address to auto-register on startup. If omitted, the plugin reads from the runtime wallet provider."
+        "description": "Agent wallet address to auto-register on startup. If omitted, nothing is registered on startup."
       },
       "CHAINWARD_AGENT_NAME": {
         "type": "string",

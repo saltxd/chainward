@@ -32,8 +32,8 @@ The plugin auto-registers the wallet for monitoring on startup.
 | `CHAINWARD_REGISTER_AGENT` | Register a wallet for real-time monitoring |
 | `CHAINWARD_LIST_AGENTS` | List all monitored wallets |
 | `CHAINWARD_LIST_TRANSACTIONS` | View recent transactions with USD amounts |
-| `CHAINWARD_CHECK_BALANCE` | Check wallet status and last activity |
-| `CHAINWARD_CREATE_ALERT` | Set up alerts (7 types, 3 delivery channels) |
+| `CHAINWARD_CHECK_BALANCE` | Latest balance of each monitored wallet, in USD per token |
+| `CHAINWARD_CREATE_ALERT` | Set up an alert (7 types). The message says where it goes: a Discord webhook URL, a Telegram chat ID, or an https URL |
 | `CHAINWARD_LIST_ALERTS` | List configured alerts |
 
 ## Alert Types
@@ -53,15 +53,16 @@ Delivery via **Discord**, **Telegram**, or **webhook**.
 
 ## Get Your API Key
 
-1. Connect your wallet at [chainward.ai](https://chainward.ai)
-2. Go to Settings → API Keys
-3. Create a key (starts with `ag_`)
+1. Sign in with your wallet at [chainward.ai/login](https://chainward.ai/login)
+2. Open Settings and generate a key with the read and write scopes
+3. Copy it: keys start with `ag_` and are shown once
 
 ## Links
 
-- [ChainWard](https://chainward.ai) — Dashboard & docs
-- [API Reference](https://chainward.ai/docs/api) — Full endpoint documentation
-- [@chainward/sdk](https://www.npmjs.com/package/@chainward/sdk) — TypeScript SDK
+- [Docs](https://chainward.ai/docs): the free address check, the wallet API and the MCP server
+- [API reference](https://chainward.ai/docs/api): every monitoring endpoint
+- [@chainward/sdk](https://www.npmjs.com/package/@chainward/sdk): the TypeScript SDK this plugin uses
+
 ## License
 
 MIT

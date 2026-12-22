@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { ActionProvider, CreateAction } from "@coinbase/agentkit";
 import { ChainWard } from "@chainward/sdk";
 import { z } from "zod";
+import { balanceText, type BalanceRow } from "./balances.js";
 import {
   RegisterAgentSchema,
   ListAgentsSchema,
@@ -101,7 +102,7 @@ export class ChainWardActionProvider extends ActionProvider {
   @CreateAction({
     name: "chainward_check_balance",
     description:
-      "Check the current ETH balance for a monitored wallet on Base via ChainWard.",
+      "Check the latest balance (USD, per token) and last activity of a wallet ChainWard monitors on Base.",
     schema: CheckBalanceSchema,
   })
   async checkBalance(args: z.infer<typeof CheckBalanceSchema>): Promise<string> {
@@ -121,7 +122,8 @@ export class ChainWardActionProvider extends ActionProvider {
       const lastActivity = lastTx
         ? `Last activity: ${new Date(lastTx.timestamp).toLocaleString()}`
         : "No recent activity";
-      return `Agent: ${agent.agentName ?? "unnamed"} (${agent.walletAddress})\nChain: ${agent.chain}\n${lastActivity}`;
+      const { data: rows } = await this.client.request<{ data: BalanceRow[] }>("GET", "/api/balances/latest");
+      return `Agent: ${agent.agentName ?? "unnamed"} (${agent.walletAddress})\nChain: ${agent.chain}\nBalance: ${balanceText(rows, args.wallet)}\n${lastActivity}`;
     } catch (error) {
       return `Failed to check balance: ${error instanceof Error ? error.message : "Unknown error"}`;
     }
@@ -130,7 +132,7 @@ export class ChainWardActionProvider extends ActionProvider {
   @CreateAction({
     name: "chainward_create_alert",
     description:
-      "Create a monitoring alert for a wallet on ChainWard. Alert types: large_transfer, gas_spike, failed_tx, new_contract, balance_drop, inactivity. Delivery via Discord, Telegram, or webhook.",
+      "Create a monitoring alert for a wallet on ChainWard. Alert types: large_transfer, gas_spike, failed_tx, new_contract, balance_drop, inactivity, idle_balance. Delivery via Discord, Telegram, or webhook.",
     schema: CreateAlertSchema,
   })
   async createAlert(args: z.infer<typeof CreateAlertSchema>): Promise<string> {

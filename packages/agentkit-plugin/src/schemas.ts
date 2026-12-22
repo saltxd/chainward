@@ -54,7 +54,7 @@ export const CreateAlertSchema = z.object({
   threshold: z
     .number()
     .optional()
-    .describe("Threshold value for the alert (e.g., 100 for $100 large_transfer)"),
+    .describe("Threshold: USD for large_transfer, gas_spike and idle_balance; percent for balance_drop; hours for inactivity. Leave out for failed_tx and new_contract"),
   channels: z
     .array(z.enum(["discord", "telegram", "webhook"]))
     .min(1)
