@@ -1,4 +1,27 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+const limiterKeys = vi.hoisted(() => [] as string[]);
+vi.mock('../lib/redis.js', () => ({
+  getRedis: () => ({
+    get: async () => null,
+    set: async () => 'OK',
+    pipeline: () => {
+      const p = {
+        zremrangebyscore: (key: string) => (limiterKeys.push(key), p),
+        zcard: () => p,
+        zadd: () => p,
+        expire: () => p,
+        exec: async () => [
+          [null, 0],
+          [null, 0],
+          [null, 1],
+          [null, 1],
+        ],
+      };
+      return p;
+    },
+  }),
+}));
+
 import { createApp } from '../app.js';
 
 // api.chainward.ai/mcp: the MCP server over Streamable HTTP, so agent
@@ -6,9 +29,9 @@ import { createApp } from '../app.js';
 // it) and MCP clients can connect by URL instead of installing the npm package.
 const HEADERS = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
 
-async function rpc(body: unknown): Promise<{ status: number; json: any }> {
+async function rpc(body: unknown, headers: Record<string, string> = {}): Promise<{ status: number; json: any }> {
   const app = createApp({ corsOrigins: ['https://chainward.ai'], x402Check: null });
-  const res = await app.request('/mcp', { method: 'POST', headers: HEADERS, body: JSON.stringify(body) });
+  const res = await app.request('/mcp', { method: 'POST', headers: { ...HEADERS, ...headers }, body: JSON.stringify(body) });
   const text = await res.text();
   // A stream answer carries the JSON-RPC message on a "data:" line.
   const payload = text.startsWith('{') ? text : (text.split('\n').find((l) => l.startsWith('data: ')) ?? 'data: null').slice(6);
@@ -33,5 +56,36 @@ describe('POST /mcp', () => {
     expect(status).toBe(200);
     const names = json.result.tools.map((t: { name: string }) => t.name);
     expect(names).toEqual(expect.arrayContaining(['check_counterparty', 'lookup_agent']));
+  });
+});
+
+// The tools called https://api.chainward.ai over the internet, so every hosted user
+// counted as this server's one IP and shared its free checks.
+describe('a hosted tool call', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is answered in-process and counted against the caller', async () => {
+    const outside = vi.fn(() => Promise.reject(new Error('left the process')));
+    vi.stubGlobal('fetch', outside);
+    limiterKeys.length = 0;
+
+    const { status, json } = await rpc(
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_decodes', arguments: {} } },
+      { 'cf-connecting-ip': '203.0.113.9' },
+    );
+
+    expect(status).toBe(200);
+    expect(json.result.isError).toBeUndefined();
+    expect(JSON.parse(json.result.content[0].text)[0]).toHaveProperty('slug');
+    expect(outside).not.toHaveBeenCalled();
+    expect(limiterKeys.length).toBeGreaterThan(0);
+    expect(limiterKeys.every((k) => k.includes('203.0.113.9'))).toBe(true);
+  });
+
+  it.each(['GET', 'DELETE'])('%s answers 405: no stream to open, no session to end', async (method) => {
+    const app = createApp({ corsOrigins: ['https://chainward.ai'], x402Check: null });
+    const res = await app.request('/mcp', { method, headers: { accept: 'text/event-stream' } });
+    expect(res.status).toBe(405);
+    expect(res.headers.get('allow')).toBe('POST');
   });
 });

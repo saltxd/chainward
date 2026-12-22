@@ -9,19 +9,19 @@ export const metadata = {
   openGraph: {
     title: 'ChainWard MCP: check an address before your AI assistant pays it',
     description:
-      'npx -y chainward-mcp-server: before paying an address, your assistant gets Pay or Hold and the reason. Plus known-agent lookups and ChainWard’s decodes.',
+      'Add https://api.chainward.ai/mcp: before paying an address, your assistant gets Pay or Hold and the reason. Plus a rug check, known-agent lookups and ChainWard’s decodes.',
     images: [{ url: '/chainward-og-card.png', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ChainWard MCP: check an address before your AI assistant pays it',
-    description: 'npx -y chainward-mcp-server: before paying an address, your assistant gets Pay or Hold and the reason. Plus known-agent lookups and ChainWard’s decodes.',
+    description: 'Add https://api.chainward.ai/mcp: before paying an address, your assistant gets Pay or Hold and the reason. Plus a rug check, known-agent lookups and ChainWard’s decodes.',
     images: ['/chainward-og-card.png'],
   },
 };
 
 const TOOLS = [
-  { name: 'check_counterparty', desc: "Before paying 0x…: Pay or Hold with the one reason, the flags behind it, and the EAS attestation on Base when ChainWard has published one. When there is too little to judge it says Inactive, No track record or Couldn't check. Since 0.2.3, chain: 'bsc' checks a BNB Chain address. On-chain behavior only; Pay isn't a guarantee." },
+  { name: 'check_counterparty', desc: "Before paying 0x…: Pay or Hold with the one reason, the flags behind it, and the EAS attestation on Base when ChainWard has published one. When there is too little to judge it says Inactive, No track record, Couldn't check or Payer hidden. A report over a day old is checked again first. chain: 'bsc' checks a BNB Chain address. On-chain behavior only; Pay isn't a guarantee." },
   { name: 'lookup_agent', desc: 'Is 0x… a known AI agent? Returns its label, framework, its ACP profile (its listing on Virtuals’ agent marketplace) and related decodes. Fast.' },
   { name: 'get_agent_profile', desc: '24h/7d stats, hourly balance history, daily gas, 20 most recent transactions, matching decodes.' },
   { name: 'get_agent_economics', desc: 'Lifetime ACP revenue, aGDP (Virtuals’ total of the value that passed through an agent’s jobs, trading volume included), jobs and success rate; 30-day on-chain revenue, gas, profit and loss, and gas efficiency.' },
@@ -29,16 +29,17 @@ const TOOLS = [
   { name: 'get_top_agents', desc: 'Leaderboard by activity. Who is doing what on Base, ranked.' },
   { name: 'get_activity_feed', desc: 'Live feed of labeled-agent transactions across the ecosystem.' },
   { name: 'list_decodes', desc: 'Every published ChainWard Decode, newest first. Each with its target addresses.' },
-  { name: 'rug_check', desc: "Before buying a Base token: Hold, Review or No flags with the one reason, plus who launched it and whether that wallet sent out its launch tokens. Free up to 20 fresh checks an hour; $0.02 a call over x402 for volume. Hold when the launch wallet pulled the liquidity it added. No honeypot or sell simulation. Since 0.3.0." },
+  { name: 'rug_check', desc: "Before buying a Base token: Hold, Review or No flags with the one reason, plus who launched it and whether that wallet sent out its launch tokens. Free up to 20 fresh checks an hour; $0.02 a call over x402 for volume. Hold when the launch wallet pulled the liquidity it added. No honeypot or sell simulation." },
   { name: 'find_decodes_for_address', desc: 'Has ChainWard written about 0x…? Returns matching Decode URLs.' },
 ];
 
 const SURFACES = [
+  { surface: 'Claude Code', transport: 'hosted URL or stdio', status: 'live' },
+  { surface: 'Claude, as a custom connector', transport: 'hosted URL', status: 'live' },
   { surface: 'Claude Desktop', transport: 'stdio', status: 'live' },
-  { surface: 'Cursor', transport: 'stdio', status: 'live' },
-  { surface: 'Claude Code', transport: 'stdio', status: 'live' },
+  { surface: 'Cursor', transport: 'hosted URL or stdio', status: 'live' },
   { surface: 'Codex', transport: 'stdio', status: 'live' },
-  { surface: 'Remote / your own client', transport: 'streamable HTTP', status: 'live' },
+  { surface: 'Your own client', transport: 'hosted URL or stdio', status: 'live' },
 ];
 
 export default function McpPage() {
@@ -61,10 +62,14 @@ export default function McpPage() {
             before you sign a single transaction.
           </p>
           <pre className="mcp-install mono">
-            <code>{`$ npx -y chainward-mcp-server`}</code>
+            <code>{`# hosted, nothing to install
+$ claude mcp add --transport http chainward https://api.chainward.ai/mcp
+
+# or run it yourself
+$ npx -y chainward-mcp-server`}</code>
           </pre>
           <div className="mcp-meta">
-            <span>read-only</span>
+            <span>never signs or pays</span>
             <span>no api key required</span>
             <span>npm: chainward-mcp-server</span>
           </div>
@@ -81,8 +86,8 @@ export default function McpPage() {
             When your assistant is about to pay an address, it calls{' '}
             <code className="mcp-inline mono">check_counterparty</code> and gets one
             answer: Pay or Hold, with the reason behind it. When there isn&apos;t
-            enough history to judge, it says so (Inactive, No track record or
-            Couldn&apos;t check) instead of guessing. The check reads on-chain
+            enough to judge, it says so (Inactive, No track record, Couldn&apos;t
+            check or Payer hidden) instead of guessing. The check reads on-chain
             behavior only, so Pay means nothing turned up against paying, not a
             guarantee.
           </p>
@@ -97,10 +102,11 @@ export default function McpPage() {
 
         {/* The tools */}
         <section className="mcp-section">
-          <h2 className="mcp-h2 press-display">{TOOLS.length} tools. All read-only.</h2>
+          <h2 className="mcp-h2 press-display">{TOOLS.length} tools. None can move money.</h2>
           <p className="mcp-p">
-            Your assistant picks the right tool from the description. No prompting
-            required.
+            Your assistant picks the right tool from the description. A fresh
+            address check is free up to 8 an hour, and its report is public on
+            chainward.ai, like one run on the site.
           </p>
           <dl className="mcp-tools">
             {TOOLS.map((t) => (
@@ -133,6 +139,13 @@ export default function McpPage() {
       "command": "npx",
       "args": ["-y", "chainward-mcp-server"]
     }
+  }
+}
+
+// a client that connects by URL (Cursor, for one)
+{
+  "mcpServers": {
+    "chainward": { "url": "https://api.chainward.ai/mcp" }
   }
 }`}</code>
           </pre>

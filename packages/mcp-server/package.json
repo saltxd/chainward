@@ -1,8 +1,8 @@
 {
   "name": "chainward-mcp-server",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "mcpName": "io.github.saltxd/chainward",
-  "description": "ChainWard MCP server: check a counterparty on Base or BNB Chain before you pay it (risk reports + EAS attestations on Base), plus read-side intelligence on AI agents",
+  "description": "ChainWard MCP server: check an address on Base or BNB Chain before you pay it, rug-check a Base token before you buy it, and look up AI-agent wallets",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

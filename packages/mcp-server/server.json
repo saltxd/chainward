@@ -7,12 +7,18 @@
     "source": "github",
     "subfolder": "packages/mcp-server"
   },
-  "version": "0.3.0",
+  "version": "0.3.2",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.chainward.ai/mcp"
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
       "identifier": "chainward-mcp-server",
-      "version": "0.3.0",
+      "version": "0.3.2",
       "transport": {
         "type": "stdio"
       }

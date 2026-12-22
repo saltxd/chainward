@@ -47,21 +47,23 @@ async function callCheck(args: Record<string, unknown>, opts: Record<string, unk
   }
 }
 
-const bscReport = { address: WALLET, chain: 'bsc', band: 'mixed', flags: [{ id: 'dormant_wallet' }] };
+const fresh = { generated_at: '2026-12-22T07:00:00.000Z', ttl_state: 'fresh' };
+const bscReport = { address: WALLET, chain: 'bsc', verdict: { label: 'unknown' }, band: 'mixed', flags: [{ id: 'dormant_wallet' }], freshness: fresh };
 
 describe('check_counterparty chain argument', () => {
   it('reads the BNB Chain report with chain=bsc, and skips the Base-only attestation', async () => {
     route = (url) =>
       url.pathname === `/api/risk/report/${WALLET}` && url.searchParams.get('chain') === 'bsc'
-        ? { status: 200, body: { success: true, data: bscReport } }
+        ? { status: 200, body: { success: true, data: { report: bscReport } } }
         : undefined;
 
     const res = await callCheck({ wallet: WALLET, chain: 'bsc' });
 
     assert.deepEqual(calls, [`/api/risk/report/${WALLET}?chain=bsc`]);
     assert.equal(res.isError, false);
-    const parsed = JSON.parse(res.text) as Record<string, unknown>;
-    assert.equal(parsed.chain, 'bsc');
+    const parsed = JSON.parse(res.text) as Record<string, unknown> & { report: { chain: string } };
+    assert.equal(parsed.report.chain, 'bsc');
+    assert.deepEqual(parsed.verdict, { label: 'unknown' });
     assert.equal(parsed.attested_on_chain, false);
   });
 
@@ -81,19 +83,15 @@ describe('check_counterparty chain argument', () => {
 
     const res = await callCheck({ wallet: WALLET, chain: 'bsc' });
 
-    assert.deepEqual(calls, [`/api/risk/report/${WALLET}?chain=bsc`, 'POST /api/risk/check']);
+    assert.deepEqual(calls.slice(0, 2), [`/api/risk/report/${WALLET}?chain=bsc`, 'POST /api/risk/check']);
     assert.equal(res.isError, false);
     assert.match(res.text, /"chain": "bsc"/);
   });
 
-  it('defaults to Base: attestation, then report, then it runs the check', async () => {
+  it('defaults to Base: the report, then it runs the check', async () => {
     route = () => undefined;
     const res = await callCheck({ wallet: WALLET });
-    assert.deepEqual(calls, [
-      `/api/risk/attestation/${WALLET}`,
-      `/api/risk/report/${WALLET}`,
-      'POST /api/risk/check',
-    ]);
+    assert.deepEqual(calls, [`/api/risk/report/${WALLET}`, 'POST /api/risk/check']);
     assert.equal(res.isError, true);
   });
 
@@ -119,7 +117,7 @@ describe('check_counterparty runs a check when there is no report yet', () => {
 
     assert.equal(res.isError, false);
     assert.match(res.text, /"label": "hold"/);
-    assert.equal(calls.at(-1), 'POST /api/risk/check');
+    assert.equal(calls[1], 'POST /api/risk/check');
   });
 
   it('polls check/:id until a queued check is ready', async () => {
@@ -170,7 +168,7 @@ describe('check_counterparty runs a check when there is no report yet', () => {
     assert.match(res.text, /\$0\.05/);
   });
 
-  it('gives up with the check id rather than polling forever', async () => {
+  it('gives up rather than polling forever', async () => {
     route = (url, method) => {
       if (url.pathname === '/api/risk/check' && method === 'POST') {
         return { status: 202, body: { success: true, data: { status: 'queued', check_id: 'chk_2' } } };
@@ -184,8 +182,100 @@ describe('check_counterparty runs a check when there is no report yet', () => {
     const res = await callCheck({ wallet: WALLET }, { checkPollTries: 3 });
 
     assert.equal(calls.filter((c) => c === '/api/risk/check/chk_2').length, 3);
-    assert.match(res.text, /chk_2/);
     assert.match(res.text, /still running/i);
+  });
+});
+
+// The tool asked for the latest attestation first. An address attested as Hold in October
+// and re-checked since answered October's Hold over the newer report's verdict.
+describe('check_counterparty answers from the newest report, not the last attestation', () => {
+  const attestation = { uid: '0xabc', attested_at: '2026-10-13T04:30:01.283Z' };
+  const report = (over: Record<string, unknown>) => ({ address: WALLET, chain: 'base', verdict: { label: 'pay' }, freshness: fresh, ...over });
+  const stale = { generated_at: '2026-11-15T19:40:02.767Z', ttl_state: 'stale' };
+  const answer = (text: string) =>
+    JSON.parse(text) as { verdict: { label: string } | null; checked_at?: string; attested_on_chain: boolean; notes?: string[]; preview?: unknown };
+
+  it('never asks for the attestation, and says when it belongs to an older report', async () => {
+    route = (url) =>
+      url.pathname === `/api/risk/report/${WALLET}`
+        ? { status: 200, body: { success: true, data: { report: report({ attestation: { ...attestation, from_previous_report: true } }) } } }
+        : undefined;
+
+    const res = answer((await callCheck({ wallet: WALLET })).text);
+
+    assert.deepEqual(calls, [`/api/risk/report/${WALLET}`]);
+    assert.equal(res.verdict?.label, 'pay');
+    assert.equal(res.attested_on_chain, false);
+    assert.match(res.notes!.join(' '), /earlier report \(2026-10-13/);
+  });
+
+  it('calls a report attested when the attestation is its own', async () => {
+    route = () => ({ status: 200, body: { success: true, data: { report: report({ attestation }) } } });
+    const res = answer((await callCheck({ wallet: WALLET })).text);
+    assert.equal(res.attested_on_chain, true);
+    assert.equal(res.notes, undefined);
+  });
+
+  it('re-checks a report over a day old and answers with the new one', async () => {
+    let rechecked = false;
+    route = (url, method, body) => {
+      if (method === 'POST') {
+        assert.equal((body as { force_recheck?: boolean }).force_recheck, true);
+        return { status: 202, body: { success: true, data: { status: 'queued', check_id: 'chk_3' } } };
+      }
+      if (url.pathname === '/api/risk/check/chk_3') {
+        rechecked = true;
+        return { status: 200, body: { success: true, data: { status: 'ready', report: report({}) } } };
+      }
+      return {
+        status: 200,
+        body: { success: true, data: { report: rechecked ? report({ verdict: { label: 'hold' } }) : report({ freshness: stale }) } },
+      };
+    };
+
+    const res = answer((await callCheck({ wallet: WALLET })).text);
+
+    assert.equal(res.verdict?.label, 'hold');
+    assert.equal(res.checked_at, fresh.generated_at);
+  });
+
+  it('gives the old report with its date when the free checks are used up', async () => {
+    route = (_url, method) =>
+      method === 'POST'
+        ? { status: 429, body: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests.' } } }
+        : { status: 200, body: { success: true, data: { report: report({ freshness: stale }) } } };
+
+    const { isError, text } = await callCheck({ wallet: WALLET });
+
+    assert.equal(isError, false);
+    assert.match(answer(text).notes!.join(' '), /from 2026-11-15.*over a day old.*\$0\.05/s);
+  });
+
+  // The API answers a first check with a preview that has no verdict. The tool returned it as the answer.
+  it('waits for the report of a first check instead of returning its preview', async () => {
+    let reads = 0;
+    route = (url, method) => {
+      if (method === 'POST') return { status: 200, body: { success: true, data: { status: 'teaser', teaser: { address: WALLET } } } };
+      if (url.pathname !== `/api/risk/report/${WALLET}`) return undefined;
+      reads += 1;
+      return reads < 3 ? undefined : { status: 200, body: { success: true, data: { report: report({}) } } };
+    };
+
+    const res = answer((await callCheck({ wallet: WALLET })).text);
+
+    assert.equal(res.verdict?.label, 'pay');
+    assert.equal(reads, 3);
+  });
+
+  it('says there is no verdict yet when a first check takes too long', async () => {
+    route = (_url, method) =>
+      method === 'POST' ? { status: 200, body: { success: true, data: { status: 'teaser', teaser: { address: WALLET } } } } : undefined;
+
+    const res = answer((await callCheck({ wallet: WALLET }, { checkPollTries: 2 })).text);
+
+    assert.equal(res.verdict, null);
+    assert.match(res.notes!.join(' '), /still running/);
+    assert.deepEqual(res.preview, { address: WALLET });
   });
 });
 
@@ -199,7 +289,7 @@ describe('check_counterparty description', () => {
       const { tools } = await client.listTools();
       const desc = tools.find((t) => t.name === 'check_counterparty')?.description ?? '';
       assert.match(desc, /pay \/ hold \/ unknown/);
-      assert.match(desc, /Pay, Hold, Inactive, No track record or Couldn't check/);
+      assert.match(desc, /Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden/);
       assert.doesNotMatch(desc, /Pay, Hold or Unknown|signal band|\bsafe\b|—/);
     } finally {
       await client.close();

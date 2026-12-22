@@ -2,7 +2,6 @@
 import { createServer } from './server.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { randomUUID } from 'node:crypto';
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
 const TRANSPORT = (process.env.CHAINWARD_MCP_TRANSPORT ?? 'stdio').toLowerCase();
@@ -18,32 +17,36 @@ async function runStdio() {
 }
 
 async function runHttp() {
-  const server = createServer({ baseUrl: BASE_URL, apiKey: API_KEY });
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: () => randomUUID(),
-  });
-  await server.connect(transport);
-
   const httpServer = createHttpServer(async (req: IncomingMessage, res: ServerResponse) => {
-    if (req.url === '/healthz') {
+    const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+    if (pathname === '/healthz') {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end('ok');
       return;
     }
-    if (req.url !== '/mcp') {
+    if (pathname !== '/mcp') {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'not found' }));
       return;
     }
+    // Stateless: there is no stream to open with GET and no session to end with DELETE.
+    if (req.method !== 'POST') {
+      res.writeHead(405, { 'Content-Type': 'application/json', Allow: 'POST' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed: use POST' }, id: null }));
+      return;
+    }
+    // A server and transport per request. One transport for the whole process took a
+    // single client: the next one, or the same one reconnecting, got "Server already initialized".
+    const server = createServer({ baseUrl: BASE_URL, apiKey: API_KEY });
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    res.on('close', () => {
+      void transport.close();
+      void server.close();
+    });
     try {
-      let body: unknown;
-      if (req.method === 'POST') {
-        const chunks: Buffer[] = [];
-        for await (const chunk of req) chunks.push(chunk as Buffer);
-        const raw = Buffer.concat(chunks).toString('utf-8');
-        body = raw.length ? JSON.parse(raw) : undefined;
-      }
-      await transport.handleRequest(req, res, body);
+      await server.connect(transport);
+      // The transport reads the body itself and answers malformed JSON with a JSON-RPC error.
+      await transport.handleRequest(req, res);
     } catch (err) {
       process.stderr.write(`chainward-mcp: request error: ${(err as Error).message}\n`);
       if (!res.headersSent) {
