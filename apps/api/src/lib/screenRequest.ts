@@ -1,13 +1,13 @@
 // A request for a first payout check, typed into the home page by a visitor.
 import { z } from 'zod';
-import { parseBriefContact } from '@chainward/common';
+import { parseReplyContact, type ReplyContact } from '@chainward/common';
 import { inlineCode } from './briefNotify.js';
 import type { DiscordPayload } from './opsDiscord.js';
 
 export interface ScreenRequest {
   program: string;
   contact: string;
-  contactMethod: 'email' | 'telegram';
+  contactMethod: ReplyContact['method'];
 }
 
 const bodySchema = z.object({
@@ -34,12 +34,18 @@ export function parseScreenRequest(body: unknown): ParsedScreenRequest {
   }
   const { program, contact, website } = parsed.data;
   if (website?.trim()) return { kind: 'bot' };
-  for (const contactMethod of ['email', 'telegram'] as const) {
-    const value = parseBriefContact(contact, contactMethod);
-    if (value) return { kind: 'request', request: { program, contact: value, contactMethod } };
-  }
-  return { kind: 'invalid', field: 'contact' };
+  const to = parseReplyContact(contact);
+  if (!to) return { kind: 'invalid', field: 'contact' };
+  return { kind: 'request', request: { program, contact: to.value, contactMethod: to.method } };
 }
+
+const WHERE: Record<ReplyContact['method'], string> = {
+  email: 'email',
+  x: 'X',
+  telegram: 'Telegram',
+  // Pages opened before the form asked can still send one.
+  unsaid: 'X or Telegram, they did not say: ask there before sending anything private',
+};
 
 /** The ops message for one request. `mentionId` is the Discord user to ping; without it nobody is. */
 export function screenRequestPayload(request: ScreenRequest, mentionId?: string): DiscordPayload {
@@ -48,7 +54,7 @@ export function screenRequestPayload(request: ScreenRequest, mentionId?: string)
     content: [
       `${ping ? `<@${ping}> ` : ''}🧵 **Someone asked for a payout check**`,
       `**Program:** ${inlineCode(request.program)}`,
-      `**Answer to:** ${inlineCode(request.contact)} _(${request.contactMethod})_`,
+      `**Answer to:** ${inlineCode(request.contact)} _(${WHERE[request.contactMethod]})_`,
     ].join('\n'),
     allowed_mentions: ping ? { parse: [], users: [ping] } : { parse: [] },
   };

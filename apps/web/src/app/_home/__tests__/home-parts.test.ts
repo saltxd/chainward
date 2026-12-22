@@ -10,15 +10,21 @@ import { threadPath } from '../thread';
 
 describe('contact field', () => {
   it.each([
-    ['ops@example.org', 'ops@example.org'],
-    [' ops@example.org ', 'ops@example.org'],
-    ['@example_ops', '@example_ops'],
-    ['https://t.me/example_ops', 'example_ops'],
-    ['telegram.me/example_ops', null],
+    [' ops@example.org ', { to: 'ops@example.org', shown: 'ops@example.org' }],
+    ['https://t.me/example_ops', { to: 't.me/example_ops', shown: '@example_ops on Telegram' }],
+    ['x.com/example_ops', { to: 'x.com/example_ops', shown: '@example_ops on X' }],
+    ['@example_ops', 'which'],
     ['call me', null],
     ['ops@', null],
     ['', null],
-  ])('reads %j as %j', (typed, read) => expect(readContact(typed)).toBe(read));
+  ])('reads %j as %j', (typed, read) => expect(readContact(typed)).toEqual(read));
+
+  it('takes the network the visitor picked for a bare name, and only for that', () => {
+    expect(readContact('@example_ops', 'x')).toEqual({ to: 'x.com/example_ops', shown: '@example_ops on X' });
+    expect(readContact('example_ops', 'telegram')).toEqual({ to: 't.me/example_ops', shown: '@example_ops on Telegram' });
+    expect(readContact('ops@example.org', 'x')).toEqual({ to: 'ops@example.org', shown: 'ops@example.org' });
+    expect(readContact('t.me/example_ops', 'x')).toMatchObject({ to: 't.me/example_ops' });
+  });
 });
 
 describe('a link that names the program', () => {

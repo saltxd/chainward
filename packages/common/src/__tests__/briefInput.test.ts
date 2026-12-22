@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBriefContactMethod, parseBriefContact, parseBriefTarget } from '../briefInput.js';
+import { isBriefContactMethod, parseBriefContact, parseReplyContact, parseBriefTarget } from '../briefInput.js';
 
 // Shapes an attacker would use to turn an order field into instructions for the
 // Claude run that fulfills it. None may pass, as a target or as any contact.
@@ -112,4 +112,26 @@ describe('isBriefContactMethod', () => {
     for (const m of ['email', 'telegram', 'x', 'discord', 'other']) expect(isBriefContactMethod(m)).toBe(true);
     for (const m of ['sms', '', 'X', null, undefined, 3]) expect(isBriefContactMethod(m)).toBe(false);
   });
+});
+
+describe('parseReplyContact', () => {
+  it.each([
+    [' ops@example.org ', 'email', 'ops@example.org'],
+    ['x.com/example_ops', 'x', 'x.com/example_ops'],
+    ['https://twitter.com/@example_ops?s=21&t=abc', 'x', 'x.com/example_ops'],
+    ['https://t.me/example_ops', 'telegram', 't.me/example_ops'],
+    ['@abcd', 'x', 'x.com/abcd'], // Telegram names have five letters or more
+    ['@a_name_longer_than_x', 'telegram', 't.me/a_name_longer_than_x'],
+  ])('reads %j as %s', (raw, method, value) => expect(parseReplyContact(raw)).toEqual({ method, value }));
+
+  it('never guesses between X and Telegram', () => {
+    for (const raw of ['@example_ops', 'example_ops']) {
+      expect(parseReplyContact(raw)).toEqual({ method: 'unsaid', value: '@example_ops' });
+    }
+  });
+
+  it.each(['', 'ok', 'call me', 'ops@', 'x.com/home', 'https://x.com/a/status/1', 't.me/+invite', 'https://example.org/ops', ...INJECTION_SHAPED])(
+    'refuses %j',
+    (raw) => expect(parseReplyContact(raw)).toBeNull(),
+  );
 });

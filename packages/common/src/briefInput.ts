@@ -59,3 +59,31 @@ export function parseBriefContact(raw: string, method: BriefContactMethod): stri
   if (method === 'other' && isEmail(s)) return s;
   return CONTACT_HANDLE_RE[method].test(s) ? s : null;
 }
+
+/**
+ * Where to answer someone who had one line to type it in. A bare name can belong to one person on X and
+ * another on Telegram, so it stays `unsaid` until they say which; writing to the wrong one would hand
+ * their answer to a stranger.
+ */
+export type ReplyContact =
+  | { method: 'email' | 'x' | 'telegram'; value: string }
+  | { method: 'unsaid'; value: string };
+
+const X_LINK_RE = /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,15})\/?(?:\?[\w=&%.-]{0,200})?$/i;
+const TELEGRAM_LINK_RE = /^(?:https?:\/\/)?(?:t|telegram)\.me\/@?([A-Za-z0-9_]{5,32})\/?$/i;
+/** Pages on X that look like a name in a link. */
+const X_PAGES = new Set(['home', 'i', 'explore', 'messages', 'notifications', 'search', 'settings', 'intent', 'share']);
+
+export function parseReplyContact(raw: string): ReplyContact | null {
+  const s = raw.trim();
+  if (isEmail(s)) return { method: 'email', value: s };
+  const onX = X_LINK_RE.exec(s)?.[1];
+  if (onX) return X_PAGES.has(onX.toLowerCase()) ? null : { method: 'x', value: `x.com/${onX}` };
+  const onTelegram = TELEGRAM_LINK_RE.exec(s)?.[1];
+  if (onTelegram) return { method: 'telegram', value: `t.me/${onTelegram}` };
+  const name = /^@?([A-Za-z0-9_]{3,32})$/.exec(s)?.[1];
+  if (!name) return null;
+  if (name.length < 5) return { method: 'x', value: `x.com/${name}` }; // too short for Telegram
+  if (name.length > 15) return { method: 'telegram', value: `t.me/${name}` }; // too long for X
+  return { method: 'unsaid', value: `@${name}` };
+}
