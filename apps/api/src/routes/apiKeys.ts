@@ -5,6 +5,7 @@ import { ApiKeyService } from '../services/apiKeyService.js';
 import { getDb } from '../lib/db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { readJson } from '../lib/readJson.js';
 
 const apiKeysRoute = new Hono<{ Variables: AppVariables }>();
 apiKeysRoute.use('*', requireAuth);
@@ -18,7 +19,7 @@ const createKeySchema = z.object({
 // Create a new API key (returns the raw key once)
 apiKeysRoute.post('/', async (c) => {
   const user = c.get('user');
-  const body = await c.req.json();
+  const body = await readJson(c);
   const input = createKeySchema.parse(body);
 
   const service = new ApiKeyService(getDb());

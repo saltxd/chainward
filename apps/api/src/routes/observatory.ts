@@ -3,6 +3,8 @@ import { sql } from 'drizzle-orm';
 import { ObservatoryService } from '@chainward/observatory';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
+import { readJson } from '../lib/readJson.js';
+import { AppError } from '../middleware/errorHandler.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { requireOpsKey } from '../middleware/opsKey.js';
 import { findDecodesForAddress } from '../lib/decodeManifest.js';
@@ -60,7 +62,7 @@ observatory.get('/economics/:wallet', async (c) => {
 
   // Validate Ethereum address format
   if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
-    return c.json({ success: false, error: 'Invalid wallet address format' }, 400);
+    throw new AppError(400, 'INVALID_WALLET', 'Invalid wallet address format');
   }
 
   const rows = await db.execute(sql`
@@ -79,7 +81,7 @@ observatory.get('/economics/:wallet', async (c) => {
   `);
 
   if (!rows || (rows as unknown[]).length === 0) {
-    return c.json({ success: false, error: 'Agent not found in ACP data' }, 404);
+    throw new AppError(404, 'AGENT_NOT_FOUND', 'Agent not found in ACP data');
   }
 
   const r = (rows as unknown as Array<Record<string, unknown>>)[0]!;
@@ -140,7 +142,7 @@ observatory.get('/lookup/:wallet', async (c) => {
   const wallet = c.req.param('wallet');
 
   if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
-    return c.json({ success: false, error: 'Invalid wallet address format' }, 400);
+    throw new AppError(400, 'INVALID_WALLET', 'Invalid wallet address format');
   }
 
   const lower = wallet.toLowerCase();
@@ -213,7 +215,7 @@ observatory.get('/agent/:slug', async (c) => {
   const slug = c.req.param('slug');
 
   if (!/^[a-z0-9][a-z0-9-]{0,59}$/i.test(slug)) {
-    return c.json({ success: false, error: 'invalid slug' }, 400);
+    throw new AppError(400, 'INVALID_SLUG', 'Invalid agent slug');
   }
 
   const data = await getService().getAgentDetail(slug);
@@ -222,9 +224,9 @@ observatory.get('/agent/:slug', async (c) => {
     const movedTo = await getService().getSlugRedirect(slug);
     if (movedTo) {
       c.header('Location', `/api/observatory/agent/${movedTo}`);
-      return c.json({ success: false, error: 'agent moved', movedTo }, 301);
+      return c.json({ success: false, error: { code: 'AGENT_MOVED', message: `This agent is now ${movedTo}` }, movedTo }, 301);
     }
-    return c.json({ success: false, error: 'agent not found' }, 404);
+    throw new AppError(404, 'AGENT_NOT_FOUND', 'Agent not found');
   }
 
   return c.json({ success: true, data });
@@ -260,12 +262,12 @@ observatory.patch('/candidates/:id', requireOpsKey, async (c) => {
   const db = getDb();
   const id = Number(c.req.param('id'));
   if (Number.isNaN(id)) {
-    return c.json({ success: false, error: 'id must be a number' }, 400);
+    throw new AppError(400, 'INVALID_ID', 'id must be a number');
   }
-  const body = await c.req.json<{ status: 'approved' | 'dismissed'; notes?: string }>();
+  const body = (await readJson(c)) as { status: 'approved' | 'dismissed'; notes?: string };
 
   if (!['approved', 'dismissed'].includes(body.status)) {
-    return c.json({ success: false, error: 'status must be approved or dismissed' }, 400);
+    throw new AppError(400, 'INVALID_STATUS', 'status must be approved or dismissed');
   }
 
   await db.execute(sql`

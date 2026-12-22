@@ -53,6 +53,13 @@ async function data(path: string, headers: Record<string, string> = {}) {
 describe('public digest routes', () => {
   beforeEach(() => store.clear());
 
+  // 2026-99-99 passed the shape check and answered 500 from Postgres.
+  it.each(['last-week', '2026-99-99', '2026-02-30'])('refuses %s with a coded 400', async (week) => {
+    const res = await app().request(`/api/digest/${week}`);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('INVALID_WEEK');
+  });
+
   it.each(['/api/digest/latest', '/api/digest/2026-10-05'])('GET %s leaves out social_snippets when signed out', async (path) => {
     const d = await data(path);
     expect(d.headline).toBe('A week on Base');

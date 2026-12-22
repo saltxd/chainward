@@ -9,6 +9,7 @@ import { getDb } from '../lib/db.js';
 import { getQueues } from '../lib/queue.js';
 import { requireApiKeyOrSession } from '../middleware/apiKeyAuth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { readJson } from '../lib/readJson.js';
 import { getWebhookProvider } from '../providers/index.js';
 import { checkAddressType } from '../lib/contractCheck.js';
 import { logger } from '../lib/logger.js';
@@ -37,7 +38,7 @@ const updateAgentSchema = z.object({
 
 agents.post('/', async (c) => {
   const user = c.get('user');
-  const body = await c.req.json();
+  const body = await readJson(c);
   const input = createAgentSchema.parse(body);
 
   // Contract detection: tokens and busy shared contracts are refused outright
@@ -119,7 +120,7 @@ agents.patch('/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (Number.isNaN(id)) throw new AppError(400, 'INVALID_ID', 'Agent ID must be a number');
 
-  const body = await c.req.json();
+  const body = await readJson(c);
   const input = updateAgentSchema.parse(body);
 
   const service = new AgentService(getDb());
@@ -175,7 +176,7 @@ agents.post('/:id/events', async (c) => {
   const service = new AgentService(db);
   const agent = await service.getById(user.id, id);
 
-  const body = await c.req.json();
+  const body = await readJson(c);
   const events = Array.isArray(body) ? body : [body];
 
   if (events.length === 0) {

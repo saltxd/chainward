@@ -46,9 +46,11 @@ vi.mock('../lib/db.js', () => {
 });
 
 import { observatory } from '../routes/observatory.js';
+import { handleError } from '../middleware/errorHandler.js';
 
 function app(): Hono {
   const a = new Hono();
+  a.onError(handleError);
   a.route('/api/observatory', observatory);
   return a;
 }

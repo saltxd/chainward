@@ -10,6 +10,13 @@ const safeWebhookUrl = z.string().url().refine(
 /** Threshold units the dashboard, SDK and CLI send. */
 const THRESHOLD_UNITS = ['usd', 'native', 'percentage'] as const;
 
+/** Where each delivery channel sends to. */
+const CHANNEL_DESTINATIONS = [
+  ['webhook', 'webhookUrl'],
+  ['discord', 'discordWebhook'],
+  ['telegram', 'telegramChatId'],
+] as const;
+
 export const createAlertSchema = z
   .object({
     walletAddress: z.string().min(1),
@@ -26,6 +33,12 @@ export const createAlertSchema = z
     cooldown: z.string().optional(),
   })
   .superRefine((input, ctx) => {
+    // A channel with nowhere to send was stored as an active alert that could never arrive.
+    for (const [channel, field] of CHANNEL_DESTINATIONS) {
+      if (input.channels.includes(channel) && !input[field]) {
+        ctx.addIssue({ code: 'custom', path: [field], message: `required for the ${channel} channel` });
+      }
+    }
     if (input.thresholdUnit !== 'hours') return;
     if (input.alertType !== 'inactivity') {
       ctx.addIssue({ code: 'custom', path: ['thresholdUnit'], message: 'hours is only a unit for inactivity alerts' });
