@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { track } from '@/lib/track';
-import { CONTACT_EMAIL, readContact, sendAsk } from './ask';
+import { CONTACT_EMAIL, invitedProgram, readContact, sendAsk } from './ask';
 import './ask.css';
 
 /** How far along the request is; the closing scene's scissors follow it. */
@@ -38,6 +38,17 @@ export function AskForm({
   useEffect(() => {
     if (state === 'done') doneRef.current?.focus();
   }, [state]);
+  // A link we sent can name the program. The name leaves the address before analytics loads:
+  // we count that an invited person came, never which program.
+  useEffect(() => {
+    if (placement !== 'hero' && placement !== 'screen') return;
+    const name = invitedProgram(window.location.search);
+    if (!name) return;
+    setProgram((typed) => typed || name);
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
+    const later = setTimeout(() => track('ask_invited', { placement }), 4000);
+    return () => clearTimeout(later);
+  }, [placement]);
   const opened = useRef(both);
   useEffect(() => {
     if (open && !opened.current) {

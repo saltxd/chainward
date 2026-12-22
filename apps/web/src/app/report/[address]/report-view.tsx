@@ -381,7 +381,7 @@ export function ReportView({ address, chain = 'base' }: { address: string; chain
               That doesn&apos;t look like a {meta.name} address. Paste a 40-character hex
               address starting with <code>0x</code>.
             </p>
-            <Link href="/#check" className="press-btn press-btn--ghost">
+            <Link href="/check" className="press-btn press-btn--ghost">
               ← Back to check
             </Link>
           </div>
@@ -435,7 +435,7 @@ export function ReportView({ address, chain = 'base' }: { address: string; chain
                 This address has no transactions and no token transfers on {meta.name}.
                 There is nothing on-chain to check yet.
               </p>
-              <Link href="/#check" className="press-btn press-btn--ghost">
+              <Link href="/check" className="press-btn press-btn--ghost">
                 ← Check another address
               </Link>
             </div>

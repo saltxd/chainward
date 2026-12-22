@@ -32,6 +32,7 @@ describe('sitemap', () => {
 
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toContain('https://chainward.ai/base');
+    expect(urls).toContain('https://chainward.ai/check');
     expect(urls).toContain('https://chainward.ai/rugcheck');
     expect(urls).toContain('https://chainward.ai/x402/watch');
     expect(urls).toContain('https://chainward.ai/base/larry');

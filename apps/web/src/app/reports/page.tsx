@@ -79,7 +79,7 @@ export default async function ReportsLibraryPage() {
         {reports.length === 0 ? (
           <div className="reg-empty">
             No reports filed yet. Be the first:{' '}
-            <Link href="/#check" className="press-link">
+            <Link href="/check" className="press-link">
               run a check →
             </Link>
           </div>

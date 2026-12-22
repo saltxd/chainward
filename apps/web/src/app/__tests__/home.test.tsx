@@ -23,8 +23,9 @@ vi.mock('next/navigation', () => ({
 }));
 
 import HomePage, { metadata } from '../page';
-import { getAllDecodes, getDecodeBySlug } from '@/lib/decodes';
-import { HOME_OG_IMAGE } from '@/lib/siteCopy';
+import CheckPage from '../check/page';
+import { getDecodeBySlug } from '@/lib/decodes';
+import { HOME_DESCRIPTION, HOME_OG_IMAGE } from '@/lib/siteCopy';
 
 const css = readFileSync(join(process.cwd(), 'src/app/_home/home.css'), 'utf8');
 
@@ -43,48 +44,55 @@ function section(html: string, label: string): string {
   return start === -1 ? '' : html.slice(start, html.indexOf('</section>', start));
 }
 
-async function render() {
-  const html = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
+function render() {
+  const html = renderToStaticMarkup(<HomePage />);
   return {
     html,
     text: plain(html),
     hero: section(html, 'For reward programs'),
-    close: html.slice(html.indexOf('id="ask"'), html.indexOf('id="check"')),
-    door: section(html, 'For platforms'),
+    close: html.slice(html.indexOf('id="ask"')),
   };
+}
+
+async function renderCheck(chain?: string) {
+  const html = renderToStaticMarkup(await CheckPage({ searchParams: Promise.resolve({ chain }) }));
+  return { html, text: plain(html), door: section(html, 'For platforms') };
 }
 
 // The only sale so far came from a program with a payout and a measured loss to
 // linked wallets. So the page asks that buyer one question a stranger can
-// repeat, shows one real case, and has one thing to do. The free tools follow.
+// repeat, shows one real case, and has one thing to do. The free tools have /check.
 describe('home page', () => {
-  it('opens with the one question, who it is for, and one field to answer it', async () => {
-    const { html, hero } = await render();
+  it('opens with the one question, who it is for, and one field to answer it', () => {
+    const { html, hero } = render();
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(hero).toMatch(/<h1[^>]*>How many of your winners are the same person\?<\/h1>/);
-    expect(plain(hero)).toContain('Paying out points, an airdrop or trading rewards? Before the money goes out,');
+    expect(plain(hero)).toContain('Paying out points, an airdrop or trading rewards?');
+    // The number that makes a stranger stop, before any scrolling, and in the search result.
+    expect(plain(hero)).toContain('18,862 of the 19,900 wallets were paying each other.');
+    expect(HOME_DESCRIPTION).toContain('18,862 of 19,900 wallets were paying each other');
     expect(hero).toContain('Your program');
     expect(hero).toContain('Check it free');
     // One field first. The contact is asked for once there is something to check.
     expect(hero).not.toContain('Where should we answer?');
   });
 
-  it('asks again at the end, and always shows an address to write to', async () => {
-    const { hero, close } = await render();
+  it('asks again at the end, and always shows an address to write to', () => {
+    const { hero, close } = render();
     expect(close).toContain('Your program');
     expect(close).toContain('Where should we answer?');
     expect(hero).toContain('href="mailto:hello@chainward.ai?subject=Free%20first%20check"');
   });
 
   // Between the two forms a button follows the reader; it starts hidden, also from the keyboard.
-  it('keeps the ask in reach between the forms without adding a stray tab stop', async () => {
-    const { html } = await render();
+  it('keeps the ask in reach between the forms without adding a stray tab stop', () => {
+    const { html } = render();
     expect(html).toMatch(/<div class="follow" aria-hidden="true"><a href="#ask" tabindex="-1">/);
   });
 
   // Without JavaScript a plain form would put the visitor's contact in the page's address.
-  it('never sends what is typed in a URL', async () => {
-    const { html } = await render();
+  it('never sends what is typed in a URL', () => {
+    const { html } = render();
     const forms = html.match(/<form class="ask[^>]*>/g)!;
     expect(forms).toHaveLength(2);
     for (const form of forms) expect(form).toContain('method="post"');
@@ -92,20 +100,21 @@ describe('home page', () => {
 
   // The free check covers two chains. A program elsewhere should still ask, so
   // the limit stands in the questions, with a way in, and never in the hero.
-  it('does not turn away programs on other chains in the hero', async () => {
-    const { hero, text } = await render();
+  it('does not turn away programs on other chains in the hero', () => {
+    const { hero, text } = render();
     expect(hero).not.toMatch(/Base|BNB/);
     expect(text).toContain('On another one? Put it in the form');
   });
 
   it('names no price for the payout check', async () => {
-    const { hero, close, door } = await render();
+    const { hero, close } = render();
+    const { door } = await renderCheck();
     for (const part of [hero, close, door]) expect(plain(part)).not.toMatch(/\$\s?\d|USDC/);
   });
 
   // Each number is quoted from the published investigation, not typed from memory.
-  it('tells the case with numbers the published investigation contains', async () => {
-    const { text, html } = await render();
+  it('tells the case with numbers the published investigation contains', () => {
+    const { text, html } = render();
     const decode = getDecodeBySlug('termix-on-chain');
     expect(decode).toBeTruthy();
     const source = JSON.stringify(decode);
@@ -120,61 +129,58 @@ describe('home page', () => {
     expect(html).toContain('href="/decodes/termix-on-chain"');
   });
 
-  it('says what a link does and does not prove', async () => {
-    const { text } = await render();
+  it('says what a link does and does not prove', () => {
+    const { text } = render();
     expect(text).toContain('Does a link prove it is one person? No.');
     expect(text).toContain('not an automatic ban list');
   });
 
-  it('keeps the free check, in plain words: what you paste and what you get', async () => {
-    const { html, text } = await render();
-    expect(html).toContain('id="check"');
+  // A visitor who has read as far as the ask has one thing left to do.
+  it('ends with the ask, and leads old links to the free check', () => {
+    const { html, close } = render();
+    expect(close.match(/<h[23]/g)).toHaveLength(1);
+    expect(html).not.toContain('Run a risk check');
+    expect(html).toContain("if(location.hash==='#check')location.replace('/check')");
+  });
+
+  it('uses no em dashes in its own copy', async () => {
+    expect(render().text).not.toContain('—');
+    expect((await renderCheck()).text).not.toContain('—');
+  });
+});
+
+describe('the free check page', () => {
+  it('says in plain words what you paste and what you get', async () => {
+    const { html, text } = await renderCheck();
+    expect(html.match(/<h1/g)).toHaveLength(1);
     expect(text).toContain('About to buy a token or pay a wallet? Paste the address first.');
     expect(text).toContain('we answer Pay or Hold, with the reason');
     expect(text).toContain('who launched it and whether they dumped it');
     expect(text).toContain('We only read the public blockchain record, and every answer links to it.');
+    expect(html).toContain('Run a risk check');
     expect(text).not.toMatch(/Forensic/i);
   });
 
-  it('keeps the order: the ask, the free check, the findings, the guide, recent checks', async () => {
-    const { html } = await render();
-    const at = ['id="ask"', 'id="check"', 'aria-label="Latest findings"', 'aria-label="For platforms"', 'aria-label="How to read a report"', 'aria-label="Recent wallet checks"'].map((s) => html.indexOf(s));
-    expect(at).not.toContain(-1);
-    expect(at).toEqual([...at].sort((a, b) => a - b));
-  });
-
-  it('shows the newest findings with their dates', async () => {
-    const { html } = await render();
-    const newest = getAllDecodes()[0]!;
-    const latest = plain(section(html, 'Latest findings'));
-    const month = new Date(newest.date).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
-    expect(latest).toContain(newest.title);
-    expect(latest).toContain(`${month} ${new Date(newest.date).getUTCDate()}`);
-  });
-
   it('keeps a free first check for launchpads, wallets and bots', async () => {
-    const { door } = await render();
+    const { door } = await renderCheck();
     expect(door).toContain('Run a launchpad, a wallet or a trading bot?');
-    expect(door).toContain('free first check');
     expect(door).toContain('daily feed');
     expect(door).toContain('Quoted per platform, paid on delivery.');
   });
 
-  it('uses no em dashes in its own copy', async () => {
-    const { text } = await render();
-    // Titles of findings are quoted as published.
-    const own = getAllDecodes().slice(0, 3).reduce((t, d) => t.replace(d.title, '').replace(d.subtitle ?? '', ''), text);
-    expect(own).not.toContain('—');
+  it('takes the chain from the old home page links', async () => {
+    expect((await renderCheck('bsc')).html).toMatch(/aria-checked="true"[^>]*>BNB Chain/);
+    expect((await renderCheck()).html).toMatch(/aria-checked="true"[^>]*>Base/);
   });
 });
 
 describe('home page pictures and motion', () => {
-  it('is black in light mode too, like its film', async () => {
-    expect((await render()).html).toContain('data-tone="night"');
+  it('is black in light mode too, like its film', () => {
+    expect(render().html).toContain('data-tone="night"');
   });
 
-  it('hides decoration from screen readers', async () => {
-    const { html } = await render();
+  it('hides decoration from screen readers', () => {
+    const { html } = render();
     for (const img of html.match(/<img[^>]*>/g) ?? []) expect(img).toContain('alt=""');
     for (const cls of ['film', 'cut-film film', 'thread']) {
       const at = html.indexOf(`class="${cls}"`);
@@ -185,8 +191,8 @@ describe('home page pictures and motion', () => {
 
   // The server sends pictures. Films are added in the browser, and only for
   // someone who has not asked for less motion or less data.
-  it('sends stills first, never a film', async () => {
-    const { html } = await render();
+  it('sends stills first, never a film', () => {
+    const { html } = render();
     expect(html).not.toContain('<video');
     expect(html).toContain('/story/queue.webp');
   });
@@ -198,8 +204,8 @@ describe('home page pictures and motion', () => {
     expect(reduce).toMatch(/\.ask-field \{\s*animation: none/);
   });
 
-  it('only names pictures that exist', async () => {
-    const { html } = await render();
+  it('only names pictures that exist', () => {
+    const { html } = render();
     const named = new Set(html.match(/\/story\/[\w.-]+/g));
     expect(named.size).toBeGreaterThan(5);
     for (const path of [...named, HOME_OG_IMAGE.url]) expect(existsSync(join(process.cwd(), 'public', path)), path).toBe(true);

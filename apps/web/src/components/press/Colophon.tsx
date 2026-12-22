@@ -18,7 +18,7 @@ export function Colophon() {
         </div>
         <nav className="ph-colophon-links" aria-label="Footer">
           <Link href="/#ask">Check your list</Link>
-          <Link href="/#check">Check a wallet</Link>
+          <Link href="/check">Check a wallet</Link>
           <Link href="/decodes">Findings</Link>
           <Link href="/reports">Reports</Link>
           <Link href="/base">Observatory</Link>

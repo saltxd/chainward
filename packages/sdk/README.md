@@ -75,7 +75,7 @@ try {
 
 ## Checking an address
 
-The check behind [chainward.ai/#check](https://chainward.ai/#check) is open, no key:
+The check behind [chainward.ai/check](https://chainward.ai/check) is open, no key:
 
 ```bash
 curl https://api.chainward.ai/api/risk/report/0x4baadba26c3c0bdef9e8faf173925d463aa53bb2

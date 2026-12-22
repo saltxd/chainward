@@ -16,7 +16,7 @@ const navItems = [
 
 const publicNavItems = [
   { label: 'Check a payout list', href: '/#ask' },
-  { label: 'Check one wallet', href: '/#check' },
+  { label: 'Check one wallet', href: '/check' },
   { label: 'Findings', href: '/decodes' },
   { label: 'Observatory', href: '/base' },
   { label: 'Docs', href: '/docs' },

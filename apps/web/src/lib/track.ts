@@ -20,6 +20,7 @@ export type TrackEvent =
   | 'paid_file_lookup'
   | 'watch_cta_click'
   | 'ask_follow'
+  | 'ask_invited'
   | 'ask_start'
   | 'ask_sent'
   | 'ask_failed';

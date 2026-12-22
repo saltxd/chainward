@@ -1,18 +1,11 @@
 import Link from 'next/link';
+import { SAMPLE_SPLIT as SPLIT } from './sample';
 import './sample-page.css';
 
 // The page a program gets back, filled in with a list anyone can check: every figure
 // below is in the published TermiX decode (deliverables/termix-on-chain/decode.md).
 
 const TERMIX = '/decodes/termix-on-chain';
-
-/** The decode's "Who paid the fees" table, in the words a payout list uses. Adds up to 19,900. */
-const SPLIT: { wallets: string; found: string; share: string; tone: 'hold' | 'look' | 'pay' }[] = [
-  { wallets: '5,384', found: 'Linked by a transfer: they paid or funded each other', share: '27.02%', tone: 'hold' },
-  { wallets: '13,417', found: 'Linked by timing: same withdrawal burst, or hired within minutes of signing up', share: '71.82%', tone: 'look' },
-  { wallets: '611', found: 'Part of the same pattern, or no link found', share: '0.77%', tone: 'look' },
-  { wallets: '488', found: 'Nothing found. They look like ordinary users', share: '0.39%', tone: 'pay' },
-];
 
 interface Proof {
   label: string;

@@ -20,7 +20,7 @@ chainward login
 | `chainward alerts create` | Create an alert, step by step |
 | `chainward watch --agent <address>` | Print new transactions as they arrive |
 
-To check an address before you pay it, no key or CLI is needed: [chainward.ai/#check](https://chainward.ai/#check), or `https://api.chainward.ai/mcp` from an AI assistant. Docs: [chainward.ai/docs](https://chainward.ai/docs).
+To check an address before you pay it, no key or CLI is needed: [chainward.ai/check](https://chainward.ai/check), or `https://api.chainward.ai/mcp` from an AI assistant. Docs: [chainward.ai/docs](https://chainward.ai/docs).
 
 ## License
 
