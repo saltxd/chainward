@@ -3,8 +3,8 @@
  * public report payload can state which source actually served it.
  *
  * The decode engine (packages/decode quick-decode) records `fetch_meta.data_source`
- * ('sentinel' = our own node, 'fallback' = public Base RPC, 'public' = a public
- * RPC on a chain where we run no node, e.g. BNB Chain) and the source's head
+ * ('sentinel' = the primary Base RPC, 'fallback' = a second public Base RPC,
+ * 'public' = a public RPC used because we run no node there) and the source's head
  * lag at fetch time. Reports written before that existed have neither, and the
  * payload simply omits provenance rather than guessing.
  */
