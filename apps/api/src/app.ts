@@ -199,6 +199,8 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
     return c.html(apiHomePage());
   });
   app.get('/.well-known/x402', (c) => c.json(x402DiscoveryDocument()));
+  // The same document under the name some indexers ask for first.
+  app.get('/.well-known/x402.json', (c) => c.json(x402DiscoveryDocument()));
   // 402index.io domain claim for api.chainward.ai (public hash; the token that edits
   // our listings is in chainward-secrets as INDEX402_VERIFICATION_TOKEN).
   app.get('/.well-known/402index-verify.txt', (c) => c.text(INDEX402_VERIFY_HASH));
