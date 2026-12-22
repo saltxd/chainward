@@ -25,9 +25,16 @@
   --sev-info: #938979;
   color-scheme: dark;
   overflow-x: clip;
+  /* The page runs under the browser's side bar on phones that have one; the words stay clear of it. */
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
 }
 body:has(.press.night) {
   background: #0a0a0a;
+}
+.night .press-wrap {
+  padding-left: calc(40px + var(--sl));
+  padding-right: calc(40px + var(--sr));
 }
 .night .press-display {
   font-weight: 420;
@@ -89,8 +96,9 @@ body:has(.press.night) {
 /* ── The thread ─────────────────────────────────────────────────────────── */
 .night .thread {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  left: var(--sl);
+  width: calc(100% - var(--sl) - var(--sr));
   height: 100%;
   overflow: visible;
   pointer-events: none;
@@ -315,17 +323,18 @@ body:has(.press.night) {
   position: sticky;
   top: 0;
   height: 100svh;
+  padding: 0 var(--sr) 0 var(--sl);
   overflow: hidden;
 }
 /* The ring of men fills 41% of the picture's height around (49.5%, 46.4%). ring.tsx
    sets the same place in pixels, so the points start exactly on the men. */
 .night .ring-photo {
-  --r: min(38.5svh, 30vw);
+  --r: min(38.5svh, (100vw - var(--sl) - var(--sr)) * 0.3);
   --y: 51.5svh;
   position: absolute;
   width: calc(var(--r) * 4.336);
   height: calc(var(--r) * 2.439);
-  left: calc(50% - var(--r) * 2.146);
+  left: calc(50% + (var(--sl) - var(--sr)) / 2 - var(--r) * 2.146);
   top: calc(var(--y) - var(--r) * 1.132);
   max-width: none;
   mix-blend-mode: lighten;
@@ -348,7 +357,7 @@ body:has(.press.night) {
   height: 100svh;
   display: grid;
   place-items: center;
-  padding: 3svh 20px 0;
+  padding: 3svh calc(20px + var(--sr)) 0 calc(20px + var(--sl));
   text-align: center;
   view-timeline: --step block;
 }
@@ -461,7 +470,7 @@ body:has(.press.night) {
 /* ── How they give themselves away ──────────────────────────────────────── */
 .night .tells {
   position: relative;
-  padding: 120px 0 40px;
+  padding: 120px var(--sr) 40px var(--sl);
 }
 .night .tells-title {
   position: relative;
@@ -527,8 +536,7 @@ body:has(.press.night) {
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .night .tell-pic .still,
-    .night .real .still {
+    .night .tell-pic .still {
       animation: lean-in linear both;
       animation-timeline: view();
     }
@@ -644,38 +652,6 @@ body:has(.press.night) {
 }
 .night .sheet a {
   color: #8c1a20;
-}
-
-/* ── Who the money was for ──────────────────────────────────────────────── */
-.night .real {
-  position: relative;
-  overflow: hidden;
-}
-.night .real .still {
-  width: 93%;
-  margin-left: 13%;
-  height: auto;
-  mix-blend-mode: lighten;
-  -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 84%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(transparent, #000 20%, #000 84%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent);
-  mask-composite: intersect;
-}
-.night .real .press-wrap {
-  position: absolute;
-  inset: 12% 0 auto;
-}
-.night .real h2 {
-  margin: 0;
-  max-width: 5.7em;
-  font-size: clamp(40px, 5.2vw, 88px);
-}
-.night .real p {
-  margin: 20px 0 0;
-  max-width: 17em;
-  font-size: clamp(18px, 1.6vw, 22px);
-  line-height: 1.45;
-  color: var(--ink-soft);
 }
 
 /* ── Before you ask ─────────────────────────────────────────────────────── */
@@ -914,7 +890,17 @@ body:has(.press.night) {
 }
 
 /* ── Narrow screens ─────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  /* Beside a browser's side bar there is no room for the account link; it is on every other page. */
+  .night .ph-nav a.ph-nav-signin {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
+  .night .press-wrap {
+    padding-left: calc(20px + var(--sl));
+    padding-right: calc(20px + var(--sr));
+  }
   .night .hero-sub {
     margin-top: 18px;
   }
@@ -930,18 +916,18 @@ body:has(.press.night) {
     margin-top: calc(var(--w) * -0.185);
   }
   .night .ring-photo {
-    --r: min(40vw, 20svh);
+    --r: min((100vw - var(--sl) - var(--sr)) * 0.4, 20svh);
     --y: 27svh;
   }
   .night .ring-step {
     align-items: end;
-    padding: 0 20px 6svh;
+    padding: 0 calc(20px + var(--sr)) 6svh calc(20px + var(--sl));
   }
   .night .ring-in {
     width: min(100%, 440px);
   }
   .night .ring-in h2 {
-    font-size: clamp(24px, 8.2vw, 44px);
+    font-size: clamp(24px, (100vw - var(--sl) - var(--sr)) * 0.082, 42px);
   }
   .night .ring-in::before {
     inset: -8% -10%;
@@ -969,6 +955,7 @@ body:has(.press.night) {
   }
   .night .tell .tell-pic,
   .night .tell--flip .tell-pic {
+    margin: 0 calc(var(--sr) * -1) 0 calc(var(--sl) * -1);
     -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
     -webkit-mask-composite: source-over;
     mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
@@ -994,20 +981,6 @@ body:has(.press.night) {
   .night .sheet {
     margin-left: 0;
     padding: 18px 18px 15px;
-  }
-  .night .real {
-    padding-top: 230px;
-  }
-  .night .real .press-wrap {
-    inset: 40px 0 auto;
-  }
-  .night .real h2 {
-    max-width: 8em;
-  }
-  .night .real .still {
-    width: 780px;
-    max-width: none;
-    margin-left: calc(50% - 470px);
   }
   .night .asked {
     padding: 60px 0 150px;

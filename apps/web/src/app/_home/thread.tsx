@@ -41,8 +41,7 @@ export function Thread({ knots, narrow }: { knots: Knot[]; narrow?: Knot[] }) {
     let near = false;
 
     const measure = () => {
-      const w = box.clientWidth;
-      const h = box.clientHeight;
+      const { width: w, height: h } = el.getBoundingClientRect();
       if (!w || !h) return;
       el.setAttribute('viewBox', `0 0 ${w} ${h}`);
       const d = threadPath(w < 860 && narrow ? narrow : knots, w, h);

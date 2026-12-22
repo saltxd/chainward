@@ -28,7 +28,7 @@ dissolve() { # start, end, fade
 want=${2:-all}
 if [[ $want == all || $want == pics ]]; then
   pic ring-still.jpg ring 80 & pic crowd-still.jpg crowd 78 & pic puppet-still.jpg puppet 78 &
-  pic money-still.jpg money 80 & pic wall-still.jpg wall 78 & pic people-still.jpg people 82 &
+  pic money-still.jpg money 80 & pic wall-still.jpg wall 78 &
   # The posters are the first frames of their clips, so nothing jumps when the film starts.
   ffmpeg -v error -y -i $src/queue-loop.mkv -frames:v 1 $out/_q.png && cwebp -quiet -q 84 -m 6 -sharp_yuv $out/_q.png -o $out/queue.webp && rm $out/_q.png &
   ffmpeg -v error -y -i $src/scissors-cut-15s.mp4 -frames:v 1 $out/_s.png && cwebp -quiet -q 82 -m 6 -sharp_yuv $out/_s.png -o $out/scissors.webp && rm $out/_s.png &

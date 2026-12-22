@@ -6,8 +6,8 @@
  * It tells the story with one picture and one red thread: a queue of identical
  * men waiting to be paid (hero), the same queue from above, a circle, which
  * breaks into the 19,900 wallets of a published investigation (Ring), how linked
- * wallets give themselves away, what a program sends and gets, the people the
- * money was for, the usual questions, and the form at the end of the thread.
+ * wallets give themselves away, what a program sends and gets, the usual
+ * questions, and the form at the end of the thread.
  * The free tools and the archive follow for everyone else.
  *
  * The page is black in light mode too (PressShell tone="night"): the film is.
@@ -334,14 +334,6 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section className="real" aria-label="Who the money was for">
-        <Still name="people" />
-        <div className="press-wrap">
-          <h2 className="press-display">This is who the money was for.</h2>
-          <p>Take out the copies, and a fixed pool goes further for everyone who is really there.</p>
-        </div>
-      </section>
-
       <section className="asked" aria-label="Before you ask">
         <Thread knots={T_ASKED} narrow={T_ASKED_NARROW} />
         <div className="press-wrap asked-grid">
@@ -472,13 +464,13 @@ export default async function HomePage({
 }
 
 /** A picture of the series: decoration, the words beside it say the same thing. */
-function Still({ name }: { name: 'puppet' | 'money' | 'wall' | 'people' }) {
+function Still({ name }: { name: 'puppet' | 'money' | 'wall' }) {
   return (
     <img
       className="still"
       src={`/story/${name}.webp`}
       srcSet={`/story/${name}-960.webp 960w, /story/${name}.webp 1792w`}
-      sizes={name === 'people' ? '(max-width: 860px) 860px, 100vw' : '(max-width: 860px) 100vw, 60vw'}
+      sizes="(max-width: 860px) 100vw, 60vw"
       width={1792}
       height={1008}
       alt=""

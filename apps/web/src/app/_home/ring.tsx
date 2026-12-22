@@ -57,9 +57,14 @@ export function Ring({ children }: { children: ReactNode }) {
       const w = pin.clientWidth;
       const h = pin.clientHeight;
       const narrow = window.matchMedia('(max-width: 860px)').matches;
-      const r = narrow ? Math.min(w * 0.4, h * 0.2) : Math.min(h * 0.385, w * 0.3);
-      ring = { x: w / 2, y: narrow ? h * 0.27 : h * 0.515, r };
-      aside = narrow ? { x: w / 2, y: ring.y, r: r * 0.34 } : { x: w / 2, y: ring.y - r * 0.5, r: r * 0.18 };
+      // The stage's padding is the safe area: the ring centres in what the browser leaves free.
+      const pad = getComputedStyle(pin);
+      const left = parseFloat(pad.paddingLeft);
+      const free = w - left - parseFloat(pad.paddingRight);
+      const x = left + free / 2;
+      const r = narrow ? Math.min(free * 0.4, h * 0.2) : Math.min(h * 0.385, free * 0.3);
+      ring = { x, y: narrow ? h * 0.27 : h * 0.515, r };
+      aside = narrow ? { x, y: ring.y, r: r * 0.34 } : { x, y: ring.y - r * 0.5, r: r * 0.18 };
       const ph = r / PHOTO.r;
       const pw = ph * PHOTO.aspect;
       img.style.cssText = `width:${pw}px;height:${ph}px;left:${ring.x - pw * PHOTO.x}px;top:${ring.y - ph * PHOTO.y}px`;
