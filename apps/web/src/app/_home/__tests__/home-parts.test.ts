@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invitedProgram, readContact, sendAsk } from '../ask';
 import { AT_START, FEWEST, MOST, parseEnds, seat, sizeAt, START, tally } from '../ends';
 import { BETWEEN, CIRCLES, layoutField, ORDINARY, parseField, STRIDE } from '../field';
+import { CIRCLED, peoplePath, READ, STRAIGHT, threadThrough } from '../queues';
 import { sceneAt } from '../ring';
 import { threadPath } from '../thread';
 
@@ -144,5 +145,31 @@ describe('a link has two ends', () => {
 
   it('refuses a cut-off file', () => {
     expect(() => parseEnds(new Uint8Array(file).buffer.slice(0, -2))).toThrow('wrong size');
+  });
+});
+
+describe('the projects we read, as queues', () => {
+  const points = (d: string) => [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]) + 0, Number(m[2]) + 0] as const);
+
+  it('draws one mark per project and fills its rows once the empty place is added', () => {
+    expect(READ).toMatch(/^[o|]+$/);
+    expect([CIRCLED, STRAIGHT, READ.length]).toEqual([15, 8, 23]);
+    expect((READ.length + 1) % 6).toBe(0); // desktop columns
+    expect((READ.length + 1) % 4).toBe(0); // phone columns
+  });
+
+  it('starts as a straight queue and ends as a closed circle around the same middle', () => {
+    expect(new Set(points(threadThrough(0)).map(([, y]) => y))).toEqual(new Set([0]));
+    const ring = points(threadThrough(1));
+    expect(ring[0]).toEqual(ring.at(-1));
+    for (const [x, y] of ring) expect(Math.hypot(x, y)).toBeCloseTo(21, 0);
+    for (const t of [0, 0.3, 0.7, 1]) {
+      const people = points(peoplePath(t));
+      expect(people).toHaveLength(9);
+      for (const axis of [0, 1] as const) {
+        expect(Math.abs(people.reduce((sum, p) => sum + p[axis], 0) / 9)).toBeLessThan(2);
+      }
+      for (const [x, y] of people) expect(Math.max(Math.abs(x) - 50, Math.abs(y) - 27)).toBeLessThan(-1);
+    }
   });
 });

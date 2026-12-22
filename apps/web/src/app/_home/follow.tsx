@@ -1,7 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { track } from '@/lib/track';
+
+/** Takes a click on a link to the form straight into its first field. */
+export function askBelow(e: MouseEvent, placement: 'home' | 'decode' | 'yours', form = '#ask') {
+  const field = document.querySelector<HTMLInputElement>(`${form} input[name=program]`);
+  if (!field) return; // sent already: the link still leads to the answer
+  e.preventDefault();
+  track('ask_follow', { placement });
+  field.scrollIntoView({ block: 'center', behavior: 'instant' });
+  field.focus({ preventScroll: true });
+}
 
 /**
  * The ask, within reach while the reader is between the top of the page and the
@@ -42,14 +52,7 @@ export function Follow({
       <a
         href={form}
         tabIndex={shown ? undefined : -1}
-        onClick={(e) => {
-          const field = document.querySelector<HTMLInputElement>(`${form} input[name=program]`);
-          if (!field) return; // sent already: the link still leads to the answer
-          e.preventDefault();
-          track('ask_follow', { placement });
-          field.scrollIntoView({ block: 'center', behavior: 'instant' });
-          field.focus({ preventScroll: true });
-        }}
+        onClick={(e) => askBelow(e, placement, form)}
       >
         {children}
       </a>

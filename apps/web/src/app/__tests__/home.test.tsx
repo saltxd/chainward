@@ -94,7 +94,7 @@ describe('home page', () => {
     expect(plain(steps)).toContain('We read its payouts on the blockchain, or ask for the list.');
     // Someone who only wants one wallet looked up has a way out next to the form.
     expect(hero).toContain('<a href="/check">Check it here</a>');
-    expect(html).not.toContain('your program');
+    expect(plain(html)).not.toMatch(/\bprogram\b/i);
   });
 
   it('asks again at the end, and always shows an address to write to', () => {
@@ -153,6 +153,21 @@ describe('home page', () => {
     }
     expect(text).toContain('Addresses, not people.');
     expect(html).toContain('href="/decodes/termix-on-chain"');
+  });
+
+  // One dramatic case invites "was that just them?". The clean ones are in the count, and nobody is named.
+  it('says how often it happens, in circles and queues that match the words', () => {
+    const { html, text } = render();
+    const often = section(html, 'How often it happens');
+    expect(plain(often)).toContain('That was one project. In December we read 23 more.');
+    expect(often.match(/queue--tied/g)).toHaveLength(15);
+    expect(often.match(/queue--free/g)).toHaveLength(8);
+    expect(plain(often)).toContain('15 had a circle in them.');
+    expect(plain(often)).toContain('8 were just queues.');
+    expect(plain(often)).toContain('this is not a survey');
+    expect(text).toContain('It was the answer at 8 of the 23 projects we read in December.');
+    // The empty place is the visitor's own project, and leads to the form.
+    expect(often).toMatch(/<a class="queue-ask" href="#ask">.*Yours\?/);
   });
 
   it('answers "we will look ourselves" with the numbers of a spot check, readable without scripts', () => {
