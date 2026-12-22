@@ -137,6 +137,13 @@ describe('home page', () => {
     expect(html).toContain('href="/decodes/termix-on-chain"');
   });
 
+  it('answers "we will look ourselves" with the numbers of a spot check, readable without scripts', () => {
+    const { text } = render();
+    expect(text).toContain('A link has two ends.');
+    expect(text).toMatch(/6 of 48 linked wallets show when you check 50\./);
+    expect(text).toContain('The full list tied all 18,862 together.');
+  });
+
   it('says what a link does and does not prove', () => {
     const { text } = render();
     expect(text).toContain('Does a link prove it is one person? No.');
