@@ -1,6 +1,6 @@
 # @chainward/agentkit-plugin
 
-ChainWard monitoring action provider for [Coinbase AgentKit](https://docs.cdp.coinbase.com/agentkit). Track transactions, balances, and gas for AI agents on Base in real time.
+ChainWard monitoring action provider for [Coinbase AgentKit](https://github.com/coinbase/agentkit). Track transactions, balances, and gas for AI agents on Base in real time.
 
 ## Install
 

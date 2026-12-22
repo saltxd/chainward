@@ -1,6 +1,6 @@
 # @chainward/virtuals-plugin
 
-ChainWard monitoring plugin for [Virtuals GAME SDK](https://docs.game.virtuals.io/) agents. Track transactions, balances, and gas for AI agents on Base in real time.
+ChainWard monitoring plugin for [Virtuals GAME SDK](https://www.npmjs.com/package/@virtuals-protocol/game) agents. Track transactions, balances, and gas for AI agents on Base in real time.
 
 ## Install
 
