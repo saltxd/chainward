@@ -19,8 +19,16 @@
 .sample-after {
   margin-top: 26px;
 }
-.sample-lead a {
+.sample-after + .sample-after {
+  margin-top: 10px;
+}
+.sample-lead a,
+.sample-after a {
   color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 .paper {
@@ -141,7 +149,16 @@
   color: #8c1a20;
 }
 
+.paper-close {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 44px;
+}
+
 @media (max-width: 560px) {
+  .paper-close {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .paper {
     margin-inline: -8px;
     font-size: 17px;
@@ -159,5 +176,18 @@
   .paper-groups li {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
+  }
+}
+
+/* The sheet stays one piece when the page is printed. */
+@media print {
+  .paper {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 16px;
+  }
+  .paper h3 {
+    margin-top: 28px;
   }
 }
