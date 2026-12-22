@@ -49,7 +49,8 @@ const BASE_MAINNET = 'eip155:8453';
 // PayAI settles Base-mainnet `exact` payments without an API key (free tier).
 const DEFAULT_FACILITATOR = 'https://facilitator.payai.network';
 
-// Trimmed from a real response, for discovery catalogs.
+// The example address as the check reported it on 2026-12-22, trimmed. Same call, same answer:
+// it is an inactive wallet, so what a developer gets back should still look like this.
 const OUTPUT_EXAMPLE = {
   success: true,
   data: {
@@ -58,27 +59,29 @@ const OUTPUT_EXAMPLE = {
       address: '0x4baadba26c3c0bdef9e8faf173925d463aa53bb2',
       chain: 'base',
       verdict: {
-        label: 'hold',
-        text: 'Hold',
-        reason: 'USDC balance held in a dormant wallet: Holds 5451.386272 USDC while classified dormant.',
+        label: 'unknown',
+        text: 'Inactive',
+        reason: 'No transfers in the last 30 days on this chain; 88 transactions sent in its lifetime.',
         limits: 'On-chain behavior only. Absence of flags is not a clearance of the counterparty.',
       },
-      band: 'high-signal',
+      band: 'mixed',
       flags: [
         {
-          id: 'stranded_value',
-          severity: 'high',
-          title: 'USDC balance held in a dormant wallet',
-          evidence: 'Holds 5451.386272 USDC while classified dormant',
+          id: 'dormant_wallet',
+          severity: 'medium',
+          title: 'Wallet is dormant',
+          evidence: 'no transfers in the last 30 days; holds a balance from before the window',
           source: 'https://base.blockscout.com/address/0x4baadba26c3c0bdef9e8faf173925d463aa53bb2',
         },
       ],
       not_assessed: ['Contract bytecode or source auditing', 'Social-engineering or off-chain reputation'],
-      freshness: { as_of_block: 51846337, generated_at: '2026-09-27T04:07:05.375Z', ttl_state: 'fresh' },
+      freshness: { as_of_block: 73662593, generated_at: '2026-12-22T07:01:36.351Z', ttl_state: 'fresh' },
       attestation: {
-        uid: '0xda5dc4ca34777d908c3f16fc9eb10a75325d2c83683adb7539c8bc4ade6f6560',
+        uid: '0x08dbcad96b78b73613cbfb43debbaafd8d92d2f8cebc532f64665d3e4c977487',
+        attested_at: '2026-10-13T04:30:01.283Z',
         explorer_url:
-          'https://base.easscan.org/attestation/view/0xda5dc4ca34777d908c3f16fc9eb10a75325d2c83683adb7539c8bc4ade6f6560',
+          'https://base.easscan.org/attestation/view/0x08dbcad96b78b73613cbfb43debbaafd8d92d2f8cebc532f64665d3e4c977487',
+        from_previous_report: true,
       },
       disclaimer:
         'Risk flags from on-chain behavior only. ChainWard cannot see social engineering, off-chain agreements, or intent. Absence of flags is not a guarantee of safety.',
@@ -131,32 +134,39 @@ export function x402TokenCheckPrice(): string {
   return process.env.X402_TOKEN_CHECK_PRICE ?? '$0.02';
 }
 
-// The counterparty example address, as the lookup reported it on 2026-10-13.
+// The counterparty example address, as the lookup reported it on 2026-12-22.
 const WALLET_OUTPUT_EXAMPLE = {
   success: true,
   data: {
     address: '0x4baadba26c3c0bdef9e8faf173925d463aa53bb2',
     chain: 'base',
-    verdict: { label: 'no_flags', reason: 'None of the checks matched: sanctions, age, history and first funder.' },
+    verdict: {
+      label: 'review',
+      reason:
+        'Its first funder is a busy wallet that is not a known exchange, and 15 of the 20 wallets it most recently sent funds to had never been used before.',
+    },
     sanctioned: false,
     type: 'wallet',
     first_seen: '2025-02-04T12:26:09.000Z',
-    age_days: 616,
-    last_active: '2026-01-30T15:58:27.000Z',
-    sent_txs: 87,
-    balances: { native: 0.01916580034492214, usdc: 5451.386272 },
+    age_days: 685,
+    last_active: '2026-11-22T03:22:31.000Z',
+    sent_txs: 88,
+    balances: { native: 0.01916555228233716, usdc: 0.000054 },
     first_funder: {
       address: '0x0dff09a6733a12366236e62111a4ce93c475db78',
       tx: '0xaf801c6252bb681fc6654b763a1d530cc3828c918dd34774e64a8a33d53e20f3',
       sanctioned: false,
-      exchange_or_hub: true,
-      funded_wallets: null,
+      exchange_or_hub: false,
+      busy: true,
+      funded_wallets: 15,
+      recent_recipients: { checked: 20, fresh: 15, before_block: 47334812 },
     },
+    decoy: null,
     labels: [],
-    flags: [],
-    as_of_block: 52553137,
+    flags: ['shared_funder'],
+    as_of_block: 73663041,
     limits:
-      'On-chain facts only. A shared funder is not proof of one owner, and exchanges and other hubs hide who funded a wallet. no_flags means none of these checks matched; it is not a clearance.',
+      "On-chain facts only. A shared funder is not proof of one owner, and exchanges and other hubs hide who funded a wallet. A funder counts as an exchange only when ChainWard's labels name it one. A busy funder (10,000 or more transactions, or 1,000 or more recent transfers out) without such a label is read once, on Base: how many of the 20 wallets it most recently sent funds to had no ETH, transactions or code before the earliest of those sends. no_flags means none of these checks matched; it is not a clearance.",
   },
 };
 
@@ -321,6 +331,50 @@ const HIRES_OUTPUT_EXAMPLE = {
   },
 };
 
+// The 402 challenge travels in one response header, and clients cap header size: Python's
+// aiohttp refuses a line over 8,190 bytes, which the full rug check and hire examples went
+// past, so those buyers could not read the price at all. /openapi.json keeps the full
+// examples; the challenge carries these.
+const TRIMMED = 'Trimmed example. The full response is in https://api.chainward.ai/openapi.json.';
+
+const TOKEN_CHECK_DISCOVERY_EXAMPLE = (() => {
+  const { data } = TOKEN_CHECK_OUTPUT_EXAMPLE;
+  const { launch, creator, supply } = data;
+  return {
+    success: true,
+    data: {
+      token: data.token,
+      chain: data.chain,
+      verdict: data.verdict,
+      token_info: data.token_info,
+      launch: { block: launch.block, time: launch.time, tx: launch.tx, creator: launch.creator, launcher: launch.launcher },
+      creator: {
+        address: creator.address,
+        sanctioned: creator.sanctioned,
+        age_days_at_launch: creator.age_days_at_launch,
+        first_funder: { address: creator.first_funder.address, exchange_or_hub: creator.first_funder.exchange_or_hub },
+        holds_pct: creator.holds_pct,
+        launch_tokens: {
+          received: creator.launch_tokens.received,
+          sent_pct: creator.launch_tokens.sent_pct,
+          first_send_after_sec: creator.launch_tokens.first_send_after_sec,
+        },
+      },
+      supply: { mints_after_launch: supply.mints_after_launch, to_creator: supply.to_creator },
+      flags: data.flags,
+      limits: TRIMMED,
+      checked_at: data.checked_at,
+      cached: data.cached,
+      age_seconds: data.age_seconds,
+    },
+  };
+})();
+
+const HIRES_DISCOVERY_EXAMPLE = (() => {
+  const { method: _method, ...data } = HIRES_OUTPUT_EXAMPLE.data;
+  return { success: true, data: { ...data, hirers: data.hirers.slice(1), limits: [TRIMMED] } };
+})();
+
 /**
  * /.well-known/x402 discovery document. `version` is what indexers such as
  * x402scan read today; `x402Version` is the draft discovery spec's field. Each
@@ -332,7 +386,7 @@ export function x402DiscoveryDocument() {
     x402Version: 2,
     name: 'ChainWard',
     description:
-      "Check a Base or BNB Chain address before you pay it: a verdict label pay / hold / unknown with a human text (Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden), the reason, and the evidence. Also sells the datasets behind published decodes. On-chain behavior only.",
+      "Check a Base or BNB Chain address before you pay it: a verdict label pay / hold / unknown with a human text (Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden), the reason, and the evidence. Also sells the datasets behind published decodes. On-chain behavior only. To have a whole payout list checked: https://chainward.ai/#ask or hello@chainward.ai.",
     contact: 'https://chainward.ai',
     contactEmail: 'hello@chainward.ai',
     resources: [
@@ -394,7 +448,8 @@ export function apiHomePage(): string {
 <li><code>GET /api/paid/{slug}/check?address=</code>: is one wallet in a dataset, and at what tier (${x402LookupPrice()}).</li>
 <li><code>GET /api/paid/{slug}/file</code>: the CSV behind a decode; <code>GET /api/paid</code> lists them.</li>
 </ul>
-<p>Every verdict reads on-chain behavior only: Pay means nothing was found against paying, not a guarantee. Discovery: <a href="/.well-known/x402">/.well-known/x402</a> and <a href="/openapi.json">/openapi.json</a>. Docs: <a href="https://chainward.ai/docs">chainward.ai/docs</a>. Free reports: <a href="https://chainward.ai">chainward.ai</a>.</p>
+<p>Every verdict reads on-chain behavior only: Pay means nothing was found against paying, not a guarantee. Discovery: <a href="/.well-known/x402">/.well-known/x402</a> and <a href="/openapi.json">/openapi.json</a>. Docs: <a href="https://chainward.ai/docs">chainward.ai/docs</a>. Free check of one address: <a href="https://chainward.ai/#check">chainward.ai/#check</a>.</p>
+<p>Paying out to a list of wallets? The first check is free: <a href="https://chainward.ai/#ask">chainward.ai/#ask</a> or hello@chainward.ai.</p>
 </body>
 </html>
 `;
@@ -533,7 +588,7 @@ function x402OpenApiBase() {
       title: 'ChainWard',
       version: '1.0.0',
       description:
-        "Check a Base or BNB Chain address before you pay it: a verdict label pay / hold / unknown with a human text (Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden), the reason, and the evidence. Also sells the datasets behind published decodes. On-chain behavior only.",
+        "Check a Base or BNB Chain address before you pay it: a verdict label pay / hold / unknown with a human text (Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden), the reason, and the evidence. Also sells the datasets behind published decodes. On-chain behavior only. To have a whole payout list checked: https://chainward.ai/#ask or hello@chainward.ai.",
       contact: { url: 'https://chainward.ai', email: 'hello@chainward.ai' },
       'x-guidance':
         `Start with GET /api/risk/wallet?address=0x... ($${walletUsd}): sanctions, wallet age, activity and first funder, with a hold / review / no_flags verdict. Before paying an address: GET /api/risk/x402?address=0x... ($${usd}). Before every payment: GET /api/risk/sanctions?address=0x... ($${sanctionsUsd}). Add &chain=bsc to the first two for BNB Chain. Before buying a Base token: GET /api/risk/rugcheck?token=0x... ($${tokenUsd}). Pay with any x402 client in USDC on Base; a call that fails is not charged.`,
@@ -615,7 +670,7 @@ function x402OpenApiBase() {
           operationId: 'hireCheck',
           summary: "Hired by others or by its own circle: an ERC-8004 agent's hirers under Set and Earn's rule, BNB Chain, paid per call over x402",
           description:
-            `For an ERC-8004 agent on BNB Chain (an agent id, or an owner address for all its agents): every wallet that hired it in the last ${HIRE_WINDOW_DAYS} days through the TermiX escrow or the shared ERC-8183 contract, each with a verdict (owner, owner_funded, shared_funder, inconclusive, independent_within_limits), the evidence and the funding path. Follows each wallet's first incoming BNB and first incoming stablecoin up to ${HIRE_MAX_HOPS} hops. independent_within_limits means no link found within those limits, not proven independence. Not charged if the check fails.`,
+            `For an ERC-8004 agent on BNB Chain (an agent id, or an owner address for all its agents): every wallet that hired it in the last ${HIRE_WINDOW_DAYS} days through the TermiX escrow or the shared ERC-8183 contract, each with a verdict (owner, owner_funded, direct_transfer, shared_funder, inconclusive, independent_within_limits), the evidence and the funding path. Follows each wallet's first incoming BNB and first incoming stablecoin up to ${HIRE_MAX_HOPS} hops. independent_within_limits means no link found within those limits, not proven independence. Not charged if the check fails.`,
           parameters: [
             {
               name: 'agent',
@@ -650,7 +705,7 @@ function x402OpenApiBase() {
           operationId: 'sanctionsScreen',
           summary: 'Is this address on the OFAC SDN list? One cent, before every payment',
           description:
-            'Screens one address against the US Treasury OFAC SDN list of digital currency addresses (EVM, the same on every chain). sanctioned answers Hold; anything else answers Not listed, which is not a clearance: wallets linked to a listed party and addresses added after the snapshot date are not covered. Answers at once from a bundled list; the snapshot date is in the response.',
+            'Screens one address against the US Treasury OFAC SDN list of digital currency addresses (EVM, the same on every chain). sanctioned answers Hold; anything else answers Not listed, which is not a clearance: wallets linked to a listed party and addresses added after the snapshot date are not covered. Answers at once from a stored copy of the list, refreshed every 12 hours; its date is in the response.',
           parameters: [
             {
               name: 'address',
@@ -985,7 +1040,7 @@ interface PaywallExtras {
 
 const DEFAULT_FREE_LINKS = [
   { label: 'Wallet screening API with a free key, 1,000 lookups a month', href: 'https://chainward.ai/wallet-api' },
-  { label: 'Check any address on the web, free', href: 'https://chainward.ai' },
+  { label: 'Check any address on the web, free', href: 'https://chainward.ai/#check' },
   { label: 'Screening a payout or airdrop list (the first check is free)', href: 'https://chainward.ai/screen' },
 ];
 
@@ -1061,7 +1116,7 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
   const addressSchema = {
     type: 'object',
     properties: {
-      address: { type: 'string', pattern: '^0x[a-fA-F0-9]{40}$', description: 'Base address to check' },
+      address: { type: 'string', pattern: '^0x[a-fA-F0-9]{40}$', description: 'EVM address (0x and 40 hex characters)' },
     },
     required: ['address'],
   };
@@ -1082,50 +1137,55 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
     price: string;
     serviceName: string;
     description: string;
+    /** At most 5, 32 characters each: x402's own PaymentRequiredV2Schema rejects the whole challenge past that. */
     tags: string[];
     whatYouGet: string;
-    /** Free ways to the same answer for the 402 body; null when there are none. Default: the attestation and the web check. */
-    freeAlternatives?: Record<string, string> | null;
-    /** Where the 402 body sends readers. Default: the attestation docs. */
-    docs?: string;
+    /** Free ways to the same answer for the 402 body; null when there are none. */
+    freeAlternatives: Record<string, string> | null;
   }
   const counterparty: Product = {
     price: x402CheckPrice(),
     serviceName: 'ChainWard counterparty check',
     description:
       "Check a Base or BNB Chain (?chain=bsc) address before you pay it: a verdict label pay / hold / unknown with a human text (Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden) and the one reason, such as active with real counterparties or a high-severity flag named. Under it, the evidence: every flag with its source, what was not assessed, and the EAS attestation if one exists. On-chain behavior only.",
-    tags: ['base', 'bsc', 'bnb', 'risk', 'counterparty', 'wallet', 'address', 'reputation', 'trust', 'due-diligence', 'agents', 'eas', 'attestation'],
+    tags: ['counterparty', 'risk', 'wallet', 'base', 'bsc'],
     whatYouGet:
       'A verdict (pay / hold / unknown) with its reason, then the full risk report no older than 24h (a fresh check runs if needed), JSON. Base by default; add ?chain=bsc for a BNB Chain address. Not charged if the check fails.',
+    freeAlternatives: {
+      web_check: 'https://chainward.ai/#check',
+      latest_report: 'GET https://api.chainward.ai/api/risk/report/<address>',
+      latest_attestation: 'GET https://api.chainward.ai/api/risk/attestation/<address>',
+    },
   };
   const sanctionsScreen: Product = {
     price: x402SanctionsPrice(),
     serviceName: 'ChainWard sanctions screen',
     description:
       'Is this address on the US Treasury OFAC SDN list? Hold if it is, Not listed otherwise, with the snapshot date. EVM addresses, any chain. One cent, meant to run before every payment an agent makes. Not listed is not a clearance.',
-    tags: ['ofac', 'sanctions', 'compliance', 'screening', 'address', 'wallet', 'counterparty', 'base', 'bsc', 'ethereum', 'agents', 'kyt'],
+    tags: ['ofac', 'sanctions', 'compliance', 'screening', 'wallet'],
     whatYouGet:
       'sanctioned true/false, a verdict (sanctioned shown as Hold, or not_listed) with its reason, the list and its snapshot date, and the limit. Not charged if the address is malformed.',
+    freeAlternatives: { web_check: 'https://chainward.ai/#check' },
   };
   const walletLookup: Product = {
     price: x402WalletPrice(),
     serviceName: 'ChainWard wallet lookup',
     description:
       'Fast wallet lookup on Base or BNB Chain (?chain=bsc): OFAC sanctions, first seen, last active, sent transactions, native and USDC balances, and the first funder (sanctioned, exchange or hub, or funder of many wallets). Verdict hold / review / no_flags with one reason; a never-used Base address planted as an address-poisoning decoy gets hold; a payer that is a px402 privacy pool relayer gets review, since the real payer is hidden. Built for screening payout lists, signups and counterparties.',
-    tags: ['wallet', 'address', 'lookup', 'screening', 'sanctions', 'ofac', 'sybil', 'funder', 'age', 'base', 'bsc', 'agents', 'kyt'],
+    tags: ['wallet', 'screening', 'sybil', 'base', 'bsc'],
     whatYouGet:
       'A verdict (hold / review / no_flags) with its reason, the flags behind it, age, activity, balances and first funder, JSON. Cached for an hour. Not charged if the address is malformed.',
+    freeAlternatives: { with_free_key: 'GET https://api.chainward.ai/v1/wallet/<address> (1,000 lookups a month, https://chainward.ai/wallet-api)' },
   };
   const tokenRugCheck: Product = {
     price: x402TokenCheckPrice(),
     serviceName: 'ChainWard rug check',
     description:
       "Rug check for a Base token before you buy it: who launched it and how (Clanker's factory and Virtuals' bonding curve named when their contracts confirm it), mints after the first issuance and how many went to the launch wallet, and what the launch wallet did: OFAC sanctions, its age at launch, its first funder, the share of supply it holds, whether it sent out 90% or more of the tokens it received at launch (within the hour or later), and how many tokens it launched through Clanker, Doppler and Zora in the busiest 24 hours around this one; for a launch made for another wallet, the wallet checks run on that wallet. Verdict hold / review / no_flags with one reason. It reads liquidity the launch wallet pulled from its pool (hold when it took back most of it); not a honeypot or holder check.",
-    tags: ['base', 'token', 'erc20', 'rugcheck', 'rug', 'launch', 'creator', 'deployer', 'mint', 'clanker', 'memecoin', 'due-diligence', 'agents', 'trading'],
+    tags: ['rugcheck', 'token', 'launch', 'memecoin', 'base'],
     whatYouGet:
       'A verdict (hold / review / no_flags) with its reason, then the launch (block, transaction, launch wallet, launcher), the launch wallet facts and the supply after launch, JSON. Cached for ten minutes (one minute for a token under two hours old); checked_at, cached and age_seconds say how fresh it is. An address that is not a token is refused with 400 NOT_A_TOKEN before payment. Not charged if the check fails.',
     freeAlternatives: null,
-    docs: 'https://chainward.ai/docs',
   };
   const tokenSchema = (name: 'token' | 'address') => ({
     type: 'object',
@@ -1147,26 +1207,29 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
     serviceName: 'ChainWard x402 seller check',
     description:
       "Real demand, self-funded demand, mixed or not enough data for an x402 or marketplace seller on Base or BNB Chain (?chain=bsc), with the one number behind it: how much of its top buyers' money traces back to the seller, how much it pays back, whether one wallet funds most buyers. Payers behind facilitator proxies (Meridian, Fluxa) are named on Base. Describes money flows, never intent.",
-    tags: ['base', 'bsc', 'x402', 'seller', 'demand', 'wash', 'funding', 'wallet', 'counterparty', 'agents'],
+    tags: ['x402', 'seller', 'wash-trading', 'base', 'bsc'],
     whatYouGet:
       "A verdict (real_demand / self_funded_demand / mixed / not_enough_data) with its reason, then the seller demand report for the last 30 days (top 30 buyers' funding walked back up to 4 hops), JSON. Not charged if the check fails.",
+    freeAlternatives: { weekly_board: 'https://chainward.ai/x402' },
   };
   const paidFile: Product = {
     price: x402FilePrice(),
     serviceName: 'ChainWard dataset',
     description:
       'The full dataset behind a published ChainWard decode (e.g. every wallet in an incentive-farming audit, tiered, with the transactions behind each one). CSV.',
-    tags: ['base', 'dataset', 'sybil', 'airdrop', 'points', 'agents'],
+    tags: ['dataset', 'sybil', 'airdrop', 'points', 'base'],
     whatYouGet: 'The CSV named by the slug (see GET /api/paid for what is available). Not charged if the file does not exist.',
+    freeAlternatives: { list: 'GET https://api.chainward.ai/api/paid', one_wallet: 'GET https://api.chainward.ai/api/paid/<slug>/lookup/<address>' },
   };
   const hireCheck: Product = {
     price: x402HiresPrice(),
     serviceName: 'ChainWard hire check',
     description:
       `Hired by others, hired by its own circle, or not enough data, for an ERC-8004 agent on BNB Chain under Set and Earn's rule of 3 hires from wallets you neither own nor fund: every wallet that hired it in the last ${HIRE_WINDOW_DAYS} days (TermiX escrow and the shared ERC-8183 contract), and whether each is the owner, funded by it, or shares a funder with it. Describes money flows, never intent.`,
-    tags: ['bsc', 'bnb', 'erc8004', 'erc8183', 'agents', 'hires', 'sybil', 'funding', 'wallet', 'set-and-earn'],
+    tags: ['erc8004', 'agents', 'hires', 'sybil', 'bsc'],
     whatYouGet:
       `A verdict (hired_by_others / hired_by_own_circle / not_enough_data) with its reason, then every hirer of the agent in the last ${HIRE_WINDOW_DAYS} days with its own verdict, the evidence and the funding path (first incoming BNB and stablecoin, up to ${HIRE_MAX_HOPS} hops), JSON. Not charged if the check fails.`,
+    freeAlternatives: { daily_board: 'https://chainward.ai/set-and-earn' },
   };
   const hireSchema = {
     type: 'object',
@@ -1180,7 +1243,7 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
     },
     required: ['agent'],
   };
-  const route =(product: Product, discovery: ReturnType<typeof declareDiscoveryExtension>): RouteConfig => ({
+  const route = (product: Product, discovery: ReturnType<typeof declareDiscoveryExtension>): RouteConfig => ({
     accepts: {
       scheme: 'exact',
       price: product.price,
@@ -1202,15 +1265,8 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
         network: 'base',
         asset: 'USDC',
         what_you_get: product.whatYouGet,
-        ...(product.freeAlternatives === null
-          ? {}
-          : {
-              free_alternatives: product.freeAlternatives ?? {
-                latest_attestation: 'GET https://api.chainward.ai/api/risk/attestation/<address>',
-                web_check: 'https://chainward.ai',
-              },
-            }),
-        docs: product.docs ?? 'https://github.com/saltxd/chainward/blob/main/docs/ATTEST.md',
+        ...(product.freeAlternatives === null ? {} : { free_alternatives: product.freeAlternatives }),
+        docs: 'https://chainward.ai/docs',
       },
     }),
   });
@@ -1246,9 +1302,10 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
               price: x402LookupPrice(),
               serviceName: 'ChainWard dataset check',
               description: `Listed or Not listed: is one wallet in "${d.title}", with the tier and the row's own fields as the reason and the dataset's window as the limit. JSON.`,
-              tags: ['base', 'bsc', 'dataset', 'wallet', 'address', 'sybil', 'airdrop', 'points', 'agents'],
+              tags: ['dataset', 'wallet', 'sybil', 'airdrop', 'points'],
               whatYouGet:
                 'listed / not_listed for one address, the tier and fields behind it, and the limit of what the dataset covers. Not charged if the address is malformed.',
+              freeAlternatives: { tier_only: `GET https://api.chainward.ai/api/paid/${d.slug}/lookup/<address>` },
             },
             declareDiscoveryExtension({
               input: { address: d.example },
@@ -1299,6 +1356,7 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
         description: 'Listed or Not listed: is one wallet in a ChainWard dataset (slug from GET /api/paid), with the tier as the reason. JSON.',
         tags: ['base', 'dataset', 'wallet', 'address'],
         whatYouGet: 'listed / not_listed for one address, the tier and fields behind it, and the limit of what the dataset covers.',
+        freeAlternatives: { tier_only: 'GET https://api.chainward.ai/api/paid/<slug>/lookup/<address>' },
       },
       declareDiscoveryExtension({
         input: { address: example },
@@ -1323,7 +1381,7 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
         declareDiscoveryExtension({
           input: { agent: '332962', chain: 'bsc' },
           inputSchema: hireSchema,
-          output: { example: HIRES_OUTPUT_EXAMPLE },
+          output: { example: HIRES_DISCOVERY_EXAMPLE },
         }),
       ),
       resource: 'https://api.chainward.ai/api/risk/hires',
@@ -1364,7 +1422,7 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
         declareDiscoveryExtension({
           input: { token: tokenExample },
           inputSchema: tokenSchema('token'),
-          output: { example: TOKEN_CHECK_OUTPUT_EXAMPLE },
+          output: { example: TOKEN_CHECK_DISCOVERY_EXAMPLE },
         }),
       ),
       resource: 'https://api.chainward.ai/api/risk/rugcheck',
@@ -1375,7 +1433,7 @@ export function x402PaidRoutes(payTo: string): Record<string, RouteConfig> {
         declareDiscoveryExtension({
           input: { address: tokenExample },
           inputSchema: tokenSchema('address'),
-          output: { example: TOKEN_CHECK_OUTPUT_EXAMPLE },
+          output: { example: TOKEN_CHECK_DISCOVERY_EXAMPLE },
         }),
       ),
       resource: 'https://api.chainward.ai/api/risk/token',
