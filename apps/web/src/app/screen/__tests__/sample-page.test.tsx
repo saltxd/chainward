@@ -1,0 +1,37 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SamplePage } from '../sample-page';
+
+const decode = readFileSync(join(process.cwd(), '../../deliverables/termix-on-chain/decode.md'), 'utf8');
+const html = renderToStaticMarkup(<SamplePage />);
+const text = html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
+
+// The sample is only worth showing if a reader can check it: nothing on it may be made up.
+describe('sample page', () => {
+  it('uses only figures the published decode carries', () => {
+    for (const n of ['18,862', '19,900', '5,384', '13,417', '488', '27.02%', '71.82%', '0.39%', '99.11%', '3,726', '720', '680', '$2,988.90', '98 seconds', '$28.68', '$26.94']) {
+      expect(text, n).toContain(n);
+      expect(decode, n).toContain(n);
+    }
+  });
+
+  it('adds up to the whole list, with the three small rows of the decode in one', () => {
+    expect(5384 + 13417 + 611 + 488).toBe(19900);
+    expect(61 + 418 + 132).toBe(611);
+    expect(5384 + 13417 + 61).toBe(18862);
+    expect(0.27 + 0.31 + 0.19).toBeCloseTo(0.77);
+  });
+
+  it('links only transactions the decode cites', () => {
+    const txs = [...html.matchAll(/\/tx\/(0x[0-9a-f]{64})/g)].map((m) => m[1]!);
+    expect(txs).toHaveLength(4);
+    for (const tx of txs) expect(decode).toContain(tx);
+  });
+
+  it('says what it cannot tell, and uses no em dashes', () => {
+    expect(text).toContain("What we can't tell you");
+    expect(html).not.toContain('—');
+  });
+});
