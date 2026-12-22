@@ -155,246 +155,248 @@ export default function HomePage() {
       <script dangerouslySetInnerHTML={{ __html: OLD_CHECK_LINK }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {/* The three-second message: some of the people you are paying are the same person. */}
-      <section className="hero" aria-label="For reward programs">
-        <div className="press-wrap hero-copy">
-          <Masthead links={NAV} />
-          <h1 className="hero-title press-display">How many of your winners are the same person?</h1>
-          <p className="hero-sub">
-            Paying out an airdrop, points or contest prizes? At one project,{' '}
-            <strong>
-              <Link href="/screen#sample">18,862 of the 19,900 wallets were paying each other.</Link>
-            </strong>{' '}
-            We find the linked ones on your list before the money goes out, and show you the transactions that tie them
-            together.
-          </p>
-          <AskForm placement="hero" />
-          <ol className="hero-steps" aria-label="What happens next">
-            <li>You name the project.</li>
-            <li>We read its payouts on the blockchain, or ask for the list.</li>
-            <li>You see which wallets are linked.</li>
-          </ol>
-          <p className="hero-note">
-            The first check is free, and nothing you send is published. Rather write?{' '}
-            <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>{CONTACT_EMAIL}</a>. Only one wallet?{' '}
-            <Link href="/check">Check it here</Link>.
-          </p>
-        </div>
-        <div className="hero-film">
-          <Film name="queue" priority />
-          <Torch />
-        </div>
-      </section>
+      <main>
+        {/* The three-second message: some of the people you are paying are the same person. */}
+        <section className="hero" aria-label="For reward programs">
+          <div className="press-wrap hero-copy">
+            <Masthead links={NAV} />
+            <h1 className="hero-title press-display">How many of your winners are the same person?</h1>
+            <p className="hero-sub">
+              Paying out an airdrop, points or contest prizes? At one project,{' '}
+              <strong>
+                <Link href="/screen#sample">18,862 of the 19,900 wallets were paying each other.</Link>
+              </strong>{' '}
+              We find the linked ones on your list before the money goes out, and show you the transactions that tie them
+              together.
+            </p>
+            <AskForm placement="hero" />
+            <ol className="hero-steps" aria-label="What happens next">
+              <li>You name the project.</li>
+              <li>We read its payouts on the blockchain, or ask for the list.</li>
+              <li>You see which wallets are linked.</li>
+            </ol>
+            <p className="hero-note">
+              The first check is free, and nothing you send is published. Rather write?{' '}
+              <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>{CONTACT_EMAIL}</a>. Only one wallet?{' '}
+              <Link href="/check">Check it here</Link>.
+            </p>
+          </div>
+          <div className="hero-film">
+            <Film name="queue" priority />
+            <Torch />
+          </div>
+        </section>
 
-      <Ring>
-        <article className="ring-step">
-          <div className="ring-in">
-            <h2 className="press-display">
-              <span>From the side, it&apos;s a queue.</span> <span>From above, it&apos;s a circle.</span>
-            </h2>
-            <p>
-              A pays B. B pays C. C pays A. Each one looks like a busy customer, and each payment earns the reward.
-            </p>
-            <table className="ring-loop">
-              <caption>One real loop, Sep 14</caption>
-              <tbody>
-                {LOOP.map((l) => (
-                  <tr key={l.time}>
-                    <th scope="row">{l.time}</th>
-                    <td>
-                      {l.from} pays {l.to}
-                    </td>
-                    <td>{l.paid}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </article>
-        <article className="ring-step">
-          <div className="ring-in">
-            <h2 className="ring-number press-display">19,900</h2>
-            <p>
-              wallets took part in one project&apos;s rewards. 483,738 jobs. $25.4 million moved. From the outside, a hit.
-            </p>
-          </div>
-        </article>
-        <article className="ring-step">
-          <div className="ring-in">
-            <h2 className="ring-number ring-number--red press-display">18,862</h2>
-            <p>of them were paying each other. 99% of the fees came from money going round in circles.</p>
-          </div>
-        </article>
-        <article className="ring-step ring-step--last">
-          <div className="ring-in">
-            <h2 className="ring-number press-display">488</h2>
-            <p>
-              looked like ordinary users. In the last 30 days they paid $2.12 in fees. All of them together.
-            </p>
-            <p className="ring-source">
-              <Link href={TERMIX}>Read the TermiX investigation</Link>
-              <span>Addresses, not people. July 3 to September 29, 2026.</span>
-            </p>
-          </div>
-        </article>
-      </Ring>
-
-      {/* Was that one project, or is it common? Everything we read in December, the clean ones too. */}
-      <section className="often" aria-label="How often it happens">
-        <Thread knots={T_OFTEN} narrow={T_OFTEN_NARROW} />
-        <div className="press-wrap">
-          <h2 className="press-display">
-            <span>That was one project.</span> <span>In December we read {READ.length} more.</span>
-          </h2>
-          <Queues />
-          <div className="often-read">
-            <p className="often-tied">
-              <b>{CIRCLED}</b> <strong>had a circle in them.</strong>{' '}
-              <span>
-                Some of the rewards were going to wallets that look like one person, or to the same money going round.
-              </span>
-            </p>
-            <p>
-              <b>{STRAIGHT}</b> <strong>were just queues.</strong>{' '}
-              <span>We tested them too, and found nothing we would stand behind.</span>
-            </p>
-            <p className="often-note">
-              We picked them ourselves, so this is not a survey. We don&apos;t name them.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* How linked wallets show: three measured facts from the same investigation. */}
-      <section className="tells" aria-label="How they give themselves away">
-        <Thread knots={T_TELLS} narrow={T_TELLS_NARROW} />
-        <h2 className="tells-title press-display">Three ways they give themselves away</h2>
-        <div className="tell">
-          <div className="tell-pic tell-pic--puppet">
-            <Still name="puppet" />
-          </div>
-          <div className="tell-copy">
-            <h3 className="press-display">One hand</h3>
-            <p>
-              <strong>680 wallets</strong> made the same move: one deposit in from the same account, then money out to
-              exactly four new wallets each.
-            </p>
-          </div>
-        </div>
-        <div className="tell tell--flip">
-          <div className="tell-pic">
-            <Film name="crowd" wide height={704} />
-          </div>
-          <div className="tell-copy">
-            <h3 className="press-display">One moment</h3>
-            <p>
-              <strong>8,748 wallets</strong> were hired within ten minutes of signing up, half of them within 49
-              seconds. Ordinary users typically waited more than two hours.
-            </p>
-          </div>
-        </div>
-        <div className="tell">
-          <div className="tell-pic tell-pic--money">
-            <Still name="money" />
-          </div>
-          <div className="tell-copy">
-            <h3 className="press-display">One pocket</h3>
-            <p>
-              <strong>79 wallets</strong> sent money to the same address inside 98 seconds. For most of them it was the
-              last they had.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Why a spot check, or a score per wallet, is not enough. The visitor finds out by hand. */}
-      <section className="ends" aria-label="Why we read the whole list">
-        <Thread knots={T_ENDS} narrow={T_ENDS_NARROW} />
-        <div className="press-wrap ends-grid">
-          <div className="ends-copy">
-            <h2 className="press-display">A link has two ends.</h2>
-            <p>
-              Look at some of your winners and they seem fine, because the wallet that paid them isn&apos;t in front of
-              you. These are real wallets from the same project, picked at random.
-            </p>
-            <p>The full list tied all 18,862 together. That is why we read every wallet, not a sample.</p>
-          </div>
-          <TwoEnds />
-        </div>
-      </section>
-
-      <section className="give" aria-label="What you send and what you get">
-        <Thread knots={T_GIVE} narrow={T_GIVE_NARROW} />
-        <div className="press-wrap give-grid">
-          <div className="give-copy">
-            <h2 className="press-display">Send the list. Get back the groups.</h2>
-            <dl>
-              <dt>You send</dt>
-              <dd>Your project&apos;s name, or the payout list: one wallet per line.</dd>
-              <dt>You get, within 48 hours of the list</dt>
-              <dd>Every group of linked wallets, with the transactions that tie each group together.</dd>
-              <dd>Any wallet on the US sanctions list.</dd>
-              <dd>One page you can forward: how many wallets, how many groups, which to look at first.</dd>
-            </dl>
-          </div>
-          <div className="give-proof">
-            <Still name="wall" />
-            <figure className="sheet">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Wallets</th>
-                    <th scope="col">What ties them together</th>
-                  </tr>
-                </thead>
+        <Ring>
+          <article className="ring-step">
+            <div className="ring-in">
+              <h2 className="press-display">
+                <span>From the side, it&apos;s a queue.</span> <span>From above, it&apos;s a circle.</span>
+              </h2>
+              <p>
+                A pays B. B pays C. C pays A. Each one looks like a busy customer, and each payment earns the reward.
+              </p>
+              <table className="ring-loop">
+                <caption>One real loop, Sep 14</caption>
                 <tbody>
-                  {GROUPS.map((g) => (
-                    <tr key={g.wallets}>
-                      <td>{g.wallets}</td>
+                  {LOOP.map((l) => (
+                    <tr key={l.time}>
+                      <th scope="row">{l.time}</th>
                       <td>
-                        <b>{g.tie}</b>
-                        {g.detail}
+                        {l.from} pays {l.to}
                       </td>
+                      <td>{l.paid}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <figcaption>
-                Three groups from our <Link href={TERMIX}>published investigation</Link>.{' '}
-                <Link href="/screen#sample">See the whole page</Link>.
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-      </section>
+            </div>
+          </article>
+          <article className="ring-step">
+            <div className="ring-in">
+              <h2 className="ring-number press-display">19,900</h2>
+              <p>
+                wallets took part in one project&apos;s rewards. 483,738 jobs. $25.4 million moved. From the outside, a hit.
+              </p>
+            </div>
+          </article>
+          <article className="ring-step">
+            <div className="ring-in">
+              <h2 className="ring-number ring-number--red press-display">18,862</h2>
+              <p>of them were paying each other. 99% of the fees came from money going round in circles.</p>
+            </div>
+          </article>
+          <article className="ring-step ring-step--last">
+            <div className="ring-in">
+              <h2 className="ring-number press-display">488</h2>
+              <p>
+                looked like ordinary users. In the last 30 days they paid $2.12 in fees. All of them together.
+              </p>
+              <p className="ring-source">
+                <Link href={TERMIX}>Read the TermiX investigation</Link>
+                <span>Addresses, not people. July 3 to September 29, 2026.</span>
+              </p>
+            </div>
+          </article>
+        </Ring>
 
-      <section className="asked" aria-label="Before you ask">
-        <Thread knots={T_ASKED} narrow={T_ASKED_NARROW} />
-        <div className="press-wrap asked-grid">
-          <div>
-            <h2 className="press-display">Before you ask</h2>
-            <OnTheRecord />
+        {/* Was that one project, or is it common? Everything we read in December, the clean ones too. */}
+        <section className="often" aria-label="How often it happens">
+          <Thread knots={T_OFTEN} narrow={T_OFTEN_NARROW} />
+          <div className="press-wrap">
+            <h2 className="press-display">
+              <span>That was one project.</span> <span>In December we read {READ.length} more.</span>
+            </h2>
+            <Queues />
+            <div className="often-read">
+              <p className="often-tied">
+                <b>{CIRCLED}</b> <strong>had a circle in them.</strong>{' '}
+                <span>
+                  Some of the rewards were going to wallets that look like one person, or to the same money going round.
+                </span>
+              </p>
+              <p>
+                <b>{STRAIGHT}</b> <strong>were just queues.</strong>{' '}
+                <span>We tested them too, and found nothing we would stand behind.</span>
+              </p>
+              <p className="often-note">
+                We picked them ourselves, so this is not a survey. We don&apos;t name them.
+              </p>
+            </div>
           </div>
-          <div className="asked-list">
-            {QUESTIONS.map((item, i) => (
-              <details key={item.q} open={i === 0}>
-                <summary>{item.q}</summary>
-                <p>{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="ask" className="close" aria-label="Ask for a free first check">
-        <Cut>
-          <h2 className="press-display">Cut it before payday.</h2>
-          <p className="close-sub">
-            A payout on a blockchain can&apos;t be called back. Find out who is on the list first. The first check is
-            free.
-          </p>
-        </Cut>
-      </section>
+        {/* How linked wallets show: three measured facts from the same investigation. */}
+        <section className="tells" aria-label="How they give themselves away">
+          <Thread knots={T_TELLS} narrow={T_TELLS_NARROW} />
+          <h2 className="tells-title press-display">Three ways they give themselves away</h2>
+          <div className="tell">
+            <div className="tell-pic tell-pic--puppet">
+              <Still name="puppet" />
+            </div>
+            <div className="tell-copy">
+              <h3 className="press-display">One hand</h3>
+              <p>
+                <strong>680 wallets</strong> made the same move: one deposit in from the same account, then money out to
+                exactly four new wallets each.
+              </p>
+            </div>
+          </div>
+          <div className="tell tell--flip">
+            <div className="tell-pic">
+              <Film name="crowd" wide height={704} />
+            </div>
+            <div className="tell-copy">
+              <h3 className="press-display">One moment</h3>
+              <p>
+                <strong>8,748 wallets</strong> were hired within ten minutes of signing up, half of them within 49
+                seconds. Ordinary users typically waited more than two hours.
+              </p>
+            </div>
+          </div>
+          <div className="tell">
+            <div className="tell-pic tell-pic--money">
+              <Still name="money" />
+            </div>
+            <div className="tell-copy">
+              <h3 className="press-display">One pocket</h3>
+              <p>
+                <strong>79 wallets</strong> sent money to the same address inside 98 seconds. For most of them it was the
+                last they had.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Why a spot check, or a score per wallet, is not enough. The visitor finds out by hand. */}
+        <section className="ends" aria-label="Why we read the whole list">
+          <Thread knots={T_ENDS} narrow={T_ENDS_NARROW} />
+          <div className="press-wrap ends-grid">
+            <div className="ends-copy">
+              <h2 className="press-display">A link has two ends.</h2>
+              <p>
+                Look at some of your winners and they seem fine, because the wallet that paid them isn&apos;t in front of
+                you. These are real wallets from the same project, picked at random.
+              </p>
+              <p>The full list tied all 18,862 together. That is why we read every wallet, not a sample.</p>
+            </div>
+            <TwoEnds />
+          </div>
+        </section>
+
+        <section className="give" aria-label="What you send and what you get">
+          <Thread knots={T_GIVE} narrow={T_GIVE_NARROW} />
+          <div className="press-wrap give-grid">
+            <div className="give-copy">
+              <h2 className="press-display">Send the list. Get back the groups.</h2>
+              <dl>
+                <dt>You send</dt>
+                <dd>Your project&apos;s name, or the payout list: one wallet per line.</dd>
+                <dt>You get, within 48 hours of the list</dt>
+                <dd>Every group of linked wallets, with the transactions that tie each group together.</dd>
+                <dd>Any wallet on the US sanctions list.</dd>
+                <dd>One page you can forward: how many wallets, how many groups, which to look at first.</dd>
+              </dl>
+            </div>
+            <div className="give-proof">
+              <Still name="wall" />
+              <figure className="sheet">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Wallets</th>
+                      <th scope="col">What ties them together</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {GROUPS.map((g) => (
+                      <tr key={g.wallets}>
+                        <td>{g.wallets}</td>
+                        <td>
+                          <b>{g.tie}</b>
+                          {g.detail}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <figcaption>
+                  Three groups from our <Link href={TERMIX}>published investigation</Link>.{' '}
+                  <Link href="/screen#sample">See the whole page</Link>.
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <section className="asked" aria-label="Before you ask">
+          <Thread knots={T_ASKED} narrow={T_ASKED_NARROW} />
+          <div className="press-wrap asked-grid">
+            <div>
+              <h2 className="press-display">Before you ask</h2>
+              <OnTheRecord />
+            </div>
+            <div className="asked-list">
+              {QUESTIONS.map((item, i) => (
+                <details key={item.q} open={i === 0}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="ask" className="close" aria-label="Ask for a free first check">
+          <Cut>
+            <h2 className="press-display">Cut it before payday.</h2>
+            <p className="close-sub">
+              A payout on a blockchain can&apos;t be called back. Find out who is on the list first. The first check is
+              free.
+            </p>
+          </Cut>
+        </section>
+      </main>
 
       <Follow />
       <div className="press-wrap">

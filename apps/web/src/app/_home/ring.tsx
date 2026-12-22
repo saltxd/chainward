@@ -100,7 +100,8 @@ export function Ring({ children }: { children: ReactNode }) {
 
     const paint = () => {
       frame = 0;
-      const p = -el.getBoundingClientRect().top / window.innerHeight;
+      const place = el.getBoundingClientRect();
+      const p = -place.top / window.innerHeight;
       const s = sceneAt(p);
       img.style.opacity = scene ? String(s.photo) : p > 0.6 ? '0.35' : '1';
       if (!scene) return;
@@ -113,7 +114,8 @@ export function Ring({ children }: { children: ReactNode }) {
         pointer,
       };
       scene.draw(state);
-      if (near && !still && s.show > 0) frame = requestAnimationFrame(paint);
+      // Out of sight it rests; scrolling back wakes it.
+      if (near && !still && s.show > 0 && place.bottom > 0) frame = requestAnimationFrame(paint);
     };
     const kick = () => {
       if (!frame) frame = requestAnimationFrame(paint);
