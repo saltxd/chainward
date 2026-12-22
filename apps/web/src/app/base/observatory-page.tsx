@@ -76,6 +76,7 @@ function TrendChart({
               fillOpacity={0.07}
               strokeWidth={1.25}
               name={name}
+              isAnimationActive={false}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -328,6 +329,7 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
         @media (max-width: 960px) {
           .obs-charts { grid-template-columns: 1fr; }
         }
+        .obs-charts + .brief-doc { margin-top: 56px; }
         .obs-chart {
           border: 1px solid var(--rule);
           background: var(--paper-2);

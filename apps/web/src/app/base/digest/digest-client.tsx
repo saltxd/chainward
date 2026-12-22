@@ -144,9 +144,9 @@ function formatWeekRange(weekStart: string, weekEnd: string): string {
 }
 
 function formatChange(change: number | null): string {
-  if (change == null) return 'first.week';
+  if (change == null) return 'first week';
   const sign = change >= 0 ? '+' : '';
-  return `${sign}${change}% wow`;
+  return `${sign}${change}% on last week`;
 }
 
 function statToneForChange(change: number | null): 'default' | 'good' | 'danger' {
@@ -158,11 +158,11 @@ const ANOMALY_CONFIG: Record<
   string,
   { tone: 'good' | 'amber' | 'danger' | 'neutral'; label: string }
 > = {
-  revenue_drop: { tone: 'danger', label: 'Revenue Drop' },
-  operating_at_loss: { tone: 'danger', label: 'Operating at Loss' },
-  went_inactive: { tone: 'amber', label: 'Went Inactive' },
-  strong_debut: { tone: 'good', label: 'Strong Debut' },
-  success_rate_divergence: { tone: 'amber', label: 'Success Rate Mismatch' },
+  revenue_drop: { tone: 'danger', label: 'Revenue drop' },
+  operating_at_loss: { tone: 'danger', label: 'Running at a loss' },
+  went_inactive: { tone: 'amber', label: 'Went quiet' },
+  strong_debut: { tone: 'good', label: 'Strong debut' },
+  success_rate_divergence: { tone: 'amber', label: 'Success rate mismatch' },
 };
 
 /* -------------------------------------------------------------------------- */
@@ -181,8 +181,8 @@ function Skeleton({ className = '' }: { className?: string }) {
 type LeaderboardTab = 'mostProfitable' | 'biggestMovers';
 
 const LB_TAB_LABELS: Record<LeaderboardTab, string> = {
-  mostProfitable: 'top.revenue',
-  biggestMovers: 'biggest.movers',
+  mostProfitable: 'Top revenue',
+  biggestMovers: 'Biggest movers',
 };
 
 type MoverRow = MoverEntry & { isGainer: boolean };
@@ -238,7 +238,7 @@ function LeaderboardsSection({
     },
     {
       key: 'agent',
-      header: 'agent',
+      header: 'Agent',
       render: (r) => (
         <a
           href={`https://basescan.org/address/${r.walletAddress}`}
@@ -247,7 +247,7 @@ function LeaderboardsSection({
           style={{ color: 'var(--fg)', textDecoration: 'none' }}
         >
           {r.name ?? truncateAddress(r.walletAddress)}
-          <span style={{ marginLeft: 10, color: 'var(--muted)', fontSize: 11 }}>
+          <span className="mono" style={{ marginLeft: 10, color: 'var(--muted)', fontSize: 13, whiteSpace: 'nowrap' }}>
             {truncateAddress(r.walletAddress)}
           </span>
         </a>
@@ -255,7 +255,7 @@ function LeaderboardsSection({
     },
     {
       key: 'revenue',
-      header: 'lifetime.revenue',
+      header: 'Lifetime revenue',
       align: 'right',
       width: '140px',
       render: (r) => (
@@ -273,7 +273,7 @@ function LeaderboardsSection({
     },
     {
       key: 'agent',
-      header: 'agent',
+      header: 'Agent',
       render: (r) => (
         <a
           href={`https://basescan.org/address/${r.walletAddress}`}
@@ -282,7 +282,7 @@ function LeaderboardsSection({
           style={{ color: 'var(--fg)', textDecoration: 'none' }}
         >
           {r.name ?? truncateAddress(r.walletAddress)}
-          <span style={{ marginLeft: 10, color: 'var(--muted)', fontSize: 11 }}>
+          <span className="mono" style={{ marginLeft: 10, color: 'var(--muted)', fontSize: 13, whiteSpace: 'nowrap' }}>
             {truncateAddress(r.walletAddress)}
           </span>
         </a>
@@ -290,14 +290,14 @@ function LeaderboardsSection({
     },
     {
       key: 'current',
-      header: 'current',
+      header: 'This week',
       align: 'right',
       width: '110px',
       render: (r) => formatUsd(r.currentRevenue),
     },
     {
       key: 'previous',
-      header: 'previous',
+      header: 'Last week',
       align: 'right',
       width: '110px',
       render: (r) => (
@@ -306,7 +306,7 @@ function LeaderboardsSection({
     },
     {
       key: 'change',
-      header: 'change',
+      header: 'Change',
       align: 'right',
       width: '100px',
       render: (r) => (
@@ -353,14 +353,14 @@ function LeaderboardsSection({
           />
           <p className="v2-digest-source">
             Lifetime revenue as Virtuals ACP reports it.
-            {acp && !acp.reported ? `. ${acpNotReportedNote(acp)}` : ''}
+            {acp && !acp.reported ? ` ${acpNotReportedNote(acp)}` : ''}
           </p>
         </>
       ) : (
         <DataTable
           columns={moverColumns}
           rows={moversData}
-          empty="No data yet — need two weeks of snapshots."
+          empty="No data yet. This needs two weeks of readings."
         />
       )}
     </section>
@@ -443,7 +443,7 @@ function SpotlightSection({
           </div>
           {data.healthScore != null && (
             <div className={`v2-digest-health v2-digest-health-${healthTone}`}>
-              <div className="v2-digest-health-label">health</div>
+              <div className="v2-digest-health-label">Health</div>
               <div className="v2-digest-health-value">{data.healthScore}</div>
             </div>
           )}
@@ -464,7 +464,7 @@ function SpotlightSection({
             variant="link"
             external
           >
-            view on basescan →
+            See it on BaseScan →
           </Button>
         </div>
       </div>
@@ -509,12 +509,12 @@ function ProtocolSection({
   const columns: Column<ProtocolEntry>[] = [
     {
       key: 'protocol',
-      header: 'protocol',
+      header: 'Protocol',
       render: (p) => <span style={{ color: 'var(--fg)' }}>{p.protocolName}</span>,
     },
     {
       key: 'txCount',
-      header: 'transactions',
+      header: 'Transactions',
       width: '140px',
       render: (p) => (
         <span style={{ color: 'var(--fg-dim)' }}>{p.txCount.toLocaleString()}</span>
@@ -522,7 +522,7 @@ function ProtocolSection({
     },
     {
       key: 'share',
-      header: 'share',
+      header: 'Share',
       width: '2fr',
       render: (p) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -669,11 +669,11 @@ function QuickStatsSection({
 
   if (data.busiestHour) {
     const h = data.busiestHour.hour;
-    const hStr = `${h.toString().padStart(2, '0')}:00 utc`;
+    const hStr = `${h.toString().padStart(2, '0')}:00 UTC`;
     cards.push({
-      label: 'busiest.hour',
+      label: 'Busiest hour',
       value: hStr,
-      sub: `${data.busiestHour.txCount} ${plural(data.busiestHour.txCount, 'tx', 'txs')} · ${data.busiestHour.day}`,
+      sub: `${data.busiestHour.txCount} ${plural(data.busiestHour.txCount, 'transaction', 'transactions')} · ${data.busiestHour.day}`,
     });
   }
 
@@ -681,15 +681,15 @@ function QuickStatsSection({
 
   if (data.longestIdleAgent) {
     cards.push({
-      label: 'longest.idle',
-      value: `${data.longestIdleAgent.lastTxDaysAgo}d`,
+      label: 'Quiet the longest',
+      value: `${data.longestIdleAgent.lastTxDaysAgo} days`,
       sub: data.longestIdleAgent.name ?? truncateAddress(data.longestIdleAgent.walletAddress),
     });
   }
 
   if (data.highestRevenue) {
     cards.push({
-      label: 'top.lifetime.revenue',
+      label: 'Highest lifetime revenue',
       value: formatUsd(data.highestRevenue.revenue),
       sub: data.highestRevenue.name ?? 'Unknown',
     });
@@ -906,8 +906,8 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
                       maxWidth: 520,
                     }}
                   >
-                    Real-time alerts, 7 alert types, Discord · webhook. The digest
-                    watches the whole ecosystem. Want pings when YOUR agents misbehave?
+                    The digest covers everyone. For your own wallets, get a Discord, Telegram
+                    or webhook message when one goes quiet, runs low or has a transaction fail.
                   </p>
                 </div>
                 <Button href="/login">Watch it free</Button>
@@ -939,37 +939,34 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
         /* Tabs reuse observatory pattern */
         .v2-obs-tabs {
           display: flex;
-          gap: 0;
-          margin-bottom: 12px;
-          border: 1px solid var(--line);
-          background: var(--bg-1);
+          flex-wrap: wrap;
+          border-bottom: 1px solid var(--line-2);
         }
         .v2-obs-tab {
-          flex: 1;
           background: transparent;
           border: none;
-          padding: 10px 14px;
+          border-bottom: 2px solid transparent;
+          margin-bottom: -1px;
+          padding: 9px 14px;
           font-family: var(--font-text);
           font-size: 15px;
           color: var(--fg-dim);
           cursor: pointer;
-          transition: color 0.15s, background 0.15s;
-          border-right: 1px solid var(--line);
+          transition: color 0.15s, border-color 0.15s;
         }
-        .v2-obs-tab:last-child { border-right: none; }
         .v2-obs-tab:hover { color: var(--accent); }
         .v2-obs-tab-active {
-          color: var(--good);
-          background: rgba(236, 229, 216, 0.03);
+          color: var(--fg);
+          border-bottom-color: var(--thread, #c5212c);
         }
+
+        .v2-tbl { font-family: var(--font-text); font-size: 16px; font-variant-numeric: tabular-nums; }
 
         /* Spotlight */
         .v2-digest-spotlight {
-          border: 1px solid var(--line-2);
-          background:
-            radial-gradient(ellipse at 0% 0%, rgba(236, 229, 216, 0.03), transparent 60%),
-            var(--bg-1);
-          padding: 32px;
+          border-top: 1px solid var(--line-2);
+          border-bottom: 1px solid var(--line-2);
+          padding: 28px 0;
         }
         .v2-digest-spotlight-head {
           display: flex;
@@ -1004,9 +1001,7 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
         }
         .v2-digest-health-label {
           font-size: 15px;
-          letter-spacing: 0.1em;
           color: var(--muted);
-
         }
         .v2-digest-health-value {
           font-size: 28px;
@@ -1025,14 +1020,13 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
         /* Protocol bar */
         .v2-digest-bar-track {
           flex: 1;
-          height: 4px;
-          background: var(--bg-2);
-          border: 1px solid var(--line);
+          height: 3px;
+          background: var(--line);
           overflow: hidden;
         }
         .v2-digest-bar-fill {
           height: 100%;
-          background: var(--good);
+          background: var(--fg-dim);
           transition: width 0.3s;
         }
 
@@ -1040,16 +1034,12 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
         .v2-digest-anomalies {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          border-top: 1px solid var(--line-2);
         }
         .v2-digest-anomaly {
-          border: 1px solid var(--line);
-          background: var(--bg-1);
-          padding: 20px 24px;
+          border-bottom: 1px solid var(--line);
+          padding: 16px 0;
         }
-        .v2-digest-anomaly-good { border-left: 3px solid var(--good); }
-        .v2-digest-anomaly-amber { border-left: 3px solid var(--amber); }
-        .v2-digest-anomaly-danger { border-left: 3px solid var(--danger); }
         .v2-digest-anomaly-head {
           display: flex;
           align-items: center;
@@ -1064,38 +1054,35 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
         }
         .v2-digest-anomaly-name:hover { color: var(--accent); }
         .v2-digest-anomaly-detail {
-          margin-top: 10px;
+          margin-top: 6px;
           color: var(--fg-dim);
-          font-size: 15px;
-          line-height: 1.7;
+          font-size: 16px;
+          line-height: 1.5;
         }
 
         /* Quick stats */
         .v2-digest-quickstats {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 16px;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 32px;
+          border-top: 1px solid var(--line-2);
+          padding-top: 24px;
         }
         .v2-digest-quickstat {
-          border: 1px solid var(--line);
-          background: var(--bg-1);
-          padding: 20px;
           display: flex;
           flex-direction: column;
-          gap: 8px;
+          gap: 6px;
+          min-width: 0;
         }
         .v2-digest-quickstat-label {
           font-size: 15px;
-          letter-spacing: 0.1em;
           color: var(--muted);
-
         }
         .v2-digest-quickstat-value {
-          font-size: 22px;
-          font-weight: 500;
+          font-family: var(--font-display);
+          font-size: 28px;
           color: var(--fg);
           font-variant-numeric: tabular-nums;
-          letter-spacing: -0.01em;
         }
         .v2-digest-quickstat-sub {
           font-size: 15px;
@@ -1111,11 +1098,9 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
           align-items: center;
           justify-content: space-between;
           gap: 40px;
-          padding: 40px;
-          border: 1px solid var(--line-2);
-          background:
-            radial-gradient(ellipse at 90% 0%, rgba(236, 229, 216, 0.03), transparent 60%),
-            var(--bg-1);
+          padding: 32px 0;
+          border-top: 1px solid var(--line-2);
+          border-bottom: 1px solid var(--line-2);
           flex-wrap: wrap;
         }
 
@@ -1123,11 +1108,9 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
 
         /* Coming soon */
         .v2-digest-soon {
-          border: 1px solid var(--line-2);
-          background:
-            radial-gradient(ellipse at 50% 0%, rgba(236, 229, 216, 0.03), transparent 60%),
-            var(--bg-1);
-          padding: 64px 32px;
+          border-top: 1px solid var(--line-2);
+          border-bottom: 1px solid var(--line-2);
+          padding: 64px 0;
           max-width: 720px;
           margin: 0 auto;
         }
@@ -1151,8 +1134,7 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
           animation: v2-digest-pulse 1.5s ease-in-out infinite;
         }
         .v2-digest-skel-table {
-          border: 1px solid var(--line);
-          background: var(--bg-1);
+          border-top: 1px solid var(--line);
         }
         .v2-digest-skel-row {
           height: 44px;
@@ -1174,7 +1156,7 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
           .v2-digest-quickstats { grid-template-columns: repeat(2, 1fr); }
         }
         @media (max-width: 640px) {
-          .v2-digest-spotlight { padding: 24px 20px; }
+          .v2-digest-quickstats { grid-template-columns: 1fr; gap: 20px; }
         }
       `}</style>
     </PageShell>

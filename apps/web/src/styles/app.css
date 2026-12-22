@@ -206,8 +206,8 @@
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 28px 36px;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 28px 30px;
   padding: 24px 0 26px;
   border-top: 1px solid var(--line-2);
   border-bottom: 1px solid var(--line);

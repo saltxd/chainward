@@ -130,11 +130,23 @@ export default async function X402BoardPage() {
           <section className="xb-section">
             <div className="xb-scroll">
               <table className="xb-table">
+                <colgroup>
+                  <col className="xb-c-n" />
+                  <col className="xb-c-seller" />
+                  <col className="xb-c-vol" />
+                  <col className="xb-c-verdict" />
+                  <col />
+                  <col />
+                  <col />
+                  <col />
+                  <col className="xb-c-signals" />
+                  <col />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>#</th>
                     <th>Seller (x402scan label)</th>
-                    <th>7-day volume · buyers</th>
+                    <th>7-day volume</th>
                     <th>Verdict</th>
                     <th>Top buyers tracing back to seller</th>
                     <th>Share of their volume</th>
@@ -161,9 +173,9 @@ export default async function X402BoardPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          {row.label ?? short(row.seller)}
+                          {row.label ?? <span className="mono">{short(row.seller)}</span>}
                         </a>
-                        {row.label && <div className="xb-sub">{short(row.seller)}</div>}
+                        {row.label && <div className="xb-sub mono">{short(row.seller)}</div>}
                       </td>
                       <td>
                         {usd(row.x402scan_7d.volume_usd)}
@@ -284,19 +296,23 @@ export default async function X402BoardPage() {
         .xb-title em { font-style: italic; color: var(--oxblood); }
         .xb-lede { margin: 22px 0 0; font-family: var(--font-text); font-size: 19px; line-height: 1.55; color: var(--ink-soft); max-width: 700px; }
         .xb-meta { margin-top: 20px; display: flex; gap: 10px 22px; flex-wrap: wrap; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); }
-        .xb-meta span::before { content: ''; color: var(--oxblood); }
         .xb-section { padding: 36px 0; }
         .xb-p { margin: 16px 0 0; font-family: var(--font-text); font-size: 17px; line-height: 1.6; color: var(--ink-soft); max-width: 760px; }
         .xb-p strong { color: var(--ink); font-weight: 640; }
         .xb-scroll { overflow-x: auto; }
-        .xb-table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 900px; }
-        .xb-table th { text-align: left; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); border-bottom: 1px solid var(--rule-strong); padding: 10px 10px; vertical-align: bottom; }
-        .xb-table td { font-family: var(--font-mono), ui-monospace, monospace; color: var(--ink-soft); border-bottom: 1px solid var(--rule); padding: 10px 10px; vertical-align: top; }
+        .xb-table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 1090px; font-variant-numeric: tabular-nums; }
+        .xb-c-n { width: 28px; }
+        .xb-c-seller { width: 158px; }
+        .xb-c-vol { width: 92px; }
+        .xb-c-verdict { width: 226px; }
+        .xb-c-signals { width: 176px; }
+        .xb-table th { text-align: left; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); border-bottom: 1px solid var(--rule-strong); padding: 10px 12px 10px 0; font-weight: 400; line-height: 1.3; vertical-align: bottom; }
+        .xb-table td { font-family: var(--font-text); line-height: 1.45; color: var(--ink-soft); border-bottom: 1px solid var(--rule); padding: 14px 12px 14px 0; vertical-align: top; }
         .xb-table tr:hover td { background: var(--oxblood-wash); }
         .xb-addr { color: var(--ink); text-decoration: none; }
         .xb-addr:hover { color: var(--oxblood); }
         .xb-sub { color: var(--ink-faint); font-size: 15px; margin-top: 2px; }
-        .xb-chip { display: inline-block; margin: 0 4px 4px 0; padding: 2px 6px; border: 1px solid var(--rule-strong); font-size: 15px; color: var(--ink); cursor: help; }
+        .xb-chip { display: block; margin: 0 0 6px; padding-left: 12px; border-left: 2px solid var(--thread); font-size: 15px; line-height: 1.35; color: var(--ink); cursor: help; }
         .xb-verdict { display: block; font-weight: 640; color: var(--ink); }
         .xb-verdict .xb-sub { display: block; font-weight: 400; margin-top: 2px; }
         .xb-verdict--self_funded_demand { color: var(--oxblood); }

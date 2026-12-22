@@ -174,7 +174,6 @@ export default async function SetAndEarnPage() {
         .se-title em { font-style: italic; color: var(--oxblood); }
         .se-lede { margin: 22px 0 0; font-family: var(--font-text); font-size: 19px; line-height: 1.55; color: var(--ink-soft); max-width: 700px; }
         .se-meta { margin-top: 20px; display: flex; gap: 10px 22px; flex-wrap: wrap; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); }
-        .se-meta span::before { content: ''; color: var(--oxblood); }
         .se-section { padding: 36px 0; }
         .se-p { margin: 16px 0 0; font-family: var(--font-text); font-size: 17px; line-height: 1.6; color: var(--ink-soft); max-width: 760px; }
         .se-p strong { color: var(--ink); font-weight: 640; }
@@ -183,10 +182,15 @@ export default async function SetAndEarnPage() {
         .se-stat-n { font-size: clamp(28px, 3.6vw, 40px); line-height: 1; color: var(--ink); }
         .se-stat-l { margin-top: 6px; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); }
         .se-scroll { overflow-x: auto; }
-        .se-table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 640px; }
-        .se-table th { text-align: left; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); border-bottom: 1px solid var(--rule-strong); padding: 10px 10px; vertical-align: bottom; }
-        .se-table td { font-family: var(--font-mono), ui-monospace, monospace; color: var(--ink-soft); border-bottom: 1px solid var(--rule); padding: 10px 10px; vertical-align: top; }
+        .se-table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 760px; font-variant-numeric: tabular-nums; }
+        .se-table th { text-align: left; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); border-bottom: 1px solid var(--rule-strong); padding: 10px 16px 10px 0; font-weight: 400; line-height: 1.3; vertical-align: bottom; }
+        .se-table td { font-family: var(--font-text); line-height: 1.45; color: var(--ink-soft); border-bottom: 1px solid var(--rule); padding: 12px 16px 12px 0; vertical-align: top; }
         .se-table tr:hover td { background: var(--oxblood-wash); }
+        .se-all { position: absolute; opacity: 0; pointer-events: none; }
+        .se-all:not(:checked) ~ .se-scroll tbody tr:nth-child(n + 41) { display: none; }
+        .se-all:checked ~ .se-all-label { display: none; }
+        .se-all-label { display: inline-block; margin-top: 18px; padding: 10px 18px; border: 1px solid var(--rule-strong); font-family: var(--font-text); font-size: 16px; color: var(--ink); cursor: pointer; }
+        .se-all-label:hover, .se-all:focus-visible ~ .se-all-label { border-color: var(--ink); }
         .se-addr { color: var(--ink); text-decoration: none; }
         .se-addr:hover { color: var(--oxblood); }
         .se-sub { color: var(--ink-faint); font-size: 15px; margin-top: 2px; }

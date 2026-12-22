@@ -318,8 +318,13 @@ body {
   color: var(--info);
 }
 
-/* ── Rows become cards on phones ───────────────────────────────────── */
-@media (max-width: 720px) {
+/* ── Rows become cards where the table has no room ─────────────────── */
+/* Measured on the table, not the window: beside the side menu a 900px window leaves 550px. */
+.v2-tbl--mobile-card {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+@container (max-width: 760px) {
   .v2-tbl--mobile-card .v2-tbl-header {
     display: none;
   }
