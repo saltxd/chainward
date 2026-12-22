@@ -225,6 +225,10 @@ export default function SettingsPage() {
                     </label>
                   ))}
                 </div>
+                <p className="field-hint">
+                  Read is enough to look things up. Adding agents or alerts, from the CLI or your own code, needs
+                  write too.
+                </p>
               </div>
             </div>
             <div className="actions">

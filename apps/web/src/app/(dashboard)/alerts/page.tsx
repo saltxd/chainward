@@ -171,7 +171,7 @@ function AlertsContent() {
     setTestingId(id);
     try {
       await api.testAlert(id);
-      toast('Test alert sent', 'success');
+      toast('Test alert on its way', 'success');
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to send test alert', 'error');
     } finally {
