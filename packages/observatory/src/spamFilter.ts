@@ -127,14 +127,19 @@ export function airdropDustExclusionSql(rows: string): SQL {
   return sql`AND ${notAirdropDust(rows)}`;
 }
 
-/** The airdrop-dust rule as a condition, for query-builder paths: `.where(and(..., notAirdropDust('transactions')))`. */
+/**
+ * The airdrop-dust rule as a condition, for query-builder paths: `.where(and(..., notAirdropDust('transactions')))`.
+ *
+ * The token list is an ARRAY(...) and not an IN (...) on purpose. Postgres then builds it once per query. As
+ * IN, TimescaleDB rebuilt it for every chunk of the outer scan: 30 times over 30 days, 11 s against 0.6 s.
+ */
 export function notAirdropDust(rows: string): SQL {
   const r = sql.raw(rows);
   return sql`NOT (
     ${r}.direction = 'in'
     AND ${r}.amount_usd IS NULL
     AND ${r}.token_address IS NOT NULL
-    AND ${r}.token_address IN (${airdropDustTokensSql})
+    AND ${r}.token_address = ANY(ARRAY(${airdropDustTokensSql}))
     AND NOT ${walletSentInTx(r)}
   )`;
 }
