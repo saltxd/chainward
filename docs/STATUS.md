@@ -1,13 +1,14 @@
 # ChainWard project status
 
-**Last updated:** 2026-11-05. Every fact below was read from the code on that date: the API mounts, the pages, the workers, the package manifests and the CI workflows. Git history keeps the March 2026 version, which described the original monitoring SaaS and a manual deploy that is no longer used.
+**Last updated:** 2026-12-22. Every fact below was read from the code on that date: the API mounts, the pages, the workers, the package manifests and the CI workflows. Git history keeps the March 2026 version, which described the original monitoring SaaS and a manual deploy that is no longer used.
 
 ## What ChainWard is
 
-On-chain checks and monitoring for AI agents, mainly on Base, with some checks on BNB Chain.
+On-chain checks before money goes out, on Base and BNB Chain.
 
+- **Payout lists.** A program that pays points, an airdrop or trading rewards sends its list of wallets first, and gets back the groups of linked wallets with the transactions behind them. The first check is free; it is asked for on the home page or by email, and run with `pnpm payout:screen`.
 - **Checks with a verdict.** Paste an address and get Pay, Hold or Unknown, with the one fact behind the verdict and the one limit of the check. Free on the site; agents pay per call over x402.
-- **Decodes.** 35 published investigations at chainward.ai/decodes, each measured from chain data and opening with a plain-English box.
+- **Decodes.** 37 published investigations at chainward.ai/decodes, each measured from chain data and opening with a plain-English box.
 - **Monitoring.** The original dashboard: register agent wallets, index their transactions, and alert on Discord, Telegram or a webhook.
 
 Domain chainward.ai, API api.chainward.ai, code github.com/saltxd/chainward.
@@ -16,25 +17,23 @@ Domain chainward.ai, API api.chainward.ai, code github.com/saltxd/chainward.
 
 | Page | What it is |
 |---|---|
-| `/` | Home: paste an address first |
+| `/` | Home: the payout-list question and its form (`/#ask`), then the free address check (`/#check`) |
 | `/decodes`, `/decodes/[slug]` | The published investigations |
 | `/report/[address]`, `/reports` | Pay or Hold reports for Base and BNB Chain addresses, and their library |
 | `/rugcheck` | Free token rug check |
-| `/wallet`, `/wallet/[address]`, `/wallet-api` | Wallet lookup and the wallet screening API |
+| `/wallet-api` | The wallet screening API (`/wallet` redirects to `/`) |
 | `/x402`, `/x402/watch` | The x402 seller board, and the paid endpoint watch |
-| `/screen` | The linked-wallet screen for reward programs |
+| `/screen` | What a program sends for a payout-list check, and what it gets |
 | `/attest` | Flagged reports written onto Base as attestations |
 | `/base`, `/base/[slug]`, `/base/digest` | The Base agent observatory and its weekly digest |
-| `/agent/[wallet]` | A public page per agent wallet |
 | `/set-and-earn` | Who hired the agents built for BNB Chain's Set and Earn |
 | `/hyperliquid` | Hyperliquid agent audit against the live arena |
 | `/mcp` | The MCP server |
 | `/paid/[slug]` | Paid datasets |
 | `/request-brief` | Order a paid intel brief |
 | `/docs`, `/docs/api`, `/docs/alerts`, `/docs/cli` | Documentation |
-| `/deck/bnb` | The BNB Chain Builder Grant deck |
 | `/overview`, `/agents`, `/agents/[id]`, `/transactions`, `/alerts`, `/settings` | The signed-in monitoring dashboard |
-| `/login`, `/register` | Sign in with Ethereum |
+| `/login` | Sign in with Ethereum (`/register` redirects here) |
 
 ## API (`apps/api`, Hono, port 8000)
 
@@ -44,8 +43,10 @@ Domain chainward.ai, API api.chainward.ai, code github.com/saltxd/chainward.
 | `/api/agents`, `/api/transactions`, `/api/balances`, `/api/gas`, `/api/stats`, `/api/alerts`, `/api/wallets`, `/api/keys` | A session cookie or a `Bearer ag_` API key (`requireApiKeyOrSession`) |
 | `/api/risk`, `/api/risk/wallet`, `/api/risk/rugcheck`, `/api/risk/token`, `/api/risk/token-report`, `/api/paid` | Checks and datasets; agents pay per call over x402 |
 | `/v1` | The wallet screening API, with a key |
+| `/mcp` | The hosted MCP server (Streamable HTTP, no key) |
 | `/api/public/agents`, `/api/public/decodes`, `/api/observatory`, `/api/digest`, `/api/x402`, `/api/set-and-earn`, `/api/health`, `/api/telemetry` | Public |
 | `/api/payments`, `/api/brief` | Orders for paid briefs |
+| `/api/screen/requests` | The home page form: a program asking for a first check |
 | `/api/webhooks` | Alchemy address-activity webhooks, signature checked |
 | `/api/near` | `POST /authorize` signs a verdict for the NEAR payment guard; answers 503 until its signing key is configured |
 
@@ -65,18 +66,18 @@ Pipeline: Alchemy webhook, then `/api/webhooks/alchemy`, then the `base-tx-proce
 
 | Package | Version in `package.json` | Public |
 |---|---|---|
-| `chainward-mcp-server` | 0.3.1 | npm |
-| `@chainward/sdk` | 0.1.3 | npm |
-| `@chainward/cli` | 0.1.3 | npm |
-| `@chainward/agentkit-plugin` | 0.1.4 | npm |
-| `@chainward/elizaos-plugin` | 0.1.4 | npm |
-| `@chainward/virtuals-plugin` | 0.1.5 | npm |
+| `chainward-mcp-server` | 0.3.2 | npm |
+| `@chainward/sdk` | 0.1.4 | npm |
+| `@chainward/cli` | 0.1.4 | npm |
+| `@chainward/agentkit-plugin` | 0.1.5 | npm |
+| `@chainward/elizaos-plugin` | 0.1.5 | npm |
+| `@chainward/virtuals-plugin` | 0.1.6 | npm |
 
 Private workspace packages: `common`, `db`, `decode`, `indexer`, `intelligence-loader`, `observatory`, and the apps `api`, `web` and `acp-decoder`.
 
 ## Data
 
-TimescaleDB through Drizzle. 26 numbered migrations in `packages/db/src/migrations/`, applied in order by the chart's pre-upgrade hook and tracked in `schema_migrations`.
+TimescaleDB through Drizzle. 28 numbered migrations in `packages/db/src/migrations/`, applied in order by the chart's pre-upgrade hook and tracked in `schema_migrations`.
 
 ## Build and deploy
 

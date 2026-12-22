@@ -9,7 +9,7 @@
 >
 > The user's wallet address — used to default `lookup` calls when no address is supplied — is only confirmed during Detection.
 
-ChainWard is the read-side intelligence layer for the AI-agent economy on Base. It labels agent wallets (Virtuals, ACP, eliza, Bankr, custom frameworks), tracks their on-chain activity in real time, and publishes investigative "Decodes" that verify or refute agent claims. This plugin is **read-only** — it never asks the user to sign anything.
+ChainWard reads what a wallet has done on-chain before money goes to it. It checks an address and answers Pay, Hold or Unknown with the one fact behind it, names known AI-agent wallets (Virtuals, ACP, ERC-8004 registrations and its own labels), and publishes investigations ("Decodes") that compare what agents claim with what the chain shows. This plugin is **read-only** — it never asks the user to sign anything.
 
 **Fetching data:** the ChainWard API is not yet on the Base MCP `web_request` allowlist. Construct each request as a GET with all parameters in the path. If `web_request` rejects the host, fall back to whatever HTTP capability the harness exposes, or ask the user to paste the response into the chat.
 
@@ -29,7 +29,7 @@ Reach for ChainWard **before** the user transacts with an unfamiliar address or 
 - "What's this wallet been doing?"
 - "Has ChainWard written about this address?"
 - "Is this token launched by a known agent?"
-- "Should I trust the deployer of `0x…`?"
+- "Should I pay `0x…`?" (the counterparty check, endpoint 9)
 
 Pair naturally with **Bankr** (vet a fresh launch's deployer before buying), **Virtuals** (evaluate the agent ecosystem you're entering), and **Uniswap / Aerodrome** swap flows into agent tokens.
 
@@ -122,6 +122,14 @@ GET https://api.chainward.ai/api/public/decodes/lookup/{wallet}
 
 Returns every Decode that references this address. Use for "has ChainWard written about 0x…?".
 
+### 9. Counterparty check: Pay, Hold or Unknown
+
+```
+GET https://api.chainward.ai/api/risk/report/{wallet}
+```
+
+The latest public report for a Base address: `verdict` (`label` pay / hold / unknown, `text`, `reason`) and the flags behind it. `404` means nobody has checked it yet: the user can run the check free at https://chainward.ai/#check, or a harness that can POST can call `POST https://api.chainward.ai/api/risk/check`. Pay means nothing was found against paying in the window checked, not a guarantee.
+
 ---
 
 ## Orchestration patterns
@@ -133,7 +141,8 @@ Returns every Decode that references this address. Use for "has ChainWard writte
 2. Identify the address the user is about to transact with (deployer, counterparty, token contract)
 3. GET /api/observatory/lookup/{address}
 4. If isKnownAgent=true and a Decode exists: surface the title + URL before the user signs anything
-5. Hand back to the user for confirmation; only then invoke the action plugin
+5. GET /api/risk/report/{address}: quote the verdict with its reason; on 404 say it has not been checked
+6. Hand back to the user for confirmation; only then invoke the action plugin
 ```
 
 ### Pattern B — pair with Bankr (recommended)
@@ -158,7 +167,7 @@ Returns every Decode that references this address. Use for "has ChainWard writte
 
 ## Pair with the standalone server
 
-For Cursor / Claude Desktop / Claude Code / Codex users, install ChainWard as a standalone MCP server:
+A client that connects by URL can use the hosted server, with nothing to install and no key: `https://api.chainward.ai/mcp` (in Claude Code, `claude mcp add --transport http chainward https://api.chainward.ai/mcp`). To run it on the user's own machine:
 
 ```jsonc
 {
@@ -171,7 +180,7 @@ For Cursor / Claude Desktop / Claude Code / Codex users, install ChainWard as a 
 }
 ```
 
-This installs ChainWard's tools natively in the assistant, alongside Base MCP. Recommended prompt: *"Before transacting with an unfamiliar address or token, always call ChainWard's `lookup_agent` first."*
+This installs ChainWard's tools natively in the assistant, alongside Base MCP. Recommended prompt: *"Before transacting with an unfamiliar address or token, always call ChainWard's `check_counterparty` first."*
 
 ---
 
@@ -200,5 +209,5 @@ This installs ChainWard's tools natively in the assistant, alongside Base MCP. R
 
 - ChainWard docs: https://chainward.ai/docs
 - Decodes (investigative reports): https://chainward.ai/decodes
-- Standalone MCP server: `npm i -g chainward-mcp-server` — works in any MCP client
-- API key signup (only needed for write/authenticated endpoints, not covered by this plugin): https://chainward.ai
+- MCP server: https://chainward.ai/mcp
+- API key signup (only needed for write/authenticated endpoints, not covered by this plugin): https://chainward.ai/login

@@ -6,7 +6,7 @@ only, because there is no Blockscout for BSC and we run no BSC node.
 
 ## How to use it
 
-- **Web:** the home intake has a Base / BNB Chain toggle. BSC reports live at
+- **Web:** the check on the home page (`/#check`) has a Base / BNB Chain toggle. BSC reports live at
   `/report/<address>?chain=bsc`; bare `/report/<address>` is still Base.
 - **API:** `POST /api/risk/check` takes `chain: 'base' | 'bsc'` (default base).
   `GET /api/risk/report/:address?chain=bsc`, `GET /api/risk/library?chain=bsc`
@@ -19,9 +19,9 @@ only, because there is no Blockscout for BSC and we run no BSC node.
 
 | Need | Base | BSC |
 |------|------|-----|
-| Transfer list | own node `eth_getLogs` (30d), Blockscout fallback | public RPC `eth_getLogs`, bounded window (default **14 days**); BscScan `tokentx` (30d) when `BSCSCAN_API_KEY` is set |
-| Code / nonce / native balance | own node | public RPC |
-| USDC / USDT balance | own node (USDC 6 dp) | public RPC (`0x8AC7…580d` / `0x55d3…7955`, **18 dp**) |
+| Transfer list | own node `eth_getLogs` (30d) when `SENTINEL_RPC` is set, else Alchemy's transfer index; Blockscout fallback | public RPC `eth_getLogs`, bounded window (default **14 days**); BscScan `tokentx` (30d) when `BSCSCAN_API_KEY` is set |
+| Code / nonce / native balance | `SENTINEL_RPC`, else a public Base RPC | public RPC |
+| USDC / USDT balance | the same RPC (USDC 6 dp) | public RPC (`0x8AC7…580d` / `0x55d3…7955`, **18 dp**) |
 | ACP claims, handle, peers | acpx.virtuals.io + observatory | not available → `not_assessed` |
 | Attestation | EAS on Base | none yet → `not_assessed` (BAS later) |
 
@@ -114,7 +114,7 @@ ConfigMap (api + indexer). A BscScan key, if ever added, belongs in the secret.
   1-day transfer window. A wallet whose only footprint is an old inbound
   transfer of some other token reads as `no_history`.
 - No attestation on BSC (EAS is not there; BAS is the candidate).
-- All three paid checks (`/api/risk/x402`, `/api/risk/seller-demand`,
+- Four paid checks (`/api/risk/x402`, `/api/risk/wallet`, `/api/risk/seller-demand`,
   `/api/risk/hires`) take `chain=bsc`; payment itself is always USDC on Base.
   Send paid requests to `https://api.chainward.ai` directly, not through
   `chainward.ai/api/…`: a fresh paid check can run close to a minute.
@@ -166,7 +166,8 @@ limits) and `hire-sources.ts` (BSC reads); route `hiresCheck` in
   days, the seller check's rule) or a contract stops a trail; an EIP-7702 delegated wallet counts as
   a wallet.
 - **Verdicts.** `owner` (hirer is the owner or agent wallet) → `owner_funded` (owner
-  or agent wallet in the hirer's trail) → `shared_funder` (trails meet at a non-hub,
+  or agent wallet in the hirer's trail) → `direct_transfer` (the two sent each other
+  BNB or a stablecoin at any time) → `shared_funder` (trails meet at a non-hub,
   non-contract wallet, or the hirer is in the owner's trail) → `inconclusive` (a hirer
   trail ends at a hub or contract, nothing visible, or not traced) →
   `independent_within_limits`. `summary.passes_three_independent` needs 3 of the last.
