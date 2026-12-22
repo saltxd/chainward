@@ -21,6 +21,7 @@ import {
   PressShell,
   Masthead,
   Colophon,
+  DEFILLAMA_ADAPTER,
   OnTheRecord,
   type MastLink,
 } from '@/components/press';
@@ -154,13 +155,23 @@ export default function HomePage() {
           <h1 className="hero-title press-display">How many of your winners are the same person?</h1>
           <p className="hero-sub">
             Paying out points, an airdrop or trading rewards? In one program,{' '}
-            <strong>18,862 of the 19,900 wallets were paying each other.</strong> We find the linked ones on your list
-            before the money goes out, and show you the transactions that tie them together.
+            <strong>
+              <Link href="/screen#sample">18,862 of the 19,900 wallets were paying each other.</Link>
+            </strong>{' '}
+            We find the linked ones on your list before the money goes out, and show you the transactions that tie them
+            together.
           </p>
           <AskForm placement="hero" />
           <p className="hero-note">
             The first check is free. Nothing you send is published.{' '}
             <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>Rather write? {CONTACT_EMAIL}</a>
+          </p>
+          <p className="hero-note">
+            DefiLlama counts Bankr&apos;s fees with{' '}
+            <a href={DEFILLAMA_ADAPTER} target="_blank" rel="noopener noreferrer">
+              the on-chain adapter we wrote
+            </a>
+            .
           </p>
         </div>
         <div className="hero-film">

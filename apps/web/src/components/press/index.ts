@@ -7,5 +7,5 @@ export { FreeTools } from './FreeTools';
 export { BriefCtaLink } from './BriefCtaLink';
 export { NodeClaim, NodeSyncNote } from './NodeClaim';
 export { CodeBlock } from './CodeBlock';
-export { OnTheRecord } from './OnTheRecord';
+export { DEFILLAMA_ADAPTER, OnTheRecord } from './OnTheRecord';
 export { ListAsk } from './ListAsk';
