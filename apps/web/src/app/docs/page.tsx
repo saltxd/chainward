@@ -75,8 +75,8 @@ export default function DocsPage() {
       <h1>ChainWard API</h1>
       <p>
         Check an address before you pay it. An address is the <code>0x…</code> account
-        a person, an AI agent or a contract uses on a blockchain. Everything on
-        chainward.ai is also available over HTTP, and the public endpoints need no
+        a person, an AI agent or a contract uses on a blockchain. The checks on
+        chainward.ai are also available over HTTP, and the public endpoints need no
         account and no key.
       </p>
       <p>

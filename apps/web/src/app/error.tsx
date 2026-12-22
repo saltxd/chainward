@@ -32,7 +32,7 @@ export default function GlobalError({
             <button type="button" onClick={reset} className="press-btn">
               Try again
             </button>
-            <Link href="/" className="press-btn press-btn--ghost">
+            <Link href="/#check" className="press-btn press-btn--ghost">
               Check an address
             </Link>
             <Link href="/decodes" className="press-link">
