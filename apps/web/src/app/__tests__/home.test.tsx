@@ -77,6 +77,12 @@ describe('home page', () => {
     expect(hero).toContain('href="mailto:hello@chainward.ai?subject=Free%20first%20check"');
   });
 
+  // Between the two forms a button follows the reader; it starts hidden, also from the keyboard.
+  it('keeps the ask in reach between the forms without adding a stray tab stop', async () => {
+    const { html } = await render();
+    expect(html).toMatch(/<div class="follow" aria-hidden="true"><a href="#ask" tabindex="-1">/);
+  });
+
   // Without JavaScript a plain form would put the visitor's contact in the page's address.
   it('never sends what is typed in a URL', async () => {
     const { html } = await render();

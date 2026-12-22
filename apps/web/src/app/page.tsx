@@ -35,6 +35,7 @@ import { AskForm } from './_home/ask-form';
 import { CONTACT_EMAIL } from './_home/ask';
 import { Cut } from './_home/cut';
 import { Film, Torch } from './_home/film';
+import { Follow } from './_home/follow';
 import { Ring } from './_home/ring';
 import { Thread, type Knot } from './_home/thread';
 import './_home/home.css';
@@ -455,6 +456,7 @@ export default async function HomePage({
         </section>
       </div>
 
+      <Follow />
       <PressDateline />
       <div className="press-wrap">
         <Colophon />

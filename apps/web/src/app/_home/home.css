@@ -281,6 +281,38 @@ body:has(.press.night) {
   background: #6d2026;
   cursor: progress;
 }
+.night .follow {
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 auto;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + var(--sr)) 34px;
+  text-align: right;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+}
+.night .follow a {
+  display: inline-block;
+  padding: 10px 18px 11px;
+  pointer-events: auto;
+  border-radius: 2px;
+  background: var(--thread);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 560;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.night .follow--on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.night .follow a:hover {
+  background: #dd2f39;
+}
 .night .ask-error {
   margin: 12px 0 0;
   font-size: 17px;
@@ -897,6 +929,10 @@ body:has(.press.night) {
   }
 }
 @media (max-width: 860px) {
+  /* The words fade out behind the button instead of running into it. */
+  .night .follow {
+    background: linear-gradient(#0a0a0a 45%, transparent);
+  }
   .night .press-wrap {
     padding-left: calc(20px + var(--sl));
     padding-right: calc(20px + var(--sr));
@@ -1019,5 +1055,8 @@ body:has(.press.night) {
   }
   .night .ask-field + .ask-field {
     animation: none;
+  }
+  .night .follow {
+    transition: none;
   }
 }
