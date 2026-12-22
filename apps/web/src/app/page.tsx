@@ -6,8 +6,8 @@
  * It tells the story with one picture and one red thread: a queue of identical
  * men waiting to be paid (hero), the same queue from above, a circle, which
  * breaks into the 19,900 wallets of a published investigation (Ring), how linked
- * wallets give themselves away, what a program sends and gets, the usual
- * questions, and the form at the end of the thread. Nothing follows it: the free
+ * wallets give themselves away, why a spot check misses them (TwoEnds), what a
+ * program sends and gets, the usual questions, and the form at the end of the thread. Nothing follows it: the free
  * wallet check has its own page (/check).
  *
  * The page is black in light mode too (PressShell tone="night"): the film is.
@@ -29,6 +29,7 @@ import { HOME_DESCRIPTION, HOME_OG_IMAGE, HOME_TITLE, SITE_DESCRIPTION, SITE_URL
 import { AskForm } from './_home/ask-form';
 import { CONTACT_EMAIL } from './_home/ask';
 import { Cut } from './_home/cut';
+import { TwoEnds } from './_home/two-ends';
 import { Film, Torch } from './_home/film';
 import { Follow } from './_home/follow';
 import { Ring } from './_home/ring';
@@ -134,6 +135,8 @@ const QUESTIONS: { q: string; a: string }[] = [
 // The thread, section by section. Each one starts where the one before it ended.
 const T_TELLS: Knot[] = [[0.5, 0], [0.8, 0.075], [0.585, 0.2], [0.43, 0.44], [0.59, 0.7], [0.5, 0.92], [0.52, 1]];
 const T_TELLS_NARROW: Knot[] = [[0.5, 0], [0.97, 0.03], [0.97, 0.36], [0.03, 0.44], [0.03, 0.68], [0.97, 0.76], [0.97, 1]];
+const T_ENDS: Knot[] = [[0.52, 0], [0.69, 0.16], [0.69, 0.7], [0.52, 1]];
+const T_ENDS_NARROW: Knot[] = [[0.97, 0], [0.97, 1]];
 const T_GIVE: Knot[] = [[0.52, 0], [0.47, 0.5], [0.985, 1]];
 const T_GIVE_NARROW: Knot[] = [[0.97, 0], [0.97, 1]];
 const T_ASKED: Knot[] = [[0.985, 0], [0.985, 0.74], [-0.02, 1]];
@@ -272,6 +275,22 @@ export default function HomePage() {
               last they had.
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Why a spot check, or a score per wallet, is not enough. The visitor finds out by hand. */}
+      <section className="ends" aria-label="Why we read the whole list">
+        <Thread knots={T_ENDS} narrow={T_ENDS_NARROW} />
+        <div className="press-wrap ends-grid">
+          <div className="ends-copy">
+            <h2 className="press-display">A link has two ends.</h2>
+            <p>
+              Look at some of your winners and they seem fine, because the wallet that paid them isn&apos;t in front of
+              you. These are real wallets from the same program, picked at random.
+            </p>
+            <p>The full list tied all 18,862 together. That is why we read every wallet, not a sample.</p>
+          </div>
+          <TwoEnds />
         </div>
       </section>
 
