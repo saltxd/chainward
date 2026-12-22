@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "@coinbase/agentkit": "^0.10.4",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "^1.16.31",
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
     "zod": "^3.23.0"

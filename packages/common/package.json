@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "zod": "^4.6.7",
-    "viem": "^2.58.8"
+    "viem": "^2.58.13"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
