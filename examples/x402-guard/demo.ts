@@ -44,6 +44,8 @@ async function main(): Promise<void> {
   const client = new x402Client().register('eip155:8453', new ExactEvmScheme(buyer));
   client.onBeforePaymentCreation(
     counterpartyGuard({
+      // Seller A's report is from 2026-10-13. Past 30 days, the default, the guard treats it as unknown and pays.
+      maxReportAgeDays: 3650,
       onDecision: (v, allowed) =>
         console.log(`  guard: ${v.address} → ${v.status}${v.band ? ` (${v.band})` : ''} → ${allowed ? 'pay' : 'refuse'}`),
     }),
