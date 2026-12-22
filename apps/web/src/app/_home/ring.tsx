@@ -186,7 +186,7 @@ export function Ring({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <section ref={section} className="orbit" aria-label="What we found in one program">
+    <section ref={section} className="orbit" aria-label="What we found at one project">
       <div ref={stage} className="ring-stage" aria-hidden="true">
         <img
           ref={photo}

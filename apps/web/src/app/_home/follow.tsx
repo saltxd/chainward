@@ -11,7 +11,7 @@ export function Follow({
   placement = 'home',
   top = '.hero-copy',
   form = '#ask',
-  children = 'Check it free',
+  children = 'Get a free check',
 }: {
   placement?: 'home' | 'decode';
   /** What has to leave the screen before the button shows. */

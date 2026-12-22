@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { track } from '@/lib/track';
+import { ADDRESS_RE, carryAddress } from '../_check/carry';
 import { CONTACT_EMAIL, invitedProgram, readContact, sendAsk } from './ask';
 import './ask.css';
 
@@ -9,9 +11,10 @@ import './ask.css';
 export type AskStage = 0 | 1 | 2 | 3;
 
 /**
- * The one ask: which program, and where to answer. It opens with a single field
- * and asks for the contact once there is a program to check; at the end of the
- * home page both fields show.
+ * The one ask: which project is paying out, and where to answer. It opens with a single
+ * field and asks for the contact once there is a project to check; at the end of the
+ * home page both fields show. The words say "project", because "program" reads as a
+ * smart contract to many people in crypto; the field keeps its old name in the API.
  */
 export function AskForm({
   placement,
@@ -26,7 +29,7 @@ export function AskForm({
   const [contact, setContact] = useState('');
   const [website, setWebsite] = useState('');
   const [open, setOpen] = useState(both);
-  const [error, setError] = useState<{ field: 'program' | 'contact' | 'send'; text: string } | null>(null);
+  const [error, setError] = useState<{ field: 'program' | 'wallet' | 'contact' | 'send'; text: string } | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const programRef = useRef<HTMLInputElement>(null);
   const contactRef = useRef<HTMLInputElement>(null);
@@ -61,7 +64,13 @@ export function AskForm({
     e.preventDefault();
     if (state === 'sending') return;
     if (!named) {
-      setError({ field: 'program', text: 'Which program is it? A name or a link is enough.' });
+      setError({ field: 'program', text: 'Which project is it? Its name or website is enough.' });
+      programRef.current?.focus();
+      return;
+    }
+    // A lone address says the visitor wants one wallet looked up, or isn't sure what goes here.
+    if (ADDRESS_RE.test(program.trim())) {
+      setError({ field: 'wallet', text: 'That is one address. For a whole list, tell us the project instead.' });
       programRef.current?.focus();
       return;
     }
@@ -118,12 +127,12 @@ export function AskForm({
         <style>{'.ask-fields { display: none !important; }'}</style>
         <p className="ask-write">
           Write to <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>{CONTACT_EMAIL}</a> with the name of
-          your program.
+          your project.
         </p>
       </noscript>
       <div className="ask-fields">
         <div className="ask-field">
-          <label htmlFor={`${id}-program`}>Your program</label>
+          <label htmlFor={`${id}-program`}>Which project is paying out?</label>
           <input
             ref={programRef}
             id={`${id}-program`}
@@ -131,10 +140,10 @@ export function AskForm({
             type="text"
             value={program}
             maxLength={200}
-            placeholder="Name or link"
+            placeholder="Name or website"
             autoComplete="organization"
-            aria-invalid={error?.field === 'program' || undefined}
-            aria-describedby={error?.field === 'program' ? `${id}-error` : undefined}
+            aria-invalid={error?.field === 'program' || error?.field === 'wallet' || undefined}
+            aria-describedby={error?.field === 'program' || error?.field === 'wallet' ? `${id}-error` : undefined}
             onChange={(e) => {
               setProgram(e.target.value);
               if (error) setError(null);
@@ -143,7 +152,7 @@ export function AskForm({
         </div>
         {open && (
           <div className="ask-field">
-            <label htmlFor={`${id}-contact`}>Where should we answer?</label>
+            <label htmlFor={`${id}-contact`}>Where should we write to you?</label>
             <input
               ref={contactRef}
               id={`${id}-contact`}
@@ -179,12 +188,20 @@ export function AskForm({
           />
         </div>
         <button type="submit" className="ask-go" disabled={state === 'sending'}>
-          {state === 'sending' ? 'Sending…' : open ? 'Send it' : 'Check it free'}
+          {state === 'sending' ? 'Sending…' : open ? 'Send it' : 'Get a free check'}
         </button>
       </div>
       {error && (
         <p id={`${id}-error`} className="ask-error" role="alert">
           {error.text}
+          {error.field === 'wallet' && (
+            <>
+              {' '}
+              <Link href="/check" onClick={() => carryAddress(program.trim())}>
+                Check just this one, free
+              </Link>
+            </>
+          )}
         </p>
       )}
     </form>
