@@ -3,9 +3,8 @@ import { OG_FONT } from './fonts';
 import { stampLines, type AgentCardModel, type CardTone, type DecodeCardModel, type ReportCardModel } from './model';
 
 /**
- * The share cards, drawn for satori (@vercel/og): the public pages' paper look.
- * Paper ground, ink text, oxblood accents, double hairline rules, mono labels,
- * and the answer as a rubber stamp. Satori lays out with flexbox only, so every
+ * The share cards, drawn for satori (@vercel/og): black ground, bone text, one
+ * red thread, and the answer as one large word. Satori lays out with flexbox only, so every
  * element with more than one child sets display: flex.
  */
 
@@ -16,16 +15,17 @@ export const OG_SIZE = {
   wide: { width: 1200, height: 675 },
 } as const;
 
-const PAPER = '#ece6da';
-const INK = '#1b1815';
-const INK_SOFT = '#4a4238';
-const RULE_STRONG = '#bcb19b';
-const OXBLOOD = '#7a2016';
+const PAPER = '#0a0a0a';
+const INK = '#ece5d8';
+const INK_SOFT = '#b9af9e';
+const RULE_STRONG = '#453e34';
+const THREAD = '#c5212c';
+const OXBLOOD = '#ec6a5e';
 
-/** Stamp ink per answer: seal green for Pay, amber for Hold, soft ink when there's too little to judge. */
+/** Stamp ink per answer: green for Pay, amber for Hold, soft ink when there's too little to judge. */
 export const TONE_COLOR: Record<CardTone, string> = {
-  pay: '#2e5637',
-  hold: '#8a5a12',
+  pay: '#86b590',
+  hold: '#d6a24e',
   unknown: INK_SOFT,
 };
 
@@ -48,13 +48,8 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function DoubleRule() {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-      <div style={{ display: 'flex', width: '100%', height: 2, backgroundColor: INK }} />
-      <div style={{ display: 'flex', width: '100%', height: 2, backgroundColor: INK, marginTop: 4 }} />
-    </div>
-  );
+function Thread() {
+  return <div style={{ display: 'flex', width: '100%', height: 3, backgroundColor: THREAD }} />;
 }
 
 function Wordmark({ size }: { size: number }) {
@@ -76,21 +71,8 @@ function Wordmark({ size }: { size: number }) {
   );
 }
 
-function MonoLabel({ children, color = INK_SOFT, size = 19 }: { children: ReactNode; color?: string; size?: number }) {
-  return (
-    <span
-      style={{
-        fontFamily: OG_FONT.mono,
-        fontWeight: 500,
-        fontSize: size,
-        letterSpacing: size * 0.16,
-        textTransform: 'uppercase',
-        color,
-      }}
-    >
-      {children}
-    </span>
-  );
+function Label({ children, color = INK_SOFT, size = 24 }: { children: ReactNode; color?: string; size?: number }) {
+  return <span style={{ fontFamily: OG_FONT.text, fontSize: size, color }}>{children}</span>;
 }
 
 function Masthead({ label }: { label: string }) {
@@ -102,7 +84,7 @@ function Masthead({ label }: { label: string }) {
         width: '100%',
       }}
     >
-      <DoubleRule />
+      <Thread />
       <div
         style={{
           display: 'flex',
@@ -113,7 +95,7 @@ function Masthead({ label }: { label: string }) {
         }}
       >
         <Wordmark size={40} />
-        <MonoLabel>{label}</MonoLabel>
+        <Label>{label}</Label>
       </div>
     </div>
   );
@@ -150,90 +132,28 @@ function Footer({ left, right, rightSize = 26 }: { left?: string; right: string;
           marginTop: 18,
         }}
       >
-        {left && <MonoLabel>{left}</MonoLabel>}
+        {left && <Label>{left}</Label>}
         <span style={{ fontFamily: OG_FONT.mono, fontWeight: 700, fontSize: rightSize, color: INK }}>{right}</span>
       </div>
     </div>
   );
 }
 
-/** The answer as a rubber stamp: a heavy border, a thin inner one, a slight tilt. */
-function Stamp({
-  word,
-  color,
-  size = 'large',
-  rotate = -4,
-  sub,
-}: {
-  word: string;
-  color: string;
-  size?: 'large' | 'small';
-  rotate?: number;
-  sub?: string;
-}) {
+/** The answer as one large word, or two lines when it is long. */
+function Answer({ word, color, size = 'large', sub }: { word: string; color: string; size?: 'large' | 'small'; sub?: string }) {
   const small = size === 'small';
   const lines = small ? [word] : stampLines(word);
   const longest = Math.max(...lines.map((l) => l.length));
-  // Mono advance is about 0.6em, plus tracking: fit the longest line to the stamp's inner width.
-  const fontSize = small ? 40 : Math.min(86, Math.floor(290 / (longest * 0.7)));
-  const tracking = Math.round(fontSize * (small ? 0.12 : 0.1));
+  // The display face advances about half an em: fit the longest line to 360px.
+  const fontSize = small ? 64 : Math.min(150, Math.floor(360 / (longest * 0.52)));
   return (
-    <div
-      style={{
-        display: 'flex',
-        transform: `rotate(${rotate}deg)`,
-        border: `${small ? 4 : 5}px solid ${color}`,
-        padding: small ? 4 : 5,
-        color,
-        ...(small ? {} : { width: 360 }),
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          // Fill the fixed-width large stamp. (On the small one, with no width to
-          // fill, a zero flex basis makes satori measure the word one letter per line.)
-          ...(small ? {} : { flex: 1 }),
-          border: `2px solid ${color}`,
-          padding: small ? '10px 18px 8px' : '18px 16px 14px',
-        }}
-      >
-        {lines.map((line) => (
-          <span
-            key={line}
-            style={{
-              fontFamily: OG_FONT.mono,
-              fontWeight: 700,
-              fontSize,
-              letterSpacing: tracking,
-              // Tracking also trails the last letter; pad the front to keep the word centred.
-              paddingLeft: tracking,
-              lineHeight: 1.08,
-              textTransform: 'uppercase',
-            }}
-          >
-            {line}
-          </span>
-        ))}
-        {sub && (
-          <span
-            style={{
-              fontFamily: OG_FONT.mono,
-              fontWeight: 500,
-              fontSize: 15,
-              letterSpacing: 5,
-              paddingLeft: 5,
-              marginTop: 12,
-              textTransform: 'uppercase',
-            }}
-          >
-            {sub}
-          </span>
-        )}
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', color, ...(small ? {} : { width: 360 }) }}>
+      {lines.map((line) => (
+        <span key={line} style={{ ...HEADLINE, fontSize, letterSpacing: -fontSize * 0.02, lineHeight: 1 }}>
+          {line}
+        </span>
+      ))}
+      {sub && <span style={{ fontFamily: OG_FONT.text, fontSize: 24, marginTop: 14, color: INK_SOFT }}>{sub}</span>}
     </div>
   );
 }
@@ -263,9 +183,9 @@ export function DefaultCard() {
         >
           <span style={{ ...HEADLINE, fontStyle: 'italic', fontSize: 48, color: OXBLOOD }}>Pay or Hold, and why. Free.</span>
           <div style={{ display: 'flex', alignItems: 'center', marginRight: 12 }}>
-            <Stamp word="Pay" color={TONE_COLOR.pay} size="small" rotate={-6} />
+            <Answer word="Pay" color={TONE_COLOR.pay} size="small" />
             <div style={{ display: 'flex', marginLeft: 22 }}>
-              <Stamp word="Hold" color={TONE_COLOR.hold} size="small" rotate={4} />
+              <Answer word="Hold" color={TONE_COLOR.hold} size="small" />
             </div>
           </div>
         </div>
@@ -310,8 +230,8 @@ export function ReportCard({ card }: { card: ReportCardModel }) {
       <Masthead label={`Free check · ${card.chainName}`} />
       <Body>
         <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-          <div style={{ display: 'flex', marginLeft: 6, marginRight: 46 }}>
-            <Stamp word={card.word} color={TONE_COLOR[card.tone]} sub="Verdict · on-chain" />
+          <div style={{ display: 'flex', marginRight: 46 }}>
+            <Answer word={card.word} color={TONE_COLOR[card.tone]} sub="Verdict · on-chain" />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
             <span style={{ fontFamily: OG_FONT.mono, fontWeight: 500, fontSize: 25, color: INK_SOFT }}>
@@ -323,9 +243,9 @@ export function ReportCard({ card }: { card: ReportCardModel }) {
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', width: '100%', marginTop: 44 }}>
-          <MonoLabel color={OXBLOOD} size={18}>
+          <Label color={OXBLOOD}>
             Why
-          </MonoLabel>
+          </Label>
           <span style={{ fontFamily: OG_FONT.text, fontWeight: 400, fontSize: 33, lineHeight: 1.3, marginTop: 8 }}>
             {card.reason}
           </span>

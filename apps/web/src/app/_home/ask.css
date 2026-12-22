@@ -1,0 +1,108 @@
+/* ── The ask ────────────────────────────────────────────────────────────── */
+.press .ask {
+  max-width: 560px;
+}
+.press .ask:has(.ask-field + .ask-field),
+.press .ask--both {
+  max-width: 860px;
+}
+.press .ask-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+.press .ask-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.press .ask-field + .ask-field {
+  animation: ask-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ask-in {
+  from { opacity: 0; transform: translateX(-14px); }
+}
+.press .ask label {
+  display: block;
+  font-size: 16px;
+  color: var(--ink-soft);
+}
+/* The line you write on is the thread. */
+.press .ask input {
+  width: 100%;
+  padding: 7px 0 9px;
+  border: 0;
+  border-bottom: 2px solid var(--thread);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 23px;
+  line-height: 1.3;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.press .ask input::placeholder {
+  color: var(--ink-faint);
+  opacity: 0.85;
+}
+.press .ask input:focus-visible {
+  border-bottom-color: var(--oxblood-bright);
+  box-shadow: 0 1px 0 var(--oxblood-bright);
+}
+.press .ask-go {
+  flex: none;
+  padding: 15px 26px 16px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--thread);
+  color: #fff;
+  font-family: var(--font-text);
+  font-size: 20px;
+  font-weight: 560;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.press .ask-go:hover {
+  background: #dd2f39;
+}
+.press .ask-go:active {
+  transform: translateY(1px);
+}
+.press .ask-go:disabled {
+  background: #6d2026;
+  cursor: progress;
+}
+.press .ask-error {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--oxblood-bright);
+}
+.press .ask-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.press .ask-done {
+  max-width: 640px;
+  outline: none;
+}
+.press .ask-done p {
+  margin: 8px 0 0;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.press .ask-done .ask-done-lead {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.press .ask-done a {
+  color: var(--oxblood);
+}

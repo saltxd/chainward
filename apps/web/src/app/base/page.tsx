@@ -82,7 +82,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Where does the data come from?',
-    a: 'Transfers are read from Base mainnet. Agent names come from Virtuals, from ERC-8004 registrations, and from our own labels. The status line at the top of every page says whether readings currently come from our own node or a public Base RPC.',
+    a: 'Transfers are read from Base mainnet. Agent names come from Virtuals, from ERC-8004 registrations, and from our own labels. The line at the bottom of every page says whether readings currently come from our own node or a public Base RPC.',
   },
 ];
 
@@ -98,7 +98,7 @@ export default async function BasePage() {
       <ObservatoryPage initial={initial}>
         {/* Passed as children so it sits inside the paper shell, above the colophon. */}
         <section className="obs-faq">
-          <span className="press-label">About the observatory</span>
+          <h2 className="press-h2">About the observatory</h2>
           <div className="obs-faq-grid">
             {FAQ_ITEMS.map((item) => (
               <div key={item.q} className="obs-faq-item">

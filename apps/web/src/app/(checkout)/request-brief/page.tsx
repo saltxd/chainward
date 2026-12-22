@@ -10,7 +10,7 @@ import { api, ApiError, type BriefConfig, type BriefOrder } from '@/lib/api';
 import ReactMarkdown from 'react-markdown';
 import { contactMethodFor, orderDeliveryState, type BriefDelivery } from '@/lib/brief';
 import { track } from '@/lib/track';
-import { Masthead, PressDateline, Colophon, NodeClaim } from '@/components/press';
+import { Masthead, Colophon, NodeClaim } from '@/components/press';
 import { PayButton } from '@/components/payment/pay-button';
 import { PaymentStatus } from '@/components/payment/PaymentStatus';
 import { ClaimByHash } from '@/components/payment/ClaimByHash';
@@ -200,12 +200,10 @@ export default function RequestBriefPage() {
 
   return (
     <>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <section className="brf-lead">
-          <span className="press-label">Intel Brief · one wallet, fully decoded</span>
           <h1 className="brf-title press-display">Have one wallet fully investigated.</h1>
           <p className="brf-lede">
             Send us any Base agent or wallet. We trace where its money comes from
@@ -219,9 +217,9 @@ export default function RequestBriefPage() {
           <aside className="brf-offer">
             <div className="brf-offer-head">
               <span className="press-label">The brief</span>
-              <span className="brf-offer-price mono">{priceLabel}</span>
+              <span className="brf-offer-price">{priceLabel}</span>
             </div>
-            <p className="brf-offer-terms mono">One-time payment · USDC on Base · delivered within 48 hours</p>
+            <p className="brf-offer-terms">One-time payment · USDC on Base · delivered within 48 hours</p>
             <ul className="brf-offer-list">
               {WHAT_YOU_GET.map((f, i) => (
                 <li key={i}>{f}</li>
@@ -307,7 +305,7 @@ export default function RequestBriefPage() {
                 <p className="brf-hint">
                   {!user
                     ? 'You pay in USDC on Base from your own wallet. Signing in costs nothing: one signature in your wallet, no fee.'
-                    : <>Signed in as <span className="mono">{address && shortAddr(address)}</span>.</>}
+                    : <>Signed in as <span className="mono">{shortAddr(user.walletAddress)}</span>.</>}
                 </p>
               </form>
             )}
@@ -425,7 +423,7 @@ export default function RequestBriefPage() {
         <section className="brf-bespoke" aria-label="Commissioned investigation">
           <div className="brf-bespoke-head">
             <span className="press-label--ox brf-bespoke-mark">Commissioned investigation</span>
-            <span className="brf-bespoke-price mono">Price on request</span>
+            <span className="brf-bespoke-price">Price on request</span>
           </div>
           <h2 className="brf-bespoke-title press-display">
             More than one wallet? We&apos;ll look into the whole thing.
@@ -480,7 +478,7 @@ export default function RequestBriefPage() {
                     ) : (
                       <span className={`brf-status brf-status-${state.key}`}>{state.label}</span>
                     )}
-                    <span className="brf-order-date mono">{new Date(o.createdAt).toLocaleDateString()}</span>
+                    <span className="brf-order-date">{new Date(o.createdAt).toLocaleDateString()}</span>
                   </div>
                   {state.key === 'ready' && o.briefMarkdown ? (
                     <details className="brf-order-brief">

@@ -1,103 +1,30 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useTelemetry } from '@/lib/provenance';
 
 /**
- * The dateline — an editorial "wire" strip that doubles as an honesty signal.
- * PROVENANCE RULE (brand-critical): the block number is labeled "Our node
- * reading" ONLY when it comes from our own Base node and that node is at head.
- * While the node is syncing or down, the strip says "Network reading" (the
- * public reference tip) and states the node's real condition. Never fake it.
+ * One live line in the footer: which Base block we are at and where we read it.
+ * Provenance rule: it says "our own node" only when the reading came from our
+ * node and that node is at head. Otherwise it names the public Base RPC.
  */
 export function PressDateline() {
   const tel = useTelemetry();
-  // Computed client-side only — a locale/timezone date rendered during SSR would
-  // mismatch on hydration (server UTC vs the visitor's local date).
-  const [edition, setEdition] = useState('');
-
-  useEffect(() => {
-    setEdition(
-      new Date()
-        .toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        })
-        .toUpperCase(),
-    );
-  }, []);
-
-  // Only claim "our node" when the probe of OUR node succeeded and it's at head.
-  const nodeLive =
-    !!tel?.nodeConfigured && tel.nodeStatus === 'online' && tel.nodeTip != null;
-  const nodeSyncing =
-    !!tel?.nodeConfigured &&
-    (tel.nodeStatus === 'syncing' || tel.nodeStatus === 'degraded');
-
-  const readingLabel = nodeLive ? 'Our node reading' : 'Network reading';
-  const readingBlock = nodeLive
-    ? `#${tel!.nodeTip!.toLocaleString()}`
-    : tel?.baseTip
-      ? `#${tel.baseTip.toLocaleString()}`
-      : '—';
-
-  // Node condition item — only rendered when a node is actually configured.
-  const nodeItem = (() => {
-    if (!tel || !tel.nodeConfigured) return null;
-    if (nodeLive) {
-      return { dot: 'ph-dateline-dot', text: 'Node live' };
-    }
-    // Nothing a visitor sees depends on our node: readings come from a public
-    // Base RPC at head. Say where the reading comes from, not that something is behind.
-    if (nodeSyncing) {
-      return { dot: 'ph-dateline-dot', text: 'Source · public Base RPC' };
-    }
-    return { dot: 'ph-dateline-dot', text: 'Source · public Base RPC' };
-  })();
-
-  const indexerUp = tel
-    ? tel.indexerStatus !== 'offline' && tel.indexerStatus !== 'degraded'
-    : true;
+  const fromOurNode = !!tel?.nodeConfigured && tel.nodeStatus === 'online' && tel.nodeTip != null;
+  const block = fromOurNode ? tel.nodeTip : tel?.baseTip;
+  const indexerUp = tel ? tel.indexerStatus !== 'offline' && tel.indexerStatus !== 'degraded' : true;
 
   return (
-    <div className="ph-dateline">
-      <div className="press-wrap">
-        <div className="ph-dateline-row">
-          <span className="ph-dateline-item">Base Mainnet</span>
-          <span className="ph-dateline-sep" aria-hidden>
-            ·
-          </span>
-          {edition && (
-            <>
-              <span className="ph-dateline-item">Edition {edition}</span>
-              <span className="ph-dateline-sep" aria-hidden>
-                ·
-              </span>
-            </>
-          )}
-          <span className="ph-dateline-item">
-            {readingLabel}&nbsp;<b className="mono">{readingBlock}</b>
-          </span>
-          {nodeItem && (
-            <>
-              <span className="ph-dateline-sep" aria-hidden>
-                ·
-              </span>
-              <span className="ph-dateline-item">
-                <span className={nodeItem.dot} aria-hidden />
-                {nodeItem.text}
-              </span>
-            </>
-          )}
-          <span className="ph-dateline-sep" aria-hidden>
-            ·
-          </span>
-          <span className="ph-dateline-item">
-            Indexer {indexerUp ? 'live' : 'stalled'}
-          </span>
-        </div>
-      </div>
-    </div>
+    <p className="ph-live">
+      <span className={`ph-live-dot${indexerUp ? '' : ' ph-live-dot--late'}`} aria-hidden />
+      {block ? (
+        <>
+          Reading Base at block <span className="mono">{block.toLocaleString('en-US')}</span>
+          {fromOurNode ? ', from our own node.' : ', from a public Base RPC.'}
+        </>
+      ) : (
+        'Reading Base.'
+      )}
+      {!indexerUp && ' Our records are running late.'}
+    </p>
   );
 }

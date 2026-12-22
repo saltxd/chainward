@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { AskForm } from '../_home/ask-form';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 
 // One offer, sold by email: check a list of wallets before paying them. Fulfilled
 // with `pnpm payout:screen` (packages/decode/src/payout-screen.ts), the funding
@@ -22,28 +23,26 @@ const CONTACT = 'hello@chainward.ai';
 export default function ScreenPage() {
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <article className="da">
           <header className="da-header press-measure">
-            <div className="press-fileno">
-              Services <span className="ph-dateline-sep">·</span> By email
-            </div>
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">
               Paying rewards, cashback or an airdrop to a list of wallets? Send us the list first. We tell
               you which wallets share a funder, with the transactions that link each group, and which are
               on the US sanctions list (OFAC). We don&apos;t publish or share your list.
             </p>
+            <AskForm placement="screen" />
           </header>
 
           <div className="da-body press-measure">
             <div className="decode-prose">
               <h2>What you send</h2>
               <p>
-                A CSV with one wallet address per line, and the chain: Base or BNB Chain. Email it to{' '}
+                The name of your program is enough to start. When the list is ready, a CSV with one wallet address
+                per line, and the chain: Base or BNB Chain. Email it to{' '}
                 <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
               </p>
 
@@ -93,23 +92,20 @@ export default function ScreenPage() {
       {/* The decode page's header styles (decodes/[slug]/page.tsx), which live inline there too. */}
       <style>{`
         .da { padding-top: 44px; }
+        .da-header .ask { margin-top: 34px; }
         .da-header {
           padding-bottom: 28px;
-          border-bottom: 3px double var(--rule-strong);
+          border-bottom: 1px solid var(--rule-strong);
           margin-bottom: 40px;
         }
         .da-title {
           margin: 16px 0 0;
           font-size: clamp(30px, 5vw, 52px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
         }
         .da-sub {
           margin: 18px 0 0;
-          font-family: var(--font-display), Georgia, serif;
-          font-style: italic;
-          font-size: clamp(20px, 3vw, 27px);
-          line-height: 1.3;
+          font-size: clamp(19px, 2.2vw, 22px);
+          line-height: 1.45;
           color: var(--ink-soft);
         }
       `}</style>

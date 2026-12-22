@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useEffect, type ReactNode } from 'react';
-import { usePressPalette, type PressPalette } from '@/lib/pressPalette';
+import { PRESS_PALETTE, type PressPalette } from '@/lib/pressPalette';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { PressShell, Masthead, PressDateline, Colophon, BriefOffer } from '@/components/press';
+import { PressShell, Masthead, Colophon, BriefOffer } from '@/components/press';
 import { fetchDedup } from '@/lib/api-dedup';
 import type { ObservatoryFeedItem, ObservatoryInitial, TrendPoint } from '@/lib/observatory';
 import { ObservatoryHero, TopAgentsPanel, WirePanel } from './observatory-sections';
@@ -21,7 +21,7 @@ async function fetchFeed(): Promise<ObservatoryFeedItem[] | null> {
   }
 }
 
-// Chart furniture comes from usePressPalette() (light or night paper).
+// Chart furniture comes from PRESS_PALETTE.
 function chartTooltip(palette: PressPalette) {
   return {
     backgroundColor: palette.paper2,
@@ -76,6 +76,7 @@ function TrendChart({
               fillOpacity={0.07}
               strokeWidth={1.25}
               name={name}
+              isAnimationActive={false}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -90,7 +91,7 @@ function TrendChart({
  * only the wire refreshes, once a minute.
  */
 export function ObservatoryPage({ initial, children }: { initial: ObservatoryInitial; children?: ReactNode }) {
-  const palette = usePressPalette();
+  const palette = PRESS_PALETTE;
   const [feed, setFeed] = useState<ObservatoryFeedItem[] | null>(initial.feed);
 
   useEffect(() => {
@@ -108,7 +109,6 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
@@ -169,34 +169,34 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
           margin-top: 32px;
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 1px;
-          background: var(--rule);
-          border: 1px solid var(--rule);
-          border-top: 3px double var(--rule-strong);
+          gap: 24px 32px;
+          padding: 24px 0 26px;
+          border-top: 1px solid var(--rule-strong);
+          border-bottom: 1px solid var(--rule);
         }
         .obs-stat {
-          background: var(--paper);
-          padding: 16px 18px;
+          
           display: flex;
           flex-direction: column;
-          gap: 8px;
+          gap: 2px;
         }
         .obs-stat-label {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10px;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
         }
         .obs-stat-value {
-          font-size: 24px;
-          line-height: 1;
+          font-family: var(--font-display), Georgia, serif;
+          font-size: 32px;
+          font-weight: 420;
+          line-height: 1.15;
+          letter-spacing: -0.02em;
           color: var(--ink);
         }
         .obs-note {
           margin: 12px 0 0;
           font-family: var(--font-text);
-          font-size: 14px;
+          font-size: 15px;
           line-height: 1.5;
           color: var(--ink-faint);
           max-width: 680px;
@@ -229,10 +229,8 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
           background: transparent;
           border: none;
           padding: 9px 14px;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
           cursor: pointer;
           border-bottom: 2px solid transparent;
@@ -244,10 +242,8 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
 
         .obs-table { border-bottom: 1px solid var(--rule-strong); }
         .obs-thead {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10px;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
           border-bottom: 1px solid var(--rule-strong);
           padding: 10px 4px;
@@ -279,7 +275,7 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
           gap: 10px;
           align-items: center;
         }
-        .obs-rank { font-size: 12px; color: var(--ink-faint); }
+        .obs-rank { font-size: 15px; color: var(--ink-faint); }
         .obs-agent { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .obs-agent-name {
           font-family: var(--font-text);
@@ -290,15 +286,15 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
           white-space: nowrap;
         }
         .obs-row:hover .obs-agent-name { color: var(--oxblood); }
-        .obs-agent-addr { font-size: 10.5px; color: var(--ink-faint); }
-        .obs-framework { font-size: 11px; letter-spacing: 0.04em; color: var(--ink-faint); text-transform: lowercase; }
-        .obs-verdict { font-family: var(--font-text); font-size: 14px; color: var(--ink); }
-        .obs-value { font-size: 12.5px; color: var(--ink); }
+        .obs-agent-addr { font-size: 13px; color: var(--ink-faint); }
+        .obs-framework { font-size: 15px;color: var(--ink-faint);}
+        .obs-verdict { font-family: var(--font-text); font-size: 15px; color: var(--ink); }
+        .obs-value { font-size: 15px; color: var(--ink); }
         .obs-right { text-align: right; }
-        .obs-time { font-size: 11px; color: var(--ink-faint); }
-        .obs-dir { font-size: 10.5px; letter-spacing: 0.08em; }
-        .obs-token { font-size: 11.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .obs-usd { font-size: 12px; color: var(--ink); }
+        .obs-time { font-size: 15px; color: var(--ink-faint); }
+        .obs-dir { font-size: 15px;}
+        .obs-token { font-size: 15px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .obs-usd { font-size: 15px; color: var(--ink); }
         .obs-empty {
           padding: 32px 4px;
           font-family: var(--font-text);
@@ -309,7 +305,7 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
         .obs-panel-foot {
           margin: 12px 0 0;
           font-family: var(--font-text);
-          font-size: 14px;
+          font-size: 15px;
           line-height: 1.5;
           color: var(--ink-soft);
         }
@@ -333,6 +329,7 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
         @media (max-width: 960px) {
           .obs-charts { grid-template-columns: 1fr; }
         }
+        .obs-charts + .brief-doc { margin-top: 56px; }
         .obs-chart {
           border: 1px solid var(--rule);
           background: var(--paper-2);

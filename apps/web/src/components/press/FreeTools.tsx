@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-// The two cheaper ways in, shown beside the Intel Brief under decodes and reports.
-export function FreeTools() {
+/** The free ways in, under decodes and reports. A page that already carries the list form leaves that one out. */
+export function FreeTools({ list = true }: { list?: boolean }) {
   return (
     <aside className="free-tools" aria-label="Free tools">
       <span className="press-label">Free tools</span>
@@ -18,18 +18,20 @@ export function FreeTools() {
             Get a free key →
           </Link>
         </p>
-        <p>
-          Paying rewards or an airdrop to a list of wallets? Send us the list first; the first check is free.{' '}
+        {list && (
+          <p>
+            Paying rewards or an airdrop to a list of wallets? Send us the list first; the first check is free.{' '}
           <Link href="/screen" className="press-link">
             Screen a list →
           </Link>
         </p>
+        )}
       </div>
       <style>{`
         .free-tools {
-          border: 1px solid var(--rule-strong);
-          padding: 20px 24px;
-          margin-top: 18px;
+          margin-top: 44px;
+          padding-top: 22px;
+          border-top: 1px solid var(--rule);
         }
         .free-tools-row {
           display: grid;

@@ -11,7 +11,6 @@ vi.mock('@/components/press', async (importOriginal) => {
     ...actual,
     PressShell: ({ children, tone }: { children: ReactNode; tone?: string }) => <div data-tone={tone}>{children}</div>,
     Masthead: () => null,
-    PressDateline: () => null,
     Colophon: () => null,
   };
 });
@@ -75,6 +74,12 @@ describe('home page', () => {
     expect(close).toContain('Your program');
     expect(close).toContain('Where should we answer?');
     expect(hero).toContain('href="mailto:hello@chainward.ai?subject=Free%20first%20check"');
+  });
+
+  // Between the two forms a button follows the reader; it starts hidden, also from the keyboard.
+  it('keeps the ask in reach between the forms without adding a stray tab stop', async () => {
+    const { html } = await render();
+    expect(html).toMatch(/<div class="follow" aria-hidden="true"><a href="#ask" tabindex="-1">/);
   });
 
   // Without JavaScript a plain form would put the visitor's contact in the page's address.

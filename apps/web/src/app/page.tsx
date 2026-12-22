@@ -20,7 +20,6 @@ import Link from 'next/link';
 import {
   PressShell,
   Masthead,
-  PressDateline,
   Colophon,
   BriefCtaLink,
   OnTheRecord,
@@ -35,6 +34,7 @@ import { AskForm } from './_home/ask-form';
 import { CONTACT_EMAIL } from './_home/ask';
 import { Cut } from './_home/cut';
 import { Film, Torch } from './_home/film';
+import { Follow } from './_home/follow';
 import { Ring } from './_home/ring';
 import { Thread, type Knot } from './_home/thread';
 import './_home/home.css';
@@ -66,7 +66,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0b0a09',
+  themeColor: '#0a0a0a',
 };
 
 const jsonLd = {
@@ -89,6 +89,7 @@ const NAV: MastLink[] = [
   { href: '/decodes', label: 'Findings' },
   { href: '/reports', label: 'Reports', hideOnMobile: true },
   { href: '/base', label: 'Observatory', hideOnMobile: true },
+  { href: '/docs', label: 'Docs', hideOnMobile: true },
   { href: '/#check', label: 'Check a wallet' },
 ];
 
@@ -391,7 +392,7 @@ export default async function HomePage({
             {featuredDecodes.map((d) => (
               <li key={d.slug}>
                 <Link href={`/decodes/${d.slug}`}>
-                  <time className="mono" dateTime={d.date}>
+                  <time dateTime={d.date}>
                     {shortDate(d.date)}
                   </time>
                   <span>
@@ -455,7 +456,7 @@ export default async function HomePage({
         </section>
       </div>
 
-      <PressDateline />
+      <Follow />
       <div className="press-wrap">
         <Colophon />
       </div>

@@ -24,7 +24,6 @@ import Link from 'next/link';
 import {
   PressShell,
   Masthead,
-  PressDateline,
   Colophon,
   BriefOffer,
   FreeTools,
@@ -343,14 +342,10 @@ export function ReportView({ address, chain = 'base' }: { address: string; chain
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <section className="rr-hero">
-          <div className="press-fileno">
-            Case File <span className="ph-dateline-sep">·</span> {tokenCheck ? 'Rug check' : 'On-chain risk check'}
-          </div>
           <h1 className="rr-question press-display">
             {/* A token's name is its deployer's choice, so the headline names the address. */}
             {tokenCheck
@@ -454,7 +449,6 @@ export function ReportView({ address, chain = 'base' }: { address: string; chain
         {state.kind === 'teaser' && (
           <>
             <div className="rr-block">
-              <span className="press-label">Checking now</span>
               <h2 className="rr-h2 press-display">This wallet has history. Checking it now.</h2>
               <CheckProgress startedAt={startedAtRef.current} chain={chain} />
               <p className="rr-lede">
@@ -462,22 +456,22 @@ export function ReportView({ address, chain = 'base' }: { address: string; chain
                 replaces this when the check finishes.
               </p>
               <div className="rr-stats">
-                <Stat label="sent txs" value={fmtNum(state.teaser.public_stats.tx_count, 0)} unit="from this wallet" />
+                <Stat label="Transactions sent" value={fmtNum(state.teaser.public_stats.tx_count, 0)} unit="from this wallet" />
                 <Stat
                   label={`${(state.teaser.native_symbol ?? meta.nativeSymbol).toLowerCase()}.balance`}
                   value={fmtNum(state.teaser.public_stats.eth_balance)}
                   unit={(state.teaser.native_symbol ?? meta.nativeSymbol).toLowerCase()}
                 />
-                <Stat label="usdc.balance" value={fmtNum(state.teaser.public_stats.usdc_balance, 2)} unit="usdc" />
-                <Stat label="tokens.held" value={fmtNum(state.teaser.public_stats.token_count, 0)} unit="assets" />
+                <Stat label="USDC it holds" value={fmtNum(state.teaser.public_stats.usdc_balance, 2)} unit="USDC" />
+                <Stat label="Tokens it holds" value={fmtNum(state.teaser.public_stats.token_count, 0)} unit="assets" />
                 <Stat
-                  label="counterparties.30d"
+                  label="Paid or paid by, 30 days"
                   value={fmtNum(state.teaser.public_stats.unique_counterparties_30d, 0)}
                   unit="lower bound"
                 />
                 {chain === 'base' && (
                   <Stat
-                    label="acp.agent"
+                    label="Virtuals ACP agent"
                     value={state.teaser.public_stats.is_acp_agent ? 'yes' : 'no'}
                     unit="virtuals acp"
                   />
@@ -531,7 +525,7 @@ function Stat({ label, value, unit }: { label: string; value: string; unit: stri
   return (
     <div className="rr-stat">
       <span className="rr-stat-label">{label}</span>
-      <span className="rr-stat-value mono">{value}</span>
+      <span className="rr-stat-value">{value}</span>
       <span className="rr-stat-unit">{unit}</span>
     </div>
   );
@@ -589,7 +583,6 @@ function FullReport({
       )}
 
       <div className="rr-block">
-        <span className="press-label">The details</span>
         <h2 className="rr-h2 press-display">What came up</h2>
         <FlagList flags={report.flags} coverage={report.coverage} />
       </div>
@@ -613,12 +606,12 @@ function FullReport({
       <div className="rr-block">
         <FreshnessStamp freshness={report.freshness} />
         <ProvenanceLine provenance={report.provenance} chain={report.chain ?? chain} />
-        <p className="rr-classifier mono">
+        <p className="rr-classifier">
           classifier v{report.classifier_version} · {report.view_count}{' '}
           {report.view_count === 1 ? 'view' : 'views'}
         </p>
         {report.attestation && (
-          <p className="rr-classifier mono">
+          <p className="rr-classifier">
             Attested on Base (EAS) ·{' '}
             <a
               href={report.attestation.explorer_url}
@@ -634,7 +627,7 @@ function FullReport({
           </p>
         )}
         {!report.attestation && chain !== 'base' && (
-          <p className="rr-classifier mono">
+          <p className="rr-classifier">
             Not attested on-chain · ChainWard Attest publishes to Base (EAS); {meta.name} attestation is not
             live yet
           </p>
@@ -671,7 +664,7 @@ function ReportStyles() {
     <style>{`
       .rr-hero {
         padding: 40px 0 22px;
-        border-bottom: 3px double var(--rule-strong);
+        border-bottom: 1px solid var(--rule-strong);
       }
       .rr-subject {
         margin-top: 14px;
@@ -686,9 +679,8 @@ function ReportStyles() {
         align-items: center;
         gap: 12px;
         flex-wrap: wrap;
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 11px;
-        letter-spacing: 0.04em;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
       }
       .rr-chip {
@@ -696,14 +688,12 @@ function ReportStyles() {
         align-items: center;
         padding: 2px 9px;
         border: 1px solid var(--rule-strong);
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 10px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-soft);
       }
       .rr-chip--amber { color: var(--sev-medium); border-color: var(--sev-medium); }
-      .rr-explorer { margin-left: auto; font-size: 12px; }
+      .rr-explorer { margin-left: auto; font-size: 15px; }
       .rr-chip--fresh { color: var(--seal); border-color: var(--seal); }
 
       .rr-block { padding-top: 40px; }
@@ -725,9 +715,8 @@ function ReportStyles() {
         display: inline-flex;
         align-items: center;
         gap: 12px;
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 13px;
-        letter-spacing: 0.04em;
+        font-family: var(--font-text);
+        font-size: 16px;
         color: var(--ink-soft);
       }
       .rr-loading-pulse {
@@ -773,10 +762,8 @@ function ReportStyles() {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 11px;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
       }
       .rr-notice--danger { border-color: var(--oxblood); }
@@ -787,44 +774,42 @@ function ReportStyles() {
         display: flex;
         gap: 18px;
         flex-wrap: wrap;
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 11px;
-        letter-spacing: 0.06em;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
       }
-      .rr-steps span::before { content: '§ '; color: var(--oxblood); }
+      .rr-steps span::before { content: ''; color: var(--oxblood); }
 
       .rr-stats {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 1px;
-        background: var(--rule);
-        border: 1px solid var(--rule);
+        gap: 24px 32px;
+        padding: 24px 0 26px;
+        border-top: 1px solid var(--rule-strong);
+        border-bottom: 1px solid var(--rule);
       }
       .rr-stat {
-        background: var(--paper);
-        padding: 18px 20px;
+        
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 2px;
       }
       .rr-stat-label {
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 10px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
       }
       .rr-stat-value {
-        font-size: 26px;
-        line-height: 1;
-        color: var(--ink);
-      }
+          font-family: var(--font-display), Georgia, serif;
+          font-size: 32px;
+          font-weight: 420;
+          line-height: 1.15;
+          letter-spacing: -0.02em;
+          color: var(--ink);
+        }
       .rr-stat-unit {
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 10px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
       }
       @media (max-width: 720px) { .rr-stats { grid-template-columns: repeat(2, 1fr); } }
@@ -891,7 +876,7 @@ function ReportStyles() {
       @media (prefers-reduced-motion: reduce) {
         .rr-progress-step--now .rr-progress-mark::before { animation: none; }
       }
-      .rr-progress-time { margin: 12px 0 0; font-size: 14px; color: var(--ink-faint); }
+      .rr-progress-time { margin: 12px 0 0; font-size: 15px; color: var(--ink-faint); }
       .rr-question {
         margin: 10px 0 6px;
         font-size: clamp(30px, 5vw, 48px);
@@ -899,7 +884,7 @@ function ReportStyles() {
         letter-spacing: -0.01em;
       }
       .rr-answer {
-        border-top: 3px double var(--rule-strong);
+        border-top: 1px solid var(--rule-strong);
         border-bottom: 1px solid var(--rule-strong);
         padding: 28px 0 18px;
       }
@@ -918,8 +903,7 @@ function ReportStyles() {
         border: 3px solid currentColor;
         box-shadow: inset 0 0 0 1px currentColor;
         transform: rotate(-3deg);
-        font-family: var(--font-mono), ui-monospace, monospace;
-        text-transform: uppercase;
+        font-family: var(--font-text);
         user-select: none;
         color: var(--ink-faint);
       }
@@ -928,12 +912,11 @@ function ReportStyles() {
       .rr-answer-stamp-word {
         font-size: clamp(40px, 8vw, 64px);
         font-weight: 700;
-        letter-spacing: 0.08em;
         line-height: 1;
       }
       .rr-answer-stamp--long .rr-answer-stamp-word {
         font-size: clamp(26px, 5vw, 40px);
-        letter-spacing: 0.05em;
+
       }
       .rr-answer-advice {
         margin: 8px 0 0;
@@ -944,7 +927,7 @@ function ReportStyles() {
       }
       .rr-answer-stamp-sub {
         margin-top: 6px;
-        font-size: 10px;
+        font-size: 15px;
         letter-spacing: 0.3em;
         opacity: 0.85;
       }
@@ -971,7 +954,7 @@ function ReportStyles() {
       }
       .rr-answer-limit {
         margin: 4px 0 0;
-        font-size: 14px;
+        font-size: 15px;
         color: var(--ink-faint);
       }
       .rr-answer-foot {
@@ -983,7 +966,7 @@ function ReportStyles() {
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        font-size: 14px;
+        font-size: 15px;
         color: var(--ink-faint);
       }
       .rr-verdict {
@@ -1016,7 +999,7 @@ function ReportStyles() {
       /* Band summary */
       .rr-band {
         border: 1px solid var(--rule-strong);
-        border-top: 3px double var(--rule-strong);
+        border-top: 1px solid var(--rule-strong);
         background: var(--paper-2);
         padding: 26px 28px;
         position: relative;
@@ -1028,10 +1011,8 @@ function ReportStyles() {
         flex-wrap: wrap;
       }
       .rr-band-tag {
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 11px;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
       }
       .rr-band-label {
@@ -1059,18 +1040,16 @@ function ReportStyles() {
         align-items: center;
         padding: 3px 10px;
         border: 1px solid currentColor;
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 11px;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+        font-family: var(--font-text);
+        font-size: 15px;
       }
       .rr-sev--high { color: var(--sev-high); }
       .rr-sev--medium { color: var(--sev-medium); }
       .rr-sev--low { color: var(--sev-low); }
       .rr-sev--info { color: var(--sev-info); }
       .rr-count-zero {
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 13px;
+        font-family: var(--font-text);
+        font-size: 16px;
         color: var(--ink-soft);
       }
 
@@ -1100,9 +1079,8 @@ function ReportStyles() {
       .rr-flag-source {
         display: inline-block;
         margin-top: 12px;
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 11px;
-        letter-spacing: 0.04em;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--oxblood);
         text-decoration: none;
         border-bottom: 1px solid transparent;
@@ -1113,7 +1091,7 @@ function ReportStyles() {
         top: 16px;
         right: 18px;
         font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 10px;
+        font-size: 13px;
         letter-spacing: 0.06em;
         color: var(--rule-strong);
       }
@@ -1132,8 +1110,7 @@ function ReportStyles() {
       }
       .rr-cov-head .rr-na-tag { margin-bottom: 0; }
       .rr-cov-tally {
-        font-size: 11px;
-        letter-spacing: 0.04em;
+        font-size: 15px;
         color: var(--ink-soft);
       }
       .rr-cov-list {
@@ -1151,7 +1128,7 @@ function ReportStyles() {
         padding: 10px 0;
         border-top: 1px solid var(--rule);
       }
-      .rr-check-mark { font-size: 12px; color: var(--ink-faint); }
+      .rr-check-mark { font-size: 15px; color: var(--ink-faint); }
       .rr-check--raised .rr-check-mark { color: var(--oxblood); }
       .rr-check-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
       .rr-check-title {
@@ -1162,15 +1139,14 @@ function ReportStyles() {
       }
       .rr-check--quiet .rr-check-title { color: var(--ink-soft); }
       .rr-check-what {
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 11px;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
         line-height: 1.5;
       }
       .rr-check-state {
-        font-size: 10.5px;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
+          font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
         white-space: nowrap;
       }
@@ -1182,7 +1158,7 @@ function ReportStyles() {
         margin: 14px 0 0;
         padding: 10px 14px;
         border-left: 2px solid var(--sev-medium);
-        font-size: 13px;
+        font-size: 15px;
         line-height: 1.5;
         color: var(--ink-soft);
       }
@@ -1193,9 +1169,9 @@ function ReportStyles() {
         padding: 26px 28px;
       }
       .rr-noflags-mark {
-        font-family: var(--font-mono), ui-monospace, monospace;
+        font-family: var(--font-text);
         color: var(--oxblood);
-        font-size: 13px;
+        font-size: 16px;
       }
       .rr-noflags p {
         margin: 8px 0 0;
@@ -1224,10 +1200,8 @@ function ReportStyles() {
       }
       .rr-fresh-item { display: flex; flex-direction: column; gap: 8px; }
       .rr-fresh-key {
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 10px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
       }
       .rr-fresh-val {
@@ -1251,8 +1225,7 @@ function ReportStyles() {
 
       .rr-classifier {
         margin-top: 14px;
-        font-size: 11px;
-        letter-spacing: 0.04em;
+        font-size: 15px;
         color: var(--ink-faint);
       }
 
@@ -1264,10 +1237,8 @@ function ReportStyles() {
         padding: 24px 26px;
       }
       .rr-na-tag {
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 11px;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
+        font-family: var(--font-text);
+        font-size: 15px;
         color: var(--ink-faint);
         margin-bottom: 12px;
       }
@@ -1294,8 +1265,8 @@ function ReportStyles() {
       .rr-disclaimer {
         border: 1px dashed var(--rule-strong);
         padding: 18px 22px;
-        font-family: var(--font-mono), ui-monospace, monospace;
-        font-size: 12px;
+        font-family: var(--font-text);
+        font-size: 15px;
         line-height: 1.7;
         color: var(--ink-faint);
         max-width: 720px;

@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 vi.mock('@/components/press', () => ({
   PressShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Masthead: () => null,
-  PressDateline: () => null,
   Colophon: () => null,
 }));
 

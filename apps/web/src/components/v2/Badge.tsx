@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 
-type Tone = 'neutral' | 'phosphor' | 'amber' | 'danger' | 'cyan';
+type Tone = 'neutral' | 'good' | 'amber' | 'danger' | 'info';
 
 interface BadgeProps {
   tone?: Tone;

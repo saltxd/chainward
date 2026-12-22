@@ -3,41 +3,12 @@
 import { useState } from 'react';
 import type { AlertConfig } from '@/lib/api';
 import { api } from '@/lib/api';
-import { deliveryChannelOptions } from '@/lib/alertChannels';
-import { GlassToggle } from '@/components/ui/glass-toggle';
-import { Badge, Button } from '@/components/v2';
-
-const CHANNEL_TONE: Record<string, 'cyan' | 'phosphor' | 'neutral'> = {
-  discord: 'cyan',
-  telegram: 'cyan',
-  webhook: 'neutral',
-};
-
-const ALERT_TYPE_LABELS: Record<string, string> = {
-  large_transfer: 'Large Transfer',
-  balance_drop: 'Balance Drop',
-  gas_spike: 'Gas Spike',
-  failed_tx: 'Failed Tx',
-  inactivity: 'Inactivity',
-  new_contract: 'New Contract',
-  idle_balance: 'Idle Balance',
-};
-
-function formatThreshold(value: string | null, unit: string | null): string | null {
-  if (!value) return null;
-  const num = parseFloat(value);
-  const clean = num % 1 === 0 ? num.toString() : num.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
-  switch (unit) {
-    case 'usd':
-      return `$${clean} USD`;
-    case 'percentage':
-      return `${clean}%`;
-    case 'native':
-      return `${clean} ETH`;
-    default:
-      return clean;
-  }
-}
+import { ALERT_TYPES, alertTypeLabel, formatThreshold } from '@/lib/alertTypes';
+import { shortAddress } from '@/lib/when';
+import { Switch } from '@/components/ui/switch';
+import { useToast } from '@/components/ui/toast';
+import { Button } from '@/components/v2';
+import { ChannelFields, channelBody, channelErrors, channelNames } from './channel-fields';
 
 interface AlertCardProps {
   alert: AlertConfig;
@@ -75,112 +46,36 @@ export function AlertCard({
   }
 
   const threshold = formatThreshold(alert.thresholdValue, alert.thresholdUnit);
-  const typeLabel = ALERT_TYPE_LABELS[alert.alertType] ?? alert.alertType;
 
   return (
-    <div className="v2-alert-card">
-      <div className="v2-alert-card-main">
-        {/* Type / name header */}
-        <div className="v2-alert-card-head">
-          <span className="v2-alert-card-type">{typeLabel}</span>
-          <span className="v2-alert-card-sep">│</span>
-          <span className="v2-alert-card-name">
-            {agentName ?? 'Unknown Agent'}
-          </span>
-          <span className="v2-alert-card-wallet">
-            {alert.walletAddress.slice(0, 6)}…{alert.walletAddress.slice(-4)}
-          </span>
+    <div className="row">
+      <div className="row-main">
+        <div className={`row-name${alert.enabled ? '' : ' quiet'}`}>
+          {alertTypeLabel(alert.alertType)}
+          {threshold && <span className="dim">{threshold}</span>}
         </div>
-
-        {/* Meta row */}
-        <div className="v2-alert-card-meta">
-          <Badge>{alert.chain}</Badge>
-          {threshold && <Badge tone="amber">{threshold}</Badge>}
-          {alert.channels.map((ch) => (
-            <Badge key={ch} tone={CHANNEL_TONE[ch] ?? 'neutral'}>
-              {ch}
-            </Badge>
-          ))}
-          {!alert.enabled && <Badge tone="danger">disabled</Badge>}
+        <div className="row-sub">
+          <span>{agentName ?? shortAddress(alert.walletAddress)}</span>
+          <span>to {channelNames(alert.channels)}</span>
+          {!alert.enabled && <span>Off</span>}
         </div>
       </div>
-
-      {/* Actions */}
-      <div className="v2-alert-card-actions">
-        <Button variant="ghost" size="sm" onClick={() => onTest(alert.id)} disabled={isTesting}>
-          {isTesting ? 'sending…' : 'test'}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onEditStart}>
-          edit
-        </Button>
-        <Button variant="danger" size="sm" onClick={() => onDelete(alert.id)}>
-          delete
-        </Button>
-        <GlassToggle
+      <div className="row-side">
+        <button type="button" className="text-btn" onClick={() => onTest(alert.id)} disabled={isTesting}>
+          {isTesting ? 'Sending…' : 'Send a test'}
+        </button>
+        <button type="button" className="text-btn" onClick={onEditStart}>
+          Edit
+        </button>
+        <button type="button" className="text-btn" onClick={() => onDelete(alert.id)}>
+          Delete
+        </button>
+        <Switch
           enabled={alert.enabled}
           onChange={() => onToggle(alert)}
-          label={alert.enabled ? 'Disable alert' : 'Enable alert'}
+          label={alert.enabled ? 'Turn this alert off' : 'Turn this alert on'}
         />
       </div>
-
-      <style>{`
-        .v2-alert-card {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          padding: 18px 22px;
-          border-top: 1px solid var(--line);
-          transition: background 0.15s;
-          flex-wrap: wrap;
-        }
-        .v2-alert-card:first-child { border-top: none; }
-        .v2-alert-card:hover { background: rgba(58, 167, 109, 0.03); }
-        .v2-alert-card-main {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          min-width: 0;
-          flex: 1 1 320px;
-        }
-        .v2-alert-card-head {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-wrap: wrap;
-          font-size: 13px;
-        }
-        .v2-alert-card-type {
-          color: var(--phosphor);
-          font-family: var(--font-mono);
-          font-size: 12px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-        }
-        .v2-alert-card-sep {
-          color: var(--line-2);
-        }
-        .v2-alert-card-name {
-          color: var(--fg);
-        }
-        .v2-alert-card-wallet {
-          font-family: var(--font-mono);
-          font-size: 12px;
-          color: var(--fg-dim);
-        }
-        .v2-alert-card-meta {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        .v2-alert-card-actions {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-      `}</style>
     </div>
   );
 }
@@ -194,6 +89,7 @@ function EditForm({
   onSave: () => void;
   onCancel: () => void;
 }) {
+  const { toast } = useToast();
   const [form, setForm] = useState({
     alertType: alert.alertType,
     thresholdValue: alert.thresholdValue ?? '',
@@ -204,6 +100,7 @@ function EditForm({
     discordWebhook: alert.discordWebhook ?? '',
   });
   const [saving, setSaving] = useState(false);
+  const type = ALERT_TYPES[form.alertType];
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -213,224 +110,62 @@ function EditForm({
         alertType: form.alertType,
         thresholdValue: form.thresholdValue || undefined,
         thresholdUnit: form.thresholdUnit,
-        channels: form.channels,
-        webhookUrl: form.channels.includes('webhook') ? form.webhookUrl || undefined : undefined,
-        telegramChatId: form.channels.includes('telegram') ? form.telegramChatId || undefined : undefined,
-        discordWebhook: form.channels.includes('discord') ? form.discordWebhook || undefined : undefined,
+        ...channelBody(form),
       });
       onSave();
-    } catch {
-      // toast will be called by parent
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'We could not save that', 'error');
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form onSubmit={handleSave} className="v2-alert-edit">
-      <div className="v2-alert-edit-head">
-        <span className="v2-alert-edit-tag">[ editing alert ]</span>
-      </div>
-      <div className="v2-alert-edit-grid">
-        <label>
-          <span>alert type</span>
-          <select
-            value={form.alertType}
-            onChange={(e) => setForm({ ...form, alertType: e.target.value })}
-          >
-            {Object.entries(ALERT_TYPE_LABELS).map(([val, label]) => (
-              <option key={val} value={val}>{label}</option>
+    <form onSubmit={handleSave} className="form form--row">
+      <div className="form-grid">
+        <label className="field">
+          <span>Tell me when</span>
+          <select value={form.alertType} onChange={(e) => setForm({ ...form, alertType: e.target.value })}>
+            {Object.entries(ALERT_TYPES).map(([key, t]) => (
+              <option key={key} value={key}>{t.label}</option>
             ))}
           </select>
         </label>
-        <label>
-          <span>threshold</span>
-          <div className="v2-alert-edit-threshold">
-            <input
-              value={form.thresholdValue}
-              onChange={(e) => setForm({ ...form, thresholdValue: e.target.value })}
-              placeholder="500"
-            />
-            <select
-              value={form.thresholdUnit}
-              onChange={(e) => setForm({ ...form, thresholdUnit: e.target.value })}
-            >
-              <option value="usd">USD</option>
-              <option value="native">Native</option>
-              <option value="percentage">%</option>
-            </select>
-          </div>
-        </label>
-      </div>
-
-      <div className="v2-alert-edit-channels">
-        <span className="v2-alert-edit-label">channels</span>
-        <div className="v2-alert-edit-channel-row">
-          {deliveryChannelOptions(alert.channels).map((ch) => (
-            <label key={ch} className="v2-alert-edit-checkbox">
+        {type?.hasThreshold !== false && (
+          <label className="field">
+            <span>{type?.thresholdLabel ?? 'More than'}</span>
+            <div className="field-pair">
               <input
-                type="checkbox"
-                checked={form.channels.includes(ch)}
-                onChange={(e) => {
-                  const channels = e.target.checked
-                    ? [...form.channels, ch]
-                    : form.channels.filter((c) => c !== ch);
-                  setForm({ ...form, channels });
-                }}
+                value={form.thresholdValue}
+                onChange={(e) => setForm({ ...form, thresholdValue: e.target.value })}
+                placeholder="500"
+                inputMode="decimal"
               />
-              <span>{ch}</span>
-            </label>
-          ))}
-        </div>
-
-        <div className="v2-alert-edit-channel-inputs">
-          {form.channels.includes('webhook') && (
-            <input
-              value={form.webhookUrl}
-              onChange={(e) => setForm({ ...form, webhookUrl: e.target.value })}
-              placeholder="https://your-server.com/webhook"
-            />
-          )}
-          {form.channels.includes('telegram') && (
-            <input
-              value={form.telegramChatId}
-              onChange={(e) => setForm({ ...form, telegramChatId: e.target.value })}
-              placeholder="Telegram chat ID (e.g. 123456789)"
-            />
-          )}
-          {form.channels.includes('discord') && (
-            <input
-              value={form.discordWebhook}
-              onChange={(e) => setForm({ ...form, discordWebhook: e.target.value })}
-              placeholder="https://discord.com/api/webhooks/..."
-            />
-          )}
-        </div>
+              <select
+                value={form.thresholdUnit}
+                onChange={(e) => setForm({ ...form, thresholdUnit: e.target.value })}
+                aria-label="Unit"
+              >
+                <option value="usd">Dollars</option>
+                <option value="native">ETH</option>
+                <option value="percentage">Percent</option>
+              </select>
+            </div>
+          </label>
+        )}
       </div>
-
-      <div className="v2-alert-edit-actions">
-        <Button type="submit" disabled={saving || form.channels.length === 0} size="sm">
-          {saving ? 'saving…' : './save'}
+      <ChannelFields form={form} current={alert.channels} onChange={(patch) => setForm({ ...form, ...patch })} />
+      <div className="actions">
+        <Button
+          type="submit"
+          disabled={saving || form.channels.length === 0 || Object.keys(channelErrors(form)).length > 0}
+        >
+          {saving ? 'Saving…' : 'Save'}
         </Button>
-        <Button variant="ghost" size="sm" onClick={onCancel} type="button">
-          cancel
+        <Button variant="ghost" onClick={onCancel} type="button">
+          Cancel
         </Button>
       </div>
-
-      <style>{`
-        .v2-alert-edit {
-          border: 1px solid var(--phosphor-dim);
-          background: var(--bg-1);
-          padding: 22px;
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-        }
-        .v2-alert-edit-head {
-          display: flex;
-          align-items: center;
-        }
-        .v2-alert-edit-tag {
-          font-family: var(--font-mono);
-          font-size: 11px;
-          color: var(--phosphor);
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-        }
-        .v2-alert-edit-grid {
-          display: grid;
-          gap: 16px;
-          grid-template-columns: 1fr 1fr;
-        }
-        .v2-alert-edit-grid label,
-        .v2-alert-edit-channels {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-        .v2-alert-edit-grid label > span,
-        .v2-alert-edit-label {
-          font-family: var(--font-mono);
-          font-size: 11px;
-          color: var(--muted);
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-        }
-        .v2-alert-edit input,
-        .v2-alert-edit select {
-          background: transparent;
-          border: 1px solid var(--line-2);
-          color: var(--fg);
-          padding: 10px 14px;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 13px;
-        }
-        .v2-alert-edit input:focus,
-        .v2-alert-edit select:focus {
-          outline: none;
-          border-color: var(--phosphor);
-        }
-        .v2-alert-edit-threshold {
-          display: flex;
-          gap: 8px;
-        }
-        .v2-alert-edit-threshold input { flex: 1; }
-        .v2-alert-edit-channel-row {
-          display: flex;
-          gap: 16px;
-          flex-wrap: wrap;
-        }
-        .v2-alert-edit-checkbox {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-family: var(--font-mono);
-          font-size: 13px;
-          color: var(--fg-dim);
-          cursor: pointer;
-        }
-        .v2-alert-edit-checkbox input {
-          width: 14px;
-          height: 14px;
-          margin: 0;
-          appearance: none;
-          -webkit-appearance: none;
-          background: transparent;
-          border: 1px solid var(--line-2);
-          cursor: pointer;
-          position: relative;
-          flex-shrink: 0;
-          padding: 0;
-        }
-        .v2-alert-edit-checkbox input:checked {
-          background: var(--phosphor);
-          border-color: var(--phosphor);
-        }
-        .v2-alert-edit-checkbox input:checked::after {
-          content: '';
-          position: absolute;
-          left: 3px;
-          top: 0px;
-          width: 4px;
-          height: 8px;
-          border: solid var(--bg);
-          border-width: 0 1.5px 1.5px 0;
-          transform: rotate(45deg);
-        }
-        .v2-alert-edit-channel-inputs {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          margin-top: 8px;
-        }
-        .v2-alert-edit-actions {
-          display: flex;
-          gap: 8px;
-        }
-        @media (max-width: 720px) {
-          .v2-alert-edit-grid { grid-template-columns: 1fr; }
-        }
-      `}</style>
     </form>
   );
 }

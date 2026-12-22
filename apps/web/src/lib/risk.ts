@@ -3,7 +3,7 @@
  * grid, and the OG image route. Encodes the INTEGRITY rules in one place:
  *
  *   - Bands are neutral descriptors of signal volume, NEVER a safety verdict.
- *   - Severity maps to the v2 palette (danger / amber / cyan), never a green
+ *   - Severity maps to the v2 palette (danger / amber / info), never a green
  *     "safe" tone. There is no SAFE band, no letter grade, no safety %.
  *   - signal_density is never surfaced.
  */
@@ -34,14 +34,14 @@ export const BAND_DESCRIPTION: Record<RiskBand, string> = {
     'Many flags surfaced from on-chain behavior in the window checked. This is a description of signal volume, not a safety verdict.',
 };
 
-// v2 Badge tones — explicitly no phosphor/green tone for any severity, so a
+// v2 Badge tones — explicitly no green tone for any severity, so a
 // flag can never read as a green "all clear".
-export type V2Tone = 'neutral' | 'phosphor' | 'amber' | 'danger' | 'cyan';
+export type V2Tone = 'neutral' | 'good' | 'amber' | 'danger' | 'info';
 
 export const SEVERITY_TONE: Record<RiskSeverity, V2Tone> = {
   high: 'danger',
   medium: 'amber',
-  low: 'cyan',
+  low: 'info',
   info: 'neutral',
 };
 
@@ -67,10 +67,10 @@ export function countBySeverity(
 // Hex equivalents of the v2 severity tones — for the OG route, which cannot use
 // CSS variables. Kept in sync with v2-tokens.css.
 export const SEVERITY_HEX: Record<RiskSeverity, string> = {
-  high: '#e66767', // --danger
-  medium: '#e8a033', // --amber
-  low: '#5ec4e6', // --cyan
-  info: '#9ba397', // --fg-dim
+  high: '#ec6a5e', // --danger
+  medium: '#d6a24e', // --amber
+  low: '#93a6c9', // --info
+  info: '#b9af9e', // --fg-dim
 };
 
 export const ZERO_FLAGS_COPY =

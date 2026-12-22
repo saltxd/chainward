@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 
 export default function GlobalError({
   error,
@@ -18,12 +18,10 @@ export default function GlobalError({
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <section className="press-notice">
-          <div className="press-fileno">Something went wrong</div>
           <h1 className="press-notice-title press-display">This page didn&apos;t load.</h1>
           <p className="press-notice-lede">
             Something broke on our side while putting it together. Try again in a moment. If it keeps

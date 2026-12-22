@@ -1,31 +1,37 @@
 import Link from 'next/link';
 import { NodeClaim, NodeSyncNote } from './NodeClaim';
+import { PressDateline } from './PressDateline';
 
-/**
- * The colophon — a publication's closing plate. Double rule, the honest
- * one-liner, and a monospace index of sections. Shared footer for public pages.
- */
+/** The footer of every public page: what we do, where things are, and the live line. */
 export function Colophon() {
   return (
     <footer className="ph-colophon">
       <div className="ph-colophon-row">
-        <p className="ph-colophon-note">
-          ChainWard reads Base <NodeClaim live="from its own node" neutral="directly" /> and
-          tells you what the chain shows: the answer, the reason, and the evidence. On-chain
-          behavior only, so it can&apos;t see promises made off-chain. Free and public.
-          <NodeSyncNote />
-        </p>
+        <div className="ph-colophon-note">
+          <p>
+            ChainWard reads Base <NodeClaim live="from its own node" neutral="directly" /> and tells
+            you what the chain shows: the answer, the reason, and the evidence. It can&apos;t see
+            promises made off-chain.
+            <NodeSyncNote />
+          </p>
+          <PressDateline />
+        </div>
         <nav className="ph-colophon-links" aria-label="Footer">
+          <Link href="/#ask">Check your list</Link>
+          <Link href="/#check">Check a wallet</Link>
+          <Link href="/decodes">Findings</Link>
           <Link href="/reports">Reports</Link>
-          <Link href="/decodes">Decodes</Link>
-          <Link href="/request-brief" prefetch={false}>Brief</Link>
           <Link href="/base">Observatory</Link>
-          <Link href="/mcp">MCP</Link>
-          <Link href="/attest">Attest</Link>
+          <Link href="/request-brief" prefetch={false}>
+            Order a brief
+          </Link>
           <Link href="/docs">Docs</Link>
+          <Link href="/mcp">For AI agents</Link>
+          <Link href="/attest">Attest</Link>
           <a href="https://x.com/chainwardai" target="_blank" rel="noopener noreferrer">
             X
           </a>
+          <a href="mailto:hello@chainward.ai">Email</a>
         </nav>
       </div>
     </footer>

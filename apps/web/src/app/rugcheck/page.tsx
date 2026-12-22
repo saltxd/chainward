@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 import { CheckForm } from '../_check/check-form';
 
 // The rug check for people: paste a Base token, and the report page shows who launched
@@ -20,15 +20,11 @@ export const metadata = {
 export default function RugCheckPage() {
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <article className="da">
           <header className="da-header press-measure">
-            <div className="press-fileno">
-              Free tools <span className="ph-dateline-sep">·</span> Rug check
-            </div>
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">
               About to buy a new token on Base? Paste its address first. We read who launched it and what the
@@ -88,7 +84,7 @@ export default function RugCheckPage() {
         .da { padding-top: 44px; }
         .da-header {
           padding-bottom: 28px;
-          border-bottom: 3px double var(--rule-strong);
+          border-bottom: 1px solid var(--rule-strong);
           margin-bottom: 40px;
         }
         .da-title {

@@ -1,86 +1,58 @@
+/* The shared look: black, bone and one red thread, the same as the home page.
+   Newsreader carries the words; JetBrains Mono carries chain data and nothing else.
+   Red is spent on one thing at a time: the thread, the place you are, what went wrong. */
 :root {
-  --bg: #0a0b0a;
-  --bg-1: #0f1110;
-  --bg-2: #141714;
-  --line: #1e231f;
-  --line-2: #2a312b;
+  --bg: #0a0a0a;
+  --bg-1: #121110;
+  --bg-2: #1c1b1a;
+  --line: #27231e;
+  --line-2: #453e34;
 
-  --fg: #e8ebe4;
-  --fg-dim: #9ba397;
-  /* Raised from #585f56 (2.99:1, failed WCAG AA) to pass AA (~5.8:1). */
-  --muted: #868e83;
+  --fg: #ece5d8;
+  --fg-dim: #b9af9e;
+  --muted: #938979;
 
-  --phosphor: #3aa76d;
-  --phosphor-hover: #4ec383;
-  --phosphor-dim: #1d6b42;
-  --terminal-green: #3dd88d;
-  --amber: #e8a033;
-  --danger: #e66767;
-  --cyan: #5ec4e6;
+  /* The thread as drawn, and the same red light enough to read as text (6.1:1). */
+  --thread: #c5212c;
+  --thread-hover: #dd2f39;
+  --accent: #ec6a5e;
+  --good: #86b590;
+  --amber: #d6a24e;
+  --danger: #ec6a5e;
+  --info: #93a6c9;
+
+  --font-text: var(--font-reader), Georgia, 'Times New Roman', serif;
 }
 
 html,
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-mono), ui-monospace, monospace;
-  letter-spacing: 0.01em;
+  color-scheme: dark;
+  font-family: var(--font-text);
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--phosphor);
-  color: var(--bg);
+  background: var(--thread);
+  color: #fff;
 }
 
 .display {
   font-family: var(--font-display), Georgia, serif;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  font-variation-settings: 'opsz' 144, 'SOFT' 50, 'WONK' 0;
+  font-weight: 420;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
 }
 
 .serif {
-  font-family: var(--font-serif), Georgia, serif;
   font-style: italic;
-  letter-spacing: -0.01em;
 }
 
-@keyframes v2-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.6;
-    transform: scale(0.9);
-  }
-}
-
-/* PageShell overlays */
-.v2-scanline {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 50;
-  mix-blend-mode: overlay;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(255, 255, 255, 0.012) 0px,
-    rgba(255, 255, 255, 0.012) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-}
-
-.v2-grain {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 49;
-  background-image: radial-gradient(rgba(58, 167, 109, 0.012) 1px, transparent 1px);
-  background-size: 3px 3px;
+.mono,
+.v2-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Common shell container */
@@ -89,93 +61,19 @@ body {
   margin: 0 auto;
   padding: 0 32px;
 }
-
 @media (max-width: 720px) {
   .v2-shell {
     padding: 0 20px;
   }
 }
 
-/* ── NavBar ───────────────────────────────────────────────────────── */
-.v2-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 12px;
-}
-.v2-nav-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--fg);
-  text-decoration: none;
-}
-.v2-nav-dot {
-  display: block;
-  width: 10px;
-  height: 10px;
-  background: var(--phosphor-hover);
-  box-shadow: 0 0 8px var(--phosphor-hover);
-  animation: v2-pulse 2s ease-in-out infinite;
-}
-.v2-nav-links {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  color: var(--fg-dim);
-}
-.v2-nav-link {
-  color: var(--fg-dim);
-  text-decoration: none;
-  transition: color 0.15s;
-}
-.v2-nav-link:hover {
-  color: var(--phosphor);
-}
-.v2-nav-cta {
-  padding: 8px 18px;
-  background: var(--phosphor);
-  color: var(--bg) !important;
-  font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  transition: background 0.15s, box-shadow 0.15s;
-  text-decoration: none;
-}
-.v2-nav-cta:hover {
-  background: var(--phosphor-hover);
-  box-shadow: 0 0 24px rgba(78, 195, 131, 0.45);
-}
-@media (max-width: 720px) {
-  .v2-nav-links {
-    gap: 14px;
-  }
-}
-
-/* Below ~640px the inline nav links don't fit alongside the brand + CTA on
-   a phone (5 links * 70px + 80px brand + 80px CTA ≈ 560px > 375px viewport).
-   Hide the inline link list and rely on brand + CTA — same pattern most
-   marketing sites use at this breakpoint. */
-@media (max-width: 640px) {
-  .v2-nav-links {
-    gap: 12px;
-  }
-  .v2-nav-link {
-    display: none;
-  }
-}
-
 /* ── SectionHead ──────────────────────────────────────────────────── */
 .v2-sh-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 40px;
-  margin-bottom: 40px;
+  gap: 16px 40px;
+  margin-bottom: 28px;
   flex-wrap: wrap;
 }
 .v2-sh-head-center {
@@ -183,55 +81,54 @@ body {
   text-align: center;
 }
 .v2-sh-tag {
-  font-size: 11px;
-  color: var(--phosphor);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.v2-sh-tag::before {
-  content: '[ ';
-  color: var(--fg-dim);
-}
-.v2-sh-tag::after {
-  content: ' ]';
-  color: var(--fg-dim);
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 16px;
 }
 .v2-sh-title {
-  margin-top: 16px;
-  font-size: clamp(28px, 4vw, 48px);
-  line-height: 1.02;
+  margin: 0;
   max-width: 720px;
+  font-size: clamp(32px, 4vw, 50px);
+  line-height: 1.04;
+}
+.v2-sh-title--small {
+  font-size: 25px;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
 }
 .v2-sh-lede {
-  max-width: 400px;
+  margin: 0;
+  max-width: 30em;
   color: var(--fg-dim);
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
 /* ── StatTile ─────────────────────────────────────────────────────── */
 .v2-tile {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .v2-tile-label {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  margin-bottom: 12px;
-  text-transform: lowercase;
+  margin-bottom: 8px;
+  color: var(--fg-dim);
+  font-size: 16px;
+  line-height: 1.3;
 }
 .v2-tile-value {
-  font-weight: 500;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 420;
+  font-variant-numeric: lining-nums tabular-nums;
   line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
 }
 .v2-tile-unit {
-  margin-top: 10px;
-  font-size: 11px;
-  color: var(--fg-dim);
-  letter-spacing: 0.06em;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 15px;
 }
 
 /* ── TerminalCard ─────────────────────────────────────────────────── */
@@ -239,33 +136,21 @@ body {
   border: 1px solid var(--line-2);
   background: var(--bg-1);
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
-  box-shadow: 0 0 80px rgba(58, 167, 109, 0.04) inset;
 }
 .v2-term-bar {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 10px 18px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-}
-.v2-term-dots {
-  display: inline-flex;
-  gap: 4px;
-}
-.v2-term-dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #3a3f38;
+  font-size: 12px;
 }
 .v2-term-status {
   margin-left: auto;
-  color: var(--phosphor);
+  color: var(--good);
 }
 .v2-term-body {
   padding: 16px 18px;
@@ -273,46 +158,52 @@ body {
 
 /* ── DataTable ────────────────────────────────────────────────────── */
 .v2-tbl {
-  border: 1px solid var(--line);
-  background: var(--bg-1);
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line);
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 13px;
 }
-.v2-tbl-header {
-  display: grid;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
+.v2-tbl-header,
 .v2-tbl-row {
   display: grid;
-  padding: 14px 20px;
+  column-gap: 20px;
   align-items: center;
+}
+.v2-tbl-header {
+  padding: 11px 0;
+  color: var(--muted);
+  font-family: var(--font-text);
+  font-size: 15px;
+}
+.v2-tbl-row {
+  padding: 13px 0;
   border-top: 1px solid var(--line);
-  transition: background 0.15s;
   color: inherit;
   text-decoration: none;
-}
-.v2-tbl-row:hover {
-  background: rgba(58, 167, 109, 0.03);
+  transition: background 0.15s;
 }
 .v2-tbl-row-link {
   cursor: pointer;
 }
-.v2-tbl-empty {
-  padding: 40px 20px;
-  text-align: center;
-  color: var(--muted);
-  font-style: italic;
-  font-size: 13px;
+.v2-tbl-row-link:hover {
+  background: var(--bg-1);
 }
-
-/* Cell wrappers — desktop renders a normal grid cell; the label is
-   only emitted in DOM when the table opts into mobile-card mode and is
-   hidden by default. Mobile-card CSS below reshapes the cell. */
+.v2-tbl-cell {
+  min-width: 0;
+}
+.v2-tbl .part-link {
+  font-family: var(--font-text);
+  font-size: 16px;
+}
+.v2-tbl-empty {
+  padding: 34px 0 38px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-text);
+  font-size: 18px;
+  text-align: left;
+}
+/* The column's name, shown beside each value once rows become cards on phones. */
 .v2-tbl-cell-label {
   display: none;
 }
@@ -321,243 +212,155 @@ body {
 .v2-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  font-family: var(--font-text);
+  font-weight: 560;
+  line-height: 1.2;
   text-decoration: none;
-  transition: all 0.15s;
-  cursor: pointer;
-  border: none;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+.v2-btn:active {
+  transform: translateY(1px);
+}
+.v2-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
 .v2-btn-size-md {
-  padding: 13px 20px;
-  font-size: 13px;
+  padding: 14px 22px 11px;
+  font-size: 18px;
 }
 .v2-btn-size-sm {
-  padding: 7px 14px;
-  font-size: 12px;
+  padding: 9px 14px 6px;
+  font-size: 16px;
 }
 .v2-btn-full {
   width: 100%;
-  justify-content: center;
 }
 .v2-btn-primary {
-  background: var(--phosphor);
-  color: var(--bg);
-  transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+  background: var(--thread);
+  color: #fff;
 }
-.v2-btn-primary:hover {
-  background: var(--phosphor-hover);
-  box-shadow: 0 0 32px rgba(78, 195, 131, 0.4);
-  transform: translateY(-1px);
-}
-.v2-btn-primary:disabled {
-  background: var(--muted);
-  color: var(--fg-dim);
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
+.v2-btn-primary:hover:not(:disabled) {
+  background: var(--thread-hover);
 }
 .v2-btn-ghost {
+  border-color: var(--line-2);
   background: transparent;
   color: var(--fg);
-  border: 1px solid var(--line-2);
 }
-.v2-btn-ghost:hover {
-  border-color: var(--phosphor);
-  color: var(--phosphor);
+.v2-btn-ghost:hover:not(:disabled) {
+  border-color: var(--fg-dim);
 }
 .v2-btn-link {
   padding: 0 !important;
   background: transparent;
-  color: var(--phosphor);
+  color: var(--accent);
 }
 .v2-btn-link:hover {
   color: var(--fg);
 }
 .v2-btn-danger {
+  border-color: var(--line-2);
   background: transparent;
   color: var(--danger);
-  border: 1px solid rgba(230, 103, 103, 0.3);
 }
-.v2-btn-danger:hover {
-  background: rgba(230, 103, 103, 0.08);
+.v2-btn-danger:hover:not(:disabled) {
   border-color: var(--danger);
 }
 
 /* ── Focus-visible (accessibility) ──────────────────────────────────── */
 .v2-btn:focus-visible,
-.v2-nav-link:focus-visible,
-.v2-nav-cta:focus-visible,
 .v2-tbl-row-link:focus-visible {
-  outline: 2px solid var(--phosphor);
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-/* ── Badge ────────────────────────────────────────────────────────── */
+/* ── Badge: a word with a dot, not a box ───────────────────────────── */
 .v2-badge {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  border: 1px solid var(--line-2);
-  line-height: 1.6;
-}
-.v2-badge-neutral {
+  align-items: baseline;
+  gap: 7px;
   color: var(--fg-dim);
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.35;
+  white-space: nowrap;
 }
-.v2-badge-phosphor {
-  color: var(--phosphor);
-  border-color: var(--phosphor-dim);
+.v2-badge::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateY(-0.18em);
+}
+.v2-badge-neutral::before {
+  background: var(--line-2);
+}
+.v2-badge-good {
+  color: var(--good);
 }
 .v2-badge-amber {
   color: var(--amber);
-  border-color: rgba(232, 160, 51, 0.3);
 }
 .v2-badge-danger {
   color: var(--danger);
-  border-color: rgba(230, 103, 103, 0.3);
 }
-.v2-badge-cyan {
-  color: var(--cyan);
-  border-color: rgba(94, 196, 230, 0.3);
+.v2-badge-info {
+  color: var(--info);
 }
 
-/* ── StatusTicker ─────────────────────────────────────────────────── */
-.v2-ticker {
-  position: relative;
-  z-index: 2;
-  border-bottom: 1px solid var(--line);
-  font-size: 11px;
-  color: var(--fg-dim);
-  background: var(--bg-1);
-  letter-spacing: 0.04em;
+/* ── Rows become cards where the table has no room ─────────────────── */
+/* Measured on the table, not the window: beside the side menu a 900px window leaves 550px. */
+.v2-tbl--mobile-card {
+  container-type: inline-size;
+  overflow-x: auto;
 }
-.v2-ticker-row {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 8px 32px;
-  display: flex;
-  gap: 22px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.v2-ticker-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.v2-ticker-label {
-  color: var(--muted);
-}
-.v2-ticker-value {
-  font-variant-numeric: tabular-nums;
-}
-.v2-ticker-pulse {
-  width: 6px;
-  height: 6px;
-  background: var(--phosphor-hover);
-  box-shadow: 0 0 6px var(--phosphor-hover);
-  animation: v2-pulse 1.4s ease-in-out infinite;
-  display: inline-block;
-}
-@media (max-width: 720px) {
-  .v2-ticker-row {
-    padding: 8px 20px;
-    gap: 14px;
-  }
-}
-
-/* `.v2-ticker-item--mobile-hide` and `.v2-nav-cta-arrow` are visible by
-   default — only the ≤480px block below hides them. */
-
-@media (max-width: 480px) {
-  .v2-ticker-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    /* Extra right padding so the trailing edge of the visible item
-       (typically `base.tip #46,xxx,xxx`) isn't flush against the viewport
-       edge — was causing the last digit to feel clipped on phones. */
-    padding: 6px 24px 6px 16px;
-    gap: 14px;
-  }
-  .v2-ticker-item {
-    scroll-snap-align: start;
-    flex-shrink: 0;
-  }
-  .v2-ticker-item--mobile-hide {
-    display: none;
-  }
-
-  .v2-nav {
-    padding: 14px 0;
-    font-size: 11px;
-  }
-  .v2-nav-brand {
-    font-size: 11px;
-  }
-  .v2-nav-links {
-    gap: 10px;
-  }
-  .v2-nav-cta {
-    padding: 6px 12px;
-    font-size: 11px;
-  }
-  .v2-nav-cta-arrow {
-    display: none;
-  }
-
-  .v2-tbl--mobile-card {
-    border: 1px solid var(--line);
-    background: var(--bg-1);
-  }
+@container (max-width: 760px) {
   .v2-tbl--mobile-card .v2-tbl-header {
     display: none;
   }
   .v2-tbl--mobile-card .v2-tbl-row {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 6px;
-    padding: 14px 16px;
-    border-top: 1px solid var(--line);
+    padding: 16px 0;
     grid-template-columns: none !important;
   }
-  .v2-tbl--mobile-card .v2-tbl-row:first-of-type {
-    border-top: none;
+  .v2-tbl--mobile-card .v2-tbl-header + .v2-tbl-row {
+    border-top: 0;
   }
   .v2-tbl--mobile-card .v2-tbl-cell {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
+    gap: 16px;
     width: 100%;
-    min-width: 0;
-    flex-wrap: wrap;
+    text-align: right !important;
     overflow-wrap: anywhere;
-    text-align: left !important;
   }
-  /* Direct children of a mobile-card cell (everything to the right of the
-     label) can shrink/wrap so long values like "Luna's Daddy - NVIDIA
-     0xeae7…5cf5" don't bust the row out past the viewport. */
+  /* A status dot has no name to stand beside; the words in the card say the same. */
+  .v2-tbl--mobile-card .v2-tbl-cell:has(> .dot) {
+    display: none;
+  }
   .v2-tbl--mobile-card .v2-tbl-cell > *:not(.v2-tbl-cell-label) {
     min-width: 0;
     overflow-wrap: anywhere;
-    word-break: break-word;
   }
   .v2-tbl--mobile-card .v2-tbl-cell-label {
     display: inline-block;
-    color: var(--muted);
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
     flex-shrink: 0;
+    color: var(--muted);
+    font-family: var(--font-text);
+    font-size: 16px;
   }
 }

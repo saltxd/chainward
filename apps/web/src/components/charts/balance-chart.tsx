@@ -1,6 +1,8 @@
 'use client';
 
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { THREAD, TICK, TOOLTIP } from './look';
+import { dollars } from '@/lib/money';
 import type { BalanceHistoryBucket } from '@/lib/api';
 
 interface BalanceChartProps {
@@ -51,46 +53,32 @@ export function BalanceChart({ data }: BalanceChartProps) {
 
   if (chartData.length < 2) {
     return (
-      <p style={{ padding: '32px 0', textAlign: 'center', fontSize: 13, color: 'var(--muted)' }}>
-        Insufficient data for chart — need at least 2 balance snapshots
-      </p>
+      <p className="quiet">The line starts once there are two balance readings.</p>
     );
   }
 
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-        <defs>
-          <linearGradient id="balanceGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#3aa76d" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#3aa76d" stopOpacity={0} />
-          </linearGradient>
-        </defs>
+      <LineChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
         <XAxis
           dataKey="time"
           type="number"
           scale="time"
           domain={['dataMin', 'dataMax']}
-          tick={{ fill: '#9ba397', fontSize: 11 }}
+          tick={TICK}
           axisLine={false}
           tickLine={false}
           minTickGap={40}
           tickFormatter={formatTick}
         />
         <YAxis
-          tick={{ fill: '#9ba397', fontSize: 11 }}
+          tick={TICK}
           axisLine={false}
           tickLine={false}
           tickFormatter={(v: number) => `$${v.toLocaleString()}`}
         />
         <Tooltip
-          contentStyle={{
-            backgroundColor: '#0f1110',
-            border: '1px solid #1e231f',
-            borderRadius: 0,
-            fontSize: '12px',
-          }}
-          labelStyle={{ color: '#9ba397' }}
+          {...TOOLTIP}
           labelFormatter={(label: number) =>
             new Date(label).toLocaleString(undefined, {
               month: 'short',
@@ -99,16 +87,17 @@ export function BalanceChart({ data }: BalanceChartProps) {
               minute: '2-digit',
             })
           }
-          formatter={(value: number) => [`$${value.toFixed(2)}`, 'Balance']}
+          formatter={(value: number) => [dollars(value), 'Balance']}
         />
-        <Area
+        <Line
           type="monotone"
           dataKey="value"
-          stroke="#3aa76d"
-          fill="url(#balanceGradient)"
+          stroke={THREAD}
+          dot={false}
           strokeWidth={2}
+          isAnimationActive={false}
         />
-      </AreaChart>
+      </LineChart>
     </ResponsiveContainer>
   );
 }

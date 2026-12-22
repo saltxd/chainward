@@ -1,69 +1,21 @@
-/* The home page (app/page.tsx): black, bone and one red thread, in light mode too.
-   Scoped to .press.night; the shared parts (masthead, check form, record) keep
-   their press.css look on these tokens. */
+/* The home page (app/page.tsx). Colours and the shared parts (masthead, check form,
+   record) come from press.css. Scoped to .press.night. */
 
 .press.night {
-  --paper: #0a0a0a;
-  --paper-2: #131312;
-  --paper-3: #1c1b1a;
-  --ink: #ece5d8;
-  --ink-soft: #b9af9e;
-  --ink-faint: #938979;
-  --rule: #27231e;
-  --rule-strong: #453e34;
-  /* The thread as drawn, and the same red light enough to read as text (6.1:1). */
-  --thread: #c5212c;
-  --oxblood: #ec6a5e;
-  --oxblood-bright: #f4867a;
-  --oxblood-wash: rgba(236, 106, 94, 0.1);
-  --seal: #86b590;
-  --gold: #b9af9e;
-  --gold-text: #ece5d8;
-  --sev-high: #ec6a5e;
-  --sev-medium: #d6a24e;
-  --sev-low: #93a6c9;
-  --sev-info: #938979;
-  color-scheme: dark;
   overflow-x: clip;
   /* The page runs under the browser's side bar on phones that have one; the words stay clear of it. */
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
 }
-body:has(.press.night) {
-  background: #0a0a0a;
-}
 .night .press-wrap {
   padding-left: calc(40px + var(--sl));
   padding-right: calc(40px + var(--sr));
-}
-.night .press-display {
-  font-weight: 420;
-  letter-spacing: -0.022em;
-  line-height: 1.04;
-}
-.night p {
-  text-wrap: pretty;
-}
-.night .press-link {
-  font-family: var(--font-text);
-  font-size: 18px;
-  letter-spacing: 0;
 }
 .night a:focus-visible,
 .night summary:focus-visible,
 .night button:focus-visible {
   outline: 2px solid var(--oxblood);
   outline-offset: 4px;
-}
-.night .ph-nav a {
-  font-family: var(--font-text);
-  font-size: 16px;
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: nowrap;
-}
-.night .ph-dateline {
-  margin-top: 90px;
 }
 
 /* ── Pictures and loops ─────────────────────────────────────────────────── */
@@ -206,115 +158,38 @@ body:has(.press.night) {
   to { transform: translate3d(92cqw, 30cqw, 0); }
 }
 
-/* ── The ask ────────────────────────────────────────────────────────────── */
-.night .ask {
-  max-width: 560px;
+.night .follow {
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 auto;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + var(--sr)) 34px;
+  text-align: right;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
 }
-.night .ask:has(.ask-field + .ask-field),
-.night .ask--both {
-  max-width: 860px;
-}
-.night .ask-fields {
-  display: flex;
-  align-items: flex-end;
-  gap: 18px;
-}
-.night .ask-field {
-  flex: 1 1 0;
-  min-width: 0;
-}
-.night .ask-field + .ask-field {
-  animation: ask-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes ask-in {
-  from { opacity: 0; transform: translateX(-14px); }
-}
-.night .ask label {
-  display: block;
-  font-size: 16px;
-  color: var(--ink-soft);
-}
-/* The line you write on is the thread. */
-.night .ask input {
-  width: 100%;
-  padding: 7px 0 9px;
-  border: 0;
-  border-bottom: 2px solid var(--thread);
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-text);
-  font-size: 23px;
-  line-height: 1.3;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.night .ask input::placeholder {
-  color: var(--ink-faint);
-  opacity: 0.85;
-}
-.night .ask input:focus-visible {
-  border-bottom-color: var(--oxblood-bright);
-  box-shadow: 0 1px 0 var(--oxblood-bright);
-}
-.night .ask-go {
-  flex: none;
-  padding: 15px 26px 16px;
-  border: 0;
+.night .follow a {
+  display: inline-block;
+  padding: 10px 18px 11px;
+  pointer-events: auto;
   border-radius: 2px;
   background: var(--thread);
   color: #fff;
-  font-family: var(--font-text);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 560;
   line-height: 1.2;
-  cursor: pointer;
-  transition: background 0.15s, transform 0.1s;
+  text-decoration: none;
 }
-.night .ask-go:hover {
+.night .follow--on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.night .follow a:hover {
   background: #dd2f39;
 }
-.night .ask-go:active {
-  transform: translateY(1px);
-}
-.night .ask-go:disabled {
-  background: #6d2026;
-  cursor: progress;
-}
-.night .ask-error {
-  margin: 12px 0 0;
-  font-size: 17px;
-  line-height: 1.45;
-  color: var(--oxblood-bright);
-}
-.night .ask-trap {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-.night .ask-done {
-  max-width: 640px;
-  outline: none;
-}
-.night .ask-done p {
-  margin: 8px 0 0;
-  font-size: 19px;
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-.night .ask-done .ask-done-lead {
-  margin: 0;
-  font-size: 30px;
-  line-height: 1.2;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.night .ask-done a {
-  color: var(--oxblood);
-}
-
 /* ── The ring ───────────────────────────────────────────────────────────── */
 .night .orbit {
   position: relative;
@@ -763,25 +638,6 @@ body:has(.press.night) {
 /* The free check is the site's own tool; here it wears the page's serif. */
 .night .intake {
   max-width: none;
-  background: var(--paper-2);
-  border-color: var(--rule-strong);
-  box-shadow: none;
-}
-.night .intake-head {
-  background: transparent;
-  color: var(--ink-faint);
-  border-bottom-color: var(--rule);
-}
-.night .intake :is(.intake-head, .intake-head-file, .intake-field-label, .intake-field-hint, .intake-hint, .intake-chain, .press-btn) {
-  font-family: var(--font-text);
-  font-size: 16px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.night .intake-head-file b {
-  color: inherit;
-  letter-spacing: 0;
-  opacity: 1;
 }
 
 /* ── For everyone else ──────────────────────────────────────────────────── */
@@ -897,6 +753,10 @@ body:has(.press.night) {
   }
 }
 @media (max-width: 860px) {
+  /* The words fade out behind the button instead of running into it. */
+  .night .follow {
+    background: linear-gradient(#0a0a0a 45%, transparent);
+  }
   .night .press-wrap {
     padding-left: calc(20px + var(--sl));
     padding-right: calc(20px + var(--sr));
@@ -1019,5 +879,8 @@ body:has(.press.night) {
   }
   .night .ask-field + .ask-field {
     animation: none;
+  }
+  .night .follow {
+    transition: none;
   }
 }

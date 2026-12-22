@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PressShell, Masthead, PressDateline, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon } from '@/components/press';
 
 export const metadata = {
   title: 'ChainWard Attest: flagged reports, written onto Base',
@@ -81,14 +81,10 @@ export default async function AttestPage() {
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
         <section className="att-hero">
-          <div className="press-fileno">
-            ChainWard Attest <span className="ph-dateline-sep">·</span> EAS on Base
-          </div>
           <h1 className="att-title press-display">
             Check a counterparty <em>before</em> you pay it.
           </h1>
@@ -111,7 +107,6 @@ export default async function AttestPage() {
         <hr className="press-rule" />
 
         <section className="att-section">
-          <span className="press-label">What goes on-chain</span>
           <h2 className="att-h2 press-display">One attestation per flagged report. The limit travels with it.</h2>
           <p className="att-p">
             The recipient is the address that was checked. Each new report points
@@ -130,7 +125,6 @@ export default async function AttestPage() {
         <hr className="press-rule" />
 
         <section className="att-section">
-          <span className="press-label">Trust</span>
           <h2 className="att-h2 press-display">
             The schema is public. <em>Check the attester.</em>
           </h2>
@@ -171,7 +165,6 @@ export default async function AttestPage() {
         <hr className="press-rule" />
 
         <section className="att-section">
-          <span className="press-label">Reading it</span>
           <h2 className="att-h2 press-display">Four ways in.</h2>
           <dl className="att-fields">
             {READ_PATHS.map((r) => (
@@ -212,7 +205,6 @@ Policy: high-severity flag on record → hold the payment for review.`}</code>
         <hr className="press-rule" />
 
         <section className="att-section">
-          <span className="press-label">Pay per check</span>
           <h2 className="att-h2 press-display">
             Need it fresh? <em>Pay per call.</em>
           </h2>
@@ -256,7 +248,6 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
         <hr className="press-rule" />
 
         <section className="att-section">
-          <span className="press-label">Start here</span>
           <h2 className="att-h2 press-display">Flagged reports go on-chain. Most checks don&apos;t.</h2>
           <p className="att-p">
             Run the free check on any Base address. Its report is attested on Base, usually within
@@ -301,13 +292,11 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
           display: flex;
           gap: 10px 22px;
           flex-wrap: wrap;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
         }
-        .att-meta span::before { content: '§ '; color: var(--oxblood); }
+        .att-meta span::before { content: ''; color: var(--oxblood); }
 
         .att-section { padding: 44px 0; }
         .att-h2 {
@@ -325,7 +314,7 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
           max-width: 660px;
         }
 
-        .att-fields { margin: 28px 0 0; padding: 0; border-top: 3px double var(--rule-strong); }
+        .att-fields { margin: 28px 0 0; padding: 0; border-top: 1px solid var(--rule-strong); }
         .att-field {
           display: grid;
           grid-template-columns: 260px 1fr;
@@ -334,7 +323,7 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
           border-bottom: 1px solid var(--rule);
           align-items: baseline;
         }
-        .att-field-name { font-size: 13px; color: var(--oxblood); }
+        .att-field-name { font-size: 15px; color: var(--oxblood); }
         .att-field-desc {
           margin: 0;
           font-family: var(--font-text);
@@ -349,10 +338,8 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
         .att-ids { margin-top: 24px; display: grid; gap: 12px; max-width: 760px; }
         .att-id-label {
           display: block;
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10px;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 14px;
           color: var(--ink-faint);
         }
         .att-id { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; text-decoration: none; }
@@ -363,7 +350,7 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
           background: var(--paper-2);
           border: 1px solid var(--rule-strong);
           padding: 18px 22px;
-          font-size: 12.5px;
+          font-size: 13px;
           line-height: 1.6;
           color: var(--ink);
           max-width: 720px;

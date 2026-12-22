@@ -22,7 +22,6 @@ const PUBLIC_PAGES = [
   'x402/watch/page.tsx',
   'attest/page.tsx',
   'mcp/page.tsx',
-  'hyperliquid/page.tsx',
   'base/page.tsx',
   'base/[slug]/page.tsx',
   'docs/page.tsx',

@@ -1,6 +1,7 @@
 'use client';
 
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BONE, HOVER, TICK, TOOLTIP } from './look';
 import type { TxVolumeBucket } from '@/lib/api';
 
 interface VolumeChartProps {
@@ -28,32 +29,26 @@ export function VolumeChart({ data, bucket = '1h' }: VolumeChartProps) {
       <BarChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
         <XAxis
           dataKey="time"
-          tick={{ fill: '#9ba397', fontSize: 11 }}
+          tick={TICK}
           axisLine={false}
           tickLine={false}
           minTickGap={32}
         />
         <YAxis
-          tick={{ fill: '#9ba397', fontSize: 11 }}
+          tick={TICK}
           axisLine={false}
           tickLine={false}
           tickFormatter={(v: number) => `$${v.toLocaleString()}`}
         />
         <Tooltip
-          cursor={{ fill: 'rgba(58, 167, 109, 0.08)' }}
-          contentStyle={{
-            backgroundColor: '#0f1110',
-            border: '1px solid #1e231f',
-            borderRadius: 0,
-            fontSize: '12px',
-          }}
-          labelStyle={{ color: '#9ba397' }}
+          cursor={HOVER}
+          {...TOOLTIP}
           formatter={(value: number, name: string) => [
             name === 'volume' ? `$${value.toFixed(2)}` : value,
             name === 'volume' ? 'Volume' : 'Transactions',
           ]}
         />
-        <Bar dataKey="volume" fill="#3aa76d" maxBarSize={48} />
+        <Bar dataKey="volume" fill={BONE} maxBarSize={48} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );

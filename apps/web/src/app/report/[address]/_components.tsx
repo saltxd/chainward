@@ -145,9 +145,6 @@ export function FlagList({
   if (flags.length === 0) {
     return (
       <div className="rr-noflags">
-        <span className="rr-noflags-mark" aria-hidden>
-          §
-        </span>
         <p>{zeroFlagsCopy(coverage)}</p>
         <span className="rr-noflags-note">
           This is not a clearance. What was checked is listed below; what this
@@ -182,7 +179,7 @@ export function FlagList({
               {showsTransfers ? 'See the transfers on' : 'Source:'} {shortSource(flag.source)} →
             </a>
           )}
-          <span className="rr-flag-id mono" aria-hidden>
+          <span className="rr-flag-id" aria-hidden>
             {flag.id}
           </span>
         </li>
@@ -228,7 +225,7 @@ export function CoverageBlock({ coverage }: { coverage: RiskCoverage | undefined
     <div className="rr-cov">
       <div className="rr-cov-head">
         <span className="rr-na-tag">What this check covered</span>
-        <span className="rr-cov-tally mono">
+        <span className="rr-cov-tally">
           {raised + quiet} checks run · {raised} raised · {quiet} not raised
           {unassessed > 0 ? ` · ${unassessed} not assessed` : ''}
         </span>
@@ -253,50 +250,50 @@ export function CoverageBlock({ coverage }: { coverage: RiskCoverage | undefined
           const s = CHECK_STATE[statusOf(c)];
           return (
             <li key={c.id} className={`rr-check ${s.cls}`}>
-              <span className="rr-check-mark mono" aria-hidden>
+              <span className="rr-check-mark" aria-hidden>
                 {s.mark}
               </span>
               <span className="rr-check-body">
                 <span className="rr-check-title">{c.title}</span>
                 <span className="rr-check-what">{c.looks_for}</span>
               </span>
-              <span className="rr-check-state mono">{s.label}</span>
+              <span className="rr-check-state">{s.label}</span>
             </li>
           );
         })}
       </ul>
       <div className="rr-stats rr-cov-stats">
         <div className="rr-stat">
-          <span className="rr-stat-label">transfers.scanned</span>
-          <span className="rr-stat-value mono">
+          <span className="rr-stat-label">Transfers read</span>
+          <span className="rr-stat-value">
             {w.transfers_truncated && !unread ? '≥' : ''}
             {figure(w.transfers_scanned)}
           </span>
-          <span className="rr-stat-unit">{unread ? 'not read' : 'transfers scanned'}</span>
+          <span className="rr-stat-unit">{unread ? 'not read' : 'by this check'}</span>
         </div>
         <div className="rr-stat">
-          <span className="rr-stat-label">{bounded ? 'transfers.window' : 'transfers.30d'}</span>
-          <span className="rr-stat-value mono">{figure(w.transfers_30d)}</span>
+          <span className="rr-stat-label">{bounded ? 'Transfers' : 'Transfers, 30 days'}</span>
+          <span className="rr-stat-value">{figure(w.transfers_30d)}</span>
           <span className="rr-stat-unit">in the {win} window</span>
         </div>
         <div className="rr-stat">
-          <span className="rr-stat-label">{bounded ? 'counterparties.window' : 'counterparties.30d'}</span>
-          <span className="rr-stat-value mono">{figure(w.unique_counterparties_30d)}</span>
-          <span className="rr-stat-unit">unique counterparties</span>
+          <span className="rr-stat-label">{bounded ? 'Paid or paid by' : 'Paid or paid by, 30 days'}</span>
+          <span className="rr-stat-value">{figure(w.unique_counterparties_30d)}</span>
+          <span className="rr-stat-unit">different addresses</span>
         </div>
         <div className="rr-stat">
-          <span className="rr-stat-label">txs.sent</span>
-          <span className="rr-stat-value mono">{w.sent_tx_count.toLocaleString()}</span>
-          <span className="rr-stat-unit">lifetime, from nonce</span>
+          <span className="rr-stat-label">Transactions sent</span>
+          <span className="rr-stat-value">{w.sent_tx_count.toLocaleString()}</span>
+          <span className="rr-stat-unit">since the wallet was made</span>
         </div>
         <div className="rr-stat">
-          <span className="rr-stat-label">last.transfer</span>
-          <span className="rr-stat-value mono">{latest}</span>
-          <span className="rr-stat-unit">most recent seen</span>
+          <span className="rr-stat-label">Last transfer</span>
+          <span className="rr-stat-value">{latest}</span>
+          <span className="rr-stat-unit">the newest we saw</span>
         </div>
         <div className="rr-stat">
-          <span className="rr-stat-label">wallet.type</span>
-          <span className="rr-stat-value mono">{w.wallet_type}</span>
+          <span className="rr-stat-label">Wallet type</span>
+          <span className="rr-stat-value">{w.wallet_type}</span>
           <span className="rr-stat-unit">{unread ? 'activity not read' : `${w.survival} by activity`}</span>
         </div>
       </div>
@@ -354,7 +351,7 @@ export function ProvenanceLine({
         ? `Read from a public ${chainMeta(chain).name} RPC (we run no ${chainMeta(chain).name} node)`
         : 'Read from a public Base RPC (our node was resyncing)';
   return (
-    <p className="rr-classifier mono">
+    <p className="rr-classifier">
       {source} · {lag}
     </p>
   );

@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
       { source: '/decodes/aixbt', destination: '/decodes/aixbt-on-chain', permanent: true },
       { source: '/decodes/aixbt-decode', destination: '/decodes/aixbt-on-chain', permanent: true },
       { source: '/decodes/opengradient-decode', destination: '/decodes/opengradient-on-chain', permanent: true },
+      // The live audit read degen.virtuals.io, which no longer exists.
+      { source: '/hyperliquid', destination: '/decodes/degen-claw-on-chain', permanent: true },
     ];
   },
   async headers() {

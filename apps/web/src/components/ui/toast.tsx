@@ -1,7 +1,6 @@
 'use client';
 
 import { createContext, useCallback, useContext, useState, useEffect, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -34,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      <div className="toasts" role="status">
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
         ))}
@@ -50,24 +49,11 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
   }, [toast.id, onDismiss]);
 
   return (
-    <div
-      className={cn(
-        'animate-in slide-in-from-right-5 fade-in rounded-lg border px-4 py-3 text-sm shadow-lg',
-        'min-w-[280px] max-w-[400px]',
-        toast.type === 'success' && 'border-accent-foreground/30 bg-accent-foreground/10 text-accent-foreground',
-        toast.type === 'error' && 'border-destructive/30 bg-destructive/10 text-destructive',
-        toast.type === 'info' && 'border-border bg-card text-foreground',
-      )}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <span>{toast.message}</span>
-        <button
-          onClick={() => onDismiss(toast.id)}
-          className="shrink-0 text-muted-foreground hover:text-foreground"
-        >
-          &times;
-        </button>
-      </div>
+    <div className={`toast toast--${toast.type}`}>
+      <span>{toast.message}</span>
+      <button type="button" onClick={() => onDismiss(toast.id)} aria-label="Dismiss">
+        &times;
+      </button>
     </div>
   );
 }

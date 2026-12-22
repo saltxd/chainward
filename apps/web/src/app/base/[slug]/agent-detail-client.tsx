@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePressPalette, type PressPalette } from '@/lib/pressPalette';
+import { PRESS_PALETTE, type PressPalette } from '@/lib/pressPalette';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { PressShell, Masthead, PressDateline, Colophon, BriefOffer } from '@/components/press';
+import { PressShell, Masthead, Colophon, BriefOffer } from '@/components/press';
 import { reportPath } from '@/lib/risk';
 
 // Mirrors the API payload — keep in sync with ObservatoryService.getAgentDetail
@@ -47,7 +47,7 @@ interface AgentDetail {
   } | null;
 }
 
-// Chart furniture comes from usePressPalette() (light or night paper).
+// Chart furniture comes from PRESS_PALETTE.
 
 function chartTooltip(palette: PressPalette) {
   return {
@@ -75,7 +75,7 @@ function uniqueTransactions(txs: AgentDetail['transactions']): AgentDetail['tran
 }
 
 export function AgentDetailClient({ agent }: { agent: AgentDetail }) {
-  const palette = usePressPalette();
+  const palette = PRESS_PALETTE;
   const name = agent.agentName ?? agent.slug;
   const balanceData = agent.balanceSeries.map((p) => ({
     date: formatChartDate(p.date),
@@ -85,7 +85,6 @@ export function AgentDetailClient({ agent }: { agent: AgentDetail }) {
 
   return (
     <PressShell>
-      <PressDateline />
       <div className="press-wrap">
         <Masthead />
 
@@ -104,10 +103,10 @@ export function AgentDetailClient({ agent }: { agent: AgentDetail }) {
             {agent.walletAddress}
           </a>
           <div className="agd-tags">
-            {agent.agentFramework && <span className="agd-tag mono">{agent.agentFramework}</span>}
-            {agent.acp?.role && <span className="agd-tag mono">{agent.acp.role}</span>}
-            {agent.acp?.hasGraduated && <span className="agd-tag mono">graduated</span>}
-            {agent.acp?.isOnline && <span className="agd-tag mono">online</span>}
+            {agent.agentFramework && <span className="agd-tag">{agent.agentFramework}</span>}
+            {agent.acp?.role && <span className="agd-tag">{agent.acp.role}</span>}
+            {agent.acp?.hasGraduated && <span className="agd-tag">graduated</span>}
+            {agent.acp?.isOnline && <span className="agd-tag">online</span>}
             {agent.twitterHandle && (
               <a
                 href={`https://x.com/${agent.twitterHandle}`}
@@ -129,19 +128,19 @@ export function AgentDetailClient({ agent }: { agent: AgentDetail }) {
             <>
               <div className="agd-stat">
                 <span className="agd-stat-label">ACP revenue</span>
-                <span className="agd-stat-value mono">${Math.round(agent.acp.revenue).toLocaleString()}</span>
+                <span className="agd-stat-value">${Math.round(agent.acp.revenue).toLocaleString()}</span>
               </div>
               <div className="agd-stat">
                 <span className="agd-stat-label">Jobs</span>
-                <span className="agd-stat-value mono">{agent.acp.jobs.toLocaleString()}</span>
+                <span className="agd-stat-value">{agent.acp.jobs.toLocaleString()}</span>
               </div>
               <div className="agd-stat">
                 <span className="agd-stat-label">Success</span>
-                <span className="agd-stat-value mono">{agent.acp.successRate.toFixed(1)}%</span>
+                <span className="agd-stat-value">{agent.acp.successRate.toFixed(1)}%</span>
               </div>
               <div className="agd-stat">
                 <span className="agd-stat-label">Unique buyers</span>
-                <span className="agd-stat-value mono">{agent.acp.uniqueBuyers.toLocaleString()}</span>
+                <span className="agd-stat-value">{agent.acp.uniqueBuyers.toLocaleString()}</span>
               </div>
             </>
           )}
@@ -235,7 +234,7 @@ export function AgentDetailClient({ agent }: { agent: AgentDetail }) {
 
       <style>{`
         .agd-lead { padding: 40px 0 0; display: flex; flex-direction: column; align-items: flex-start; }
-        .agd-back { font-size: 12px; }
+        .agd-back { font-size: 15px; }
         .agd-label { margin-top: 22px; }
         .agd-title {
           margin: 12px 0 0;
@@ -254,37 +253,42 @@ export function AgentDetailClient({ agent }: { agent: AgentDetail }) {
         .agd-wallet:hover { color: var(--oxblood); }
         .agd-tags { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .agd-tag {
-          font-size: 11px;
-          letter-spacing: 0.06em;
+          font-size: 15px;
           padding: 3px 8px;
           border: 1px solid var(--rule-strong);
           color: var(--ink-soft);
         }
-        .agd-x { font-size: 12px; }
+        .agd-x { font-size: 15px; }
         .agd-check { margin-top: 22px; }
 
         .agd-stats {
           margin-top: 32px;
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-          gap: 1px;
-          background: var(--rule);
-          border: 1px solid var(--rule);
+          gap: 24px 32px;
+          padding: 24px 0 26px;
+          border-top: 1px solid var(--rule-strong);
+          border-bottom: 1px solid var(--rule);
         }
-        .agd-stat { background: var(--paper); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+        .agd-stat {  display: flex; flex-direction: column; gap: 2px; }
         /* An odd stat count leaves a hole in the 2-up phone grid — let the last one span it. */
         @media (max-width: 560px) {
           .agd-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
         }
         .agd-stat-label {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10px;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
         }
-        .agd-stat-value { font-size: 24px; line-height: 1; color: var(--ink); }
-        .agd-stat-note { font-size: 11px; color: var(--ink-faint); }
+        .agd-stat-value {
+          font-family: var(--font-display), Georgia, serif;
+          font-size: 32px;
+          font-weight: 420;
+          line-height: 1.15;
+          letter-spacing: -0.02em;
+          color: var(--ink);
+        }
+        .agd-stat-note { font-size: 15px; color: var(--ink-faint); }
 
         .agd-section { padding-top: 48px; }
         .agd-h2 { margin: 0 0 14px; font-size: clamp(22px, 2.8vw, 30px); }
@@ -299,14 +303,12 @@ export function AgentDetailClient({ agent }: { agent: AgentDetail }) {
           align-items: center;
           padding: 9px 4px;
           border-top: 1px solid var(--rule);
-          font-size: 12px;
+          font-size: 15px;
           color: var(--ink);
         }
         .agd-thead {
-          font-family: var(--font-mono), ui-monospace, monospace;
-          font-size: 10px;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
+          font-family: var(--font-text);
+          font-size: 15px;
           color: var(--ink-faint);
           border-top: none;
           border-bottom: 1px solid var(--rule-strong);
