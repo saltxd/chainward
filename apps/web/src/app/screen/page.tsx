@@ -50,7 +50,7 @@ export default function ScreenPage() {
             <div className="decode-prose">
               <h2>What you send</h2>
               <p>
-                The name of your program is enough to start. When the list is ready, a CSV with one wallet address
+                The name of your project is enough to start. When the list is ready, a CSV with one wallet address
                 per line, and the chain: Base or BNB Chain. Email it to{' '}
                 <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
               </p>

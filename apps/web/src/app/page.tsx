@@ -1,5 +1,5 @@
 /**
- * Home has one job: get a person with a rewards budget to send us their program.
+ * Home has one job: get a person with a rewards budget to send us their project.
  * The only sale so far came from someone who saw one extreme number about a
  * payout, so the page shows one before it explains anything.
  *
@@ -21,7 +21,6 @@ import {
   PressShell,
   Masthead,
   Colophon,
-  DEFILLAMA_ADAPTER,
   OnTheRecord,
   type MastLink,
 } from '@/components/press';
@@ -112,7 +111,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'What do you need from us?',
-    a: 'The name of the program, or the payout list. No keys, no wallet connection, no code in your app. We only read the public blockchain record.',
+    a: 'The name of the project, or the payout list. No keys, no wallet connection, no code in your app. We only read the public blockchain record.',
   },
   {
     q: 'What if nothing is linked?',
@@ -157,7 +156,7 @@ export default function HomePage() {
           <Masthead links={NAV} />
           <h1 className="hero-title press-display">How many of your winners are the same person?</h1>
           <p className="hero-sub">
-            Paying out points, an airdrop or trading rewards? In one program,{' '}
+            Paying out an airdrop, points or contest prizes? At one project,{' '}
             <strong>
               <Link href="/screen#sample">18,862 of the 19,900 wallets were paying each other.</Link>
             </strong>{' '}
@@ -165,16 +164,15 @@ export default function HomePage() {
             together.
           </p>
           <AskForm placement="hero" />
+          <ol className="hero-steps" aria-label="What happens next">
+            <li>You name the project.</li>
+            <li>We write back and ask for the list of wallets.</li>
+            <li>Within 48 hours of getting it, we show you which ones are linked.</li>
+          </ol>
           <p className="hero-note">
-            The first check is free. Nothing you send is published.{' '}
-            <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>Rather write? {CONTACT_EMAIL}</a>
-          </p>
-          <p className="hero-note">
-            DefiLlama counts Bankr&apos;s fees with{' '}
-            <a href={DEFILLAMA_ADAPTER} target="_blank" rel="noopener noreferrer">
-              the on-chain adapter we wrote
-            </a>
-            .
+            The first check is free, and nothing you send is published. Rather write?{' '}
+            <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>{CONTACT_EMAIL}</a>. Only one wallet?{' '}
+            <Link href="/check">Check it here</Link>.
           </p>
         </div>
         <div className="hero-film">
@@ -286,7 +284,7 @@ export default function HomePage() {
             <h2 className="press-display">A link has two ends.</h2>
             <p>
               Look at some of your winners and they seem fine, because the wallet that paid them isn&apos;t in front of
-              you. These are real wallets from the same program, picked at random.
+              you. These are real wallets from the same project, picked at random.
             </p>
             <p>The full list tied all 18,862 together. That is why we read every wallet, not a sample.</p>
           </div>
@@ -301,7 +299,7 @@ export default function HomePage() {
             <h2 className="press-display">Send the list. Get back the groups.</h2>
             <dl>
               <dt>You send</dt>
-              <dd>Your program&apos;s name, or the payout list: one wallet per line.</dd>
+              <dd>Your project&apos;s name, or the payout list: one wallet per line.</dd>
               <dt>You get, within 48 hours of the list</dt>
               <dd>Every group of linked wallets, with the transactions that tie each group together.</dd>
               <dd>Any wallet on the US sanctions list.</dd>

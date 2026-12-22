@@ -1,12 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { track } from '@/lib/track';
 import { CHAINS, CHAIN_IDS, chainQuery, parseChainParam, type RiskChainParam } from '@/lib/chains';
+import { ADDRESS_RE, takeAddress } from './carry';
 import { intakeCopy } from './intake-copy';
-
-const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 
 /**
  * The home-page checker, styled as a case-intake document. Accepts an address
@@ -22,6 +21,11 @@ export function CheckForm({ initialChain, variant = 'wallet' }: { initialChain?:
   const [error, setError] = useState('');
   const [chain, setChain] = useState<RiskChainParam>(variant === 'token' ? 'base' : (parseChainParam(initialChain) ?? 'base'));
   const copy = intakeCopy(chain, variant);
+  // Someone who pasted a wallet into the payout form finds it here.
+  useEffect(() => {
+    const carried = takeAddress();
+    if (carried) setInput(carried);
+  }, []);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

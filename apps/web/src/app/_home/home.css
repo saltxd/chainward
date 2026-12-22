@@ -123,14 +123,38 @@
 .night .hero .ask {
   margin-top: 26px;
 }
+/* What typing a name leads to, before anyone types it. */
+.night .hero-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.night .hero-steps li {
+  display: flex;
+  gap: 9px;
+  counter-increment: step;
+}
+.night .hero-steps li::before {
+  content: counter(step);
+  color: var(--oxblood);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* Already asked: the answer above says what comes next. */
+.night .hero-copy:has(.ask-done) .hero-steps {
+  display: none;
+}
 .night .hero-note {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   font-size: 16px;
   line-height: 1.5;
   color: var(--ink-faint);
-}
-.night .hero-note + .hero-note {
-  margin-top: 4px;
 }
 .night .hero-note a {
   color: var(--ink-soft);

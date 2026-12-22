@@ -1,5 +1,5 @@
-/** The adapter DefiLlama merged. The home page also names it next to the ask. */
-export const DEFILLAMA_ADAPTER = 'https://github.com/DefiLlama/dimension-adapters/pull/9906';
+/** The adapter DefiLlama merged. */
+const DEFILLAMA_ADAPTER = 'https://github.com/DefiLlama/dimension-adapters/pull/9906';
 
 /**
  * Outside proof on the homepage: who uses or cites the work, and where the paid

@@ -93,7 +93,7 @@ export default function DocsPage() {
       <h2>Check a payout list</h2>
       <p>
         Paying points, an airdrop or trading rewards to a list of wallets? Send the list before the
-        money goes out: tell us your program at <a href="/#ask">chainward.ai/#ask</a>, or email the list
+        money goes out: tell us which project is paying at <a href="/#ask">chainward.ai/#ask</a>, or email the list
         to <a href="mailto:hello@chainward.ai">hello@chainward.ai</a>, one wallet per line, on Base or
         BNB Chain. Within 48 hours of the list you get the groups of wallets that are linked, with the
         transactions that tie each group together, and any wallet on the US sanctions list. The first

@@ -67,28 +67,39 @@ describe('home page', () => {
     const { html, hero } = render();
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(hero).toMatch(/<h1[^>]*>How many of your winners are the same person\?<\/h1>/);
-    expect(plain(hero)).toContain('Paying out points, an airdrop or trading rewards?');
+    expect(plain(hero)).toContain('Paying out an airdrop, points or contest prizes?');
     // The number that makes a stranger stop, before any scrolling, and in the search result.
     expect(plain(hero)).toContain('18,862 of the 19,900 wallets were paying each other.');
     expect(HOME_DESCRIPTION).toContain('18,862 of 19,900 wallets were paying each other');
-    expect(hero).toContain('Your program');
-    expect(hero).toContain('Check it free');
+    expect(hero).toContain('Which project is paying out?');
+    expect(hero).toContain('Get a free check');
     // One field first. The contact is asked for once there is something to check.
-    expect(hero).not.toContain('Where should we answer?');
+    expect(hero).not.toContain('Where should we write to you?');
   });
 
   // The number is the claim a stranger doubts, so it can be checked where it is made.
   it('puts the proof next to the claim and the ask', () => {
     const { hero } = render();
     expect(hero).toContain('<a href="/screen#sample">18,862 of the 19,900 wallets were paying each other.</a>');
-    expect(plain(hero)).toContain("DefiLlama counts Bankr's fees with the on-chain adapter we wrote");
-    expect(hero).toContain('href="https://github.com/DefiLlama/dimension-adapters/pull/9906"');
+  });
+
+  // A reader took "Your program" for something technical: to many in crypto a program is a smart
+  // contract. The form says project, and says what happens after a name is typed.
+  it('asks for a project in plain words and says what happens next', () => {
+    const { html, hero, close } = render();
+    for (const part of [hero, close]) expect(plain(part)).not.toMatch(/\bprogram\b/i);
+    const steps = hero.match(/<ol class="hero-steps"[\s\S]*?<\/ol>/)![0];
+    expect(steps.match(/<li>/g)).toHaveLength(3);
+    expect(plain(steps)).toContain('ask for the list of wallets');
+    // Someone who only wants one wallet looked up has a way out next to the form.
+    expect(hero).toContain('<a href="/check">Check it here</a>');
+    expect(html).not.toContain('your program');
   });
 
   it('asks again at the end, and always shows an address to write to', () => {
     const { hero, close } = render();
-    expect(close).toContain('Your program');
-    expect(close).toContain('Where should we answer?');
+    expect(close).toContain('Which project is paying out?');
+    expect(close).toContain('Where should we write to you?');
     expect(hero).toContain('href="mailto:hello@chainward.ai?subject=Free%20first%20check"');
   });
 
