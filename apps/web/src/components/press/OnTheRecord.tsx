@@ -1,3 +1,6 @@
+/** The adapter DefiLlama merged. The home page also names it next to the ask. */
+export const DEFILLAMA_ADAPTER = 'https://github.com/DefiLlama/dimension-adapters/pull/9906';
+
 /**
  * Outside proof on the homepage: who uses or cites the work, and where the paid
  * checks are listed. Every line links to something a reader can check; nothing
@@ -6,7 +9,7 @@
 const ITEMS: { lead: string; href: string; rest: string }[] = [
   {
     lead: 'DefiLlama',
-    href: 'https://github.com/DefiLlama/dimension-adapters/pull/9906',
+    href: DEFILLAMA_ADAPTER,
     rest: " counts Bankr's fees with the on-chain adapter we wrote.",
   },
   {

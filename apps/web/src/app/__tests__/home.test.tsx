@@ -77,6 +77,14 @@ describe('home page', () => {
     expect(hero).not.toContain('Where should we answer?');
   });
 
+  // The number is the claim a stranger doubts, so it can be checked where it is made.
+  it('puts the proof next to the claim and the ask', () => {
+    const { hero } = render();
+    expect(hero).toContain('<a href="/screen#sample">18,862 of the 19,900 wallets were paying each other.</a>');
+    expect(plain(hero)).toContain("DefiLlama counts Bankr's fees with the on-chain adapter we wrote");
+    expect(hero).toContain('href="https://github.com/DefiLlama/dimension-adapters/pull/9906"');
+  });
+
   it('asks again at the end, and always shows an address to write to', () => {
     const { hero, close } = render();
     expect(close).toContain('Your program');
