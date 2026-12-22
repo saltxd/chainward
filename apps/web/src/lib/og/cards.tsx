@@ -3,7 +3,7 @@ import { OG_FONT } from './fonts';
 import { stampLines, type AgentCardModel, type CardTone, type DecodeCardModel, type ReportCardModel } from './model';
 
 /**
- * The share cards, drawn for satori (@vercel/og): black ground, bone text, one
+ * The share cards, drawn for satori (next/og): black ground, bone text, one
  * red thread, and the answer as one large word. Satori lays out with flexbox only, so every
  * element with more than one child sets display: flex.
  */

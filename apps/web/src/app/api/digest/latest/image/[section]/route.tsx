@@ -1,4 +1,4 @@
-import { ImageResponse } from '@vercel/og';
+import { ImageResponse } from 'next/og';
 import { acpNotReportedNote, type AcpWeekStatus } from '@chainward/common/acp-week-status';
 
 // ── Design constants ──────────────────────────────────────────────────

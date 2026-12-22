@@ -19,7 +19,7 @@ import {
 import { publicLinkPrefetch } from '@/lib/walletRoutes';
 
 // Some scrapers (notably X/Twitter) reliably fetch static OG assets but
-// silently fail on the @vercel/og dynamic Edge route. If a decode has a
+// silently fail on the next/og dynamic Edge route. If a decode has a
 // pre-rendered og.png in public/decodes/<slug>/, prefer it.
 function resolveOgImageUrl(slug: string): string {
   const staticOgPath = join(process.cwd(), 'public', 'decodes', slug, 'og.png');
