@@ -26,10 +26,11 @@ const checkCurl = `curl -X POST https://api.chainward.ai/api/risk/check \\
   -H 'Content-Type: application/json' \\
   -d '{"target":"${EXAMPLE}","chain":"base"}'`;
 
+// The example address as the check read it on 2026-12-22.
 const verdictExample = `"verdict": {
-  "label": "hold",
-  "text": "Hold",
-  "reason": "USDC balance held in a dormant wallet: Holds 5451.386272 USDC while classified dormant (no transfers in the last 30 days; holds a balance from before the window).",
+  "label": "unknown",
+  "text": "Inactive",
+  "reason": "No transfers in the last 30 days on this chain; 88 transactions sent in its lifetime.",
   "limits": "On-chain behavior only. Absence of flags is not a clearance of the counterparty."
 }`;
 
@@ -55,13 +56,17 @@ curl https://api.chainward.ai/api/paid/termix-wallets/lookup/0xb709860b8a1ce2001
 # the row itself, verdict first, for agents: 0.05 USDC over x402 (answers 402 until paid)
 curl 'https://api.chainward.ai/api/paid/termix-wallets/check?address=0xb709860b8a1ce20019f3786d6982f773912bd286'`;
 
+const mcpAdd = 'claude mcp add --transport http chainward https://api.chainward.ai/mcp';
+
 const mcpConfig = `{
   "mcpServers": {
-    "chainward": {
-      "command": "npx",
-      "args": ["-y", "chainward-mcp-server"]
-    }
+    "chainward": { "url": "https://api.chainward.ai/mcp" }
   }
+}`;
+
+const errorExample = `{
+  "success": false,
+  "error": { "code": "INVALID_TARGET", "message": "Target must be a 0x address or @handle" }
 }`;
 
 export default function DocsPage() {
@@ -83,6 +88,17 @@ export default function DocsPage() {
           verified on PayAPI Market
         </a>
         , with a settled payment behind the listing.
+      </p>
+
+      <h2>Check a payout list</h2>
+      <p>
+        Paying points, an airdrop or trading rewards to a list of wallets? Send the list before the
+        money goes out: tell us your program at <a href="/#ask">chainward.ai/#ask</a>, or email the list
+        to <a href="mailto:hello@chainward.ai">hello@chainward.ai</a>, one wallet per line, on Base or
+        BNB Chain. Within 48 hours of the list you get the groups of wallets that are linked, with the
+        transactions that tie each group together, and any wallet on the US sanctions list. The first
+        check is free. Nothing you send is published. A shared funder is a sign, not proof, that one
+        person runs the wallets. <a href="/screen">What you send and what you get</a>.
       </p>
 
       <h2>Reading a verdict</h2>
@@ -359,7 +375,7 @@ export default function DocsPage() {
       <p>
         Dataset slugs today: <code>termix-wallets</code> and{' '}
         <code>set-and-earn-week-one</code> (<code>GET /api/paid</code> lists them). About to pay
-        rewards or an airdrop to a list of wallets? <a href="/screen">Send us the list first</a>: we
+        rewards or an airdrop to a list of wallets? <a href="/#ask">Send us the list first</a>: we
         flag the wallets that share a funder. Screening one wallet at a time from your own code? The{' '}
         <a href="/wallet-api">wallet screening API</a> is free for 1,000 lookups a month with a key. To see
         a price without paying, call an endpoint with no payment:
@@ -398,23 +414,39 @@ export default function DocsPage() {
       <h2>MCP server</h2>
       <p>
         MCP (Model Context Protocol) lets an AI assistant such as Claude or Cursor call
-        outside tools. Add ChainWard to your client&apos;s MCP config:
+        outside tools. The hosted server needs no key and no install. In Claude Code:
       </p>
+      <CodeBlock>{mcpAdd}</CodeBlock>
+      <p>In a client that keeps its servers in a config file, such as Cursor:</p>
       <CodeBlock>{mcpConfig}</CodeBlock>
       <p>
-        Or run it directly with <code>npx -y chainward-mcp-server</code>. Package:{' '}
+        To run it on your own machine: <code>npx -y chainward-mcp-server</code>. Package:{' '}
         <a href="https://www.npmjs.com/package/chainward-mcp-server">
           chainward-mcp-server on npm
         </a>{' '}
         (MCP registry name <code>io.github.saltxd/chainward</code>, source on{' '}
         <a href="https://github.com/saltxd/chainward/tree/main/packages/mcp-server">GitHub</a>
-        ). Tools: <code>check_counterparty</code>, <code>lookup_agent</code>,{' '}
+        ). Tools: <code>check_counterparty</code>, <code>rug_check</code>, <code>lookup_agent</code>,{' '}
         <code>get_agent_profile</code>, <code>get_agent_economics</code>,{' '}
         <code>get_observatory_overview</code>, <code>get_top_agents</code>,{' '}
         <code>get_activity_feed</code>, <code>list_decodes</code>,{' '}
         <code>find_decodes_for_address</code>. Questions or listing requests:{' '}
         <a href="mailto:hello@chainward.ai">hello@chainward.ai</a>.
       </p>
+
+      <h2>Errors</h2>
+      <p>Every error has the same shape. Branch on <code>code</code>; <code>message</code> is for a person.</p>
+      <CodeBlock>{errorExample}</CodeBlock>
+      <ul>
+        <li><code>400</code>: something in the request is wrong. A paid route answers it before asking for money.</li>
+        <li><code>402</code>: a paid route, with its price (see above).</li>
+        <li><code>404</code>: nothing on file for that address or name.</li>
+        <li>
+          <code>429</code>: too many requests from your IP address. The limit is 100 a minute, and 60 or 30 a minute
+          on some routes; <code>Retry-After</code> says how many seconds to wait.
+        </li>
+        <li><code>503</code> or <code>504</code>: a source was down or too slow. Try again; a failed check is never charged.</li>
+      </ul>
 
       <h2>Agent monitoring (signed-in)</h2>
       <p>

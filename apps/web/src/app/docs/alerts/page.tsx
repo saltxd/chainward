@@ -47,7 +47,7 @@ const alertTypes = [
     type: 'inactivity',
     name: 'Inactivity',
     desc: 'Fires when no transactions are seen within a lookback window. Useful for catching stuck or crashed agents.',
-    setting: 'Window. Default 24 hours.',
+    setting: 'Window in hours. Default 24 hours.',
   },
   {
     type: 'new_contract',
@@ -66,15 +66,15 @@ const alertTypes = [
 const channels = [
   {
     name: 'Discord webhook',
-    desc: 'Posts to a Discord channel through its webhook URL, as an embed with the transaction details.',
+    desc: 'Posts to a Discord channel through its webhook URL (discordWebhook), as an embed with the transaction details.',
   },
   {
     name: 'Telegram',
-    desc: 'Sends a message to a Telegram chat through the ChainWard bot. Provide your chat ID.',
+    desc: 'Sends a message to a Telegram chat through the ChainWard bot. Provide your chat ID (telegramChatId).',
   },
   {
     name: 'Custom webhook',
-    desc: 'Sends a POST request with the JSON payload below to any public HTTPS URL you choose.',
+    desc: 'Sends a POST request with the JSON payload below to any public HTTPS URL you choose (webhookUrl).',
   },
 ];
 
@@ -89,7 +89,7 @@ const examplePayload = `{
   "trigger": {
     "value": 6250,
     "unit": "usd",
-    "threshold": null,
+    "threshold": 5000,
     "tx_hash": "0xabc123..."
   },
   "timestamp": "2026-03-03T14:30:00Z",
@@ -135,7 +135,8 @@ export default function AlertTypesPage() {
       <p>
         Through the API, a large transfer or gas spike alert with no threshold fires on
         every transaction, so set one. The window is the <code>lookbackWindow</code>{' '}
-        field, for example <code>&quot;24 hours&quot;</code>.
+        field, for example <code>&quot;24 hours&quot;</code>. Each channel you name needs its
+        destination in the same request, or the API answers <code>400</code>.
       </p>
 
       <h2>Delivery channels</h2>
@@ -165,9 +166,10 @@ export default function AlertTypesPage() {
           <code>failed_tx</code> and <code>new_contract</code>.
         </li>
         <li>
-          <code>trigger.unit</code> currently reads <code>usd</code> for every type and{' '}
-          <code>trigger.threshold</code> is always <code>null</code>, so read the value
-          by <code>type</code>.
+          <code>trigger.unit</code> says what the value is in: <code>usd</code>,{' '}
+          <code>percentage</code> for <code>balance_drop</code>, <code>hours</code> for{' '}
+          <code>inactivity</code>, or <code>null</code> for the two types without a value.{' '}
+          <code>trigger.threshold</code> is the number it was compared with, in the same unit.
         </li>
         <li>
           <code>tx_hash</code> is the transaction that fired the alert, or{' '}

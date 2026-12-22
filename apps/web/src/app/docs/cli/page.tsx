@@ -49,7 +49,7 @@ const commands = [
   },
   {
     name: 'chainward alerts create',
-    desc: 'Create an alert step by step: pick the agent, the alert type, the threshold and the delivery channel. Inactivity alerts can\'t be created from the CLI yet (the API rejects the request); create those in the dashboard.',
+    desc: 'Create an alert step by step: pick the agent, the alert type, the threshold and the delivery channel.',
   },
   {
     name: 'chainward watch',
@@ -75,9 +75,8 @@ export default function CliDocsPage() {
       <p>You&apos;ll need an API key. If you don&apos;t have one yet:</p>
       <ol>
         <li>
-          Go to <a href="https://chainward.ai">chainward.ai</a>
+          Go to <a href="/login">chainward.ai/login</a>, connect your wallet and sign in (one signature, no fee)
         </li>
-        <li>Connect your wallet and sign in</li>
         <li>
           Open <a href="/settings">Settings</a>, click Generate key, give it read and
           write scopes (write is needed to add or remove agents and create alerts), then

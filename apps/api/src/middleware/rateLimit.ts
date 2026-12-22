@@ -115,7 +115,9 @@ export function rateLimit(options: RateLimitOptions) {
     c.header('X-RateLimit-Reset', String(Math.ceil((now + windowSec * 1000) / 1000)));
 
     if (currentCount >= max) {
-      throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Please try again later.');
+      // A refused request counts too, so only a quiet window clears it.
+      const retryAfter = { 'Retry-After': String(windowSec) };
+      throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Please try again later.', undefined, retryAfter);
     }
 
     await next();
