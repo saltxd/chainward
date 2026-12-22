@@ -166,8 +166,8 @@ export default function HomePage() {
           <AskForm placement="hero" />
           <ol className="hero-steps" aria-label="What happens next">
             <li>You name the project.</li>
-            <li>We write back and ask for the list of wallets.</li>
-            <li>Within 48 hours of getting it, we show you which ones are linked.</li>
+            <li>We read its payouts on the blockchain, or ask for the list.</li>
+            <li>You see which wallets are linked.</li>
           </ol>
           <p className="hero-note">
             The first check is free, and nothing you send is published. Rather write?{' '}

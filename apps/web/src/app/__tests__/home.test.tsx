@@ -90,7 +90,8 @@ describe('home page', () => {
     for (const part of [hero, close]) expect(plain(part)).not.toMatch(/\bprogram\b/i);
     const steps = hero.match(/<ol class="hero-steps"[\s\S]*?<\/ol>/)![0];
     expect(steps.match(/<li>/g)).toHaveLength(3);
-    expect(plain(steps)).toContain('ask for the list of wallets');
+    // Most payouts can be read from public data, so sending a list is not a condition.
+    expect(plain(steps)).toContain('We read its payouts on the blockchain, or ask for the list.');
     // Someone who only wants one wallet looked up has a way out next to the form.
     expect(hero).toContain('<a href="/check">Check it here</a>');
     expect(html).not.toContain('your program');
