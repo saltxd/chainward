@@ -906,3 +906,41 @@
   align-items: center;
   gap: 14px 20px;
 }
+
+/* ── On paper ──────────────────────────────────────────────────────────────
+   Browsers drop backgrounds in print, so bone type would come out near white.
+   Ink on white instead, without the menu, the form and the footer links. */
+@media print {
+  .press {
+    --paper: #fff;
+    --paper-2: #fff;
+    --paper-3: #f4f0e8;
+    --ink: #1b1815;
+    --ink-soft: #3e372d;
+    --ink-faint: #5b5142;
+    --rule: #cfc5b0;
+    --rule-strong: #8b8069;
+    --thread: #8c1a20;
+    --oxblood: #8c1a20;
+    --oxblood-bright: #8c1a20;
+    --seal: #2f5d3a;
+    --gold: #5b5142;
+    --gold-text: #1b1815;
+    color-scheme: light;
+    min-height: 0;
+  }
+  .press nav,
+  .press form,
+  .press .ph-colophon-links {
+    display: none;
+  }
+  .press h2,
+  .press h3 {
+    break-after: avoid;
+  }
+  .press tr,
+  .press li,
+  .press figure {
+    break-inside: avoid;
+  }
+}

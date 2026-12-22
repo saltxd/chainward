@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SAMPLE_SPLIT as SPLIT } from './sample';
+import { SamplePdfLink } from './sample-pdf-link';
 import './sample-page.css';
 
 // The page a program gets back, filled in with a list anyone can check: every figure
@@ -112,20 +113,28 @@ export function SamplePage() {
           ))}
         </ul>
 
-        <h3>What we can&apos;t tell you</h3>
-        <p>
-          Who is behind a wallet. On BNB Chain most of the money came through an exchange, which hides who withdrew
-          it. That is why links by timing are marked apart from links by transfer.
-        </p>
-
-        <h3>What you could do next</h3>
-        <p>
-          Hold the wallets linked by a transfer and check them when they claim. Look through the ones linked by timing
-          before you decide. Pay the rest.
-        </p>
+        <div className="paper-close">
+          <div>
+            <h3>What we can&apos;t tell you</h3>
+            <p>
+              Who is behind a wallet. On BNB Chain most of the money came through an exchange, which hides who
+              withdrew it. That is why links by timing are marked apart from links by transfer.
+            </p>
+          </div>
+          <div>
+            <h3>What you could do next</h3>
+            <p>
+              Hold the wallets linked by a transfer and check them when they claim. Look through the ones linked by
+              timing before you decide. Pay the rest.
+            </p>
+          </div>
+        </div>
       </div>
       <p className="sample-after">
         With it comes a file with every wallet, its group, and the transactions behind each link.
+      </p>
+      <p className="sample-after">
+        Someone else decides? <SamplePdfLink />
       </p>
     </section>
   );

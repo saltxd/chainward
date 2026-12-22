@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SamplePage } from '../sample-page';
+import { SAMPLE_PDF } from '../sample-pdf-link';
 
 const decode = readFileSync(join(process.cwd(), '../../deliverables/termix-on-chain/decode.md'), 'utf8');
 const html = renderToStaticMarkup(<SamplePage />);
@@ -33,5 +34,12 @@ describe('sample page', () => {
   it('says what it cannot tell, and uses no em dashes', () => {
     expect(text).toContain("What we can't tell you");
     expect(html).not.toContain('—');
+  });
+
+  it('offers the sheet as a file that is there', () => {
+    expect(html).toContain(`href="${SAMPLE_PDF}"`);
+    const file = readFileSync(join(process.cwd(), 'public', SAMPLE_PDF));
+    expect(file.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(file.length).toBeLessThan(400_000);
   });
 });
