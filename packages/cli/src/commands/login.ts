@@ -9,8 +9,8 @@ export async function loginCommand() {
   const existing = getConfig();
   if (!existing?.apiKey) {
     console.log(`  ${chalk.bold('No API key?')} Get one in 30 seconds:\n`);
-    console.log(`  1. Go to ${chalk.cyan('chainward.ai')}`);
-    console.log(`  2. Connect wallet → Settings → Generate Key`);
+    console.log(`  1. Go to ${chalk.cyan('chainward.ai/login')} and sign in with your wallet`);
+    console.log(`  2. Open Settings and generate a key (read and write)`);
     console.log(`  3. Paste it here\n`);
   }
 

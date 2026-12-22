@@ -76,7 +76,9 @@ export interface CreateAlertInput {
   wallet: string;
   chain?: string;
   type: string;
+  /** USD for large_transfer, gas_spike and idle_balance; percent for balance_drop; hours of silence for inactivity. */
   threshold?: number;
+  /** Default: the unit the alert type is measured in. */
   thresholdUnit?: string;
   /** Postgres interval string ("7 days", "24 hours"): the window for balance_drop and inactivity, the idle time for idle_balance. */
   lookbackWindow?: string;
@@ -200,6 +202,13 @@ class TransactionsResource {
   }
 }
 
+/** The unit each alert type is measured in. An inactivity alert has no threshold unless its hours are given as one. */
+function defaultUnit(input: CreateAlertInput): string | undefined {
+  if (input.type === 'balance_drop') return 'percentage';
+  if (input.type === 'inactivity') return input.threshold === undefined ? undefined : 'hours';
+  return 'usd';
+}
+
 class AlertsResource {
   constructor(private client: ChainWard) {}
 
@@ -209,7 +218,7 @@ class AlertsResource {
       chain: input.chain ?? 'base',
       alertType: input.type,
       thresholdValue: input.threshold?.toString(),
-      thresholdUnit: input.thresholdUnit ?? 'usd',
+      thresholdUnit: input.thresholdUnit ?? defaultUnit(input),
       lookbackWindow: input.lookbackWindow,
       channels: input.channels,
       webhookUrl: input.webhookUrl,
