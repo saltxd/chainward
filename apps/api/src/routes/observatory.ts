@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { sql } from 'drizzle-orm';
-import { ObservatoryService } from '@chainward/observatory';
+import { ObservatoryService, walletRows } from '@chainward/observatory';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
 import { readJson } from '../lib/readJson.js';
@@ -95,7 +95,7 @@ observatory.get('/economics/:wallet', async (c) => {
       COUNT(*) AS tx_count_30d,
       COUNT(*) FILTER (WHERE status = 'failed') AS failed_tx_30d
     FROM transactions
-    WHERE LOWER(wallet_address) = LOWER(${wallet})
+    WHERE ${walletRows(wallet)}
       AND timestamp >= NOW() - INTERVAL '30 days'
   `);
   const gas = (gasRows as unknown as Array<Record<string, unknown>>)[0] ?? {};

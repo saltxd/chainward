@@ -9,6 +9,7 @@ import type { HealthInputs } from './healthScore-formula.js';
 import { Worker, type Job } from 'bullmq';
 import { createQueue, syncSchedules } from '../lib/queue.js';
 import { sql } from 'drizzle-orm';
+import { walletRows } from '@chainward/observatory';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
 import { logger } from '../lib/logger.js';
@@ -30,7 +31,7 @@ async function loadInputs(db: ReturnType<typeof getDb>, walletAddress: string): 
     active AS (
       SELECT DISTINCT date_trunc('hour', timestamp) AS h
       FROM transactions
-      WHERE LOWER(wallet_address) = LOWER(${walletAddress})
+      WHERE ${walletRows(walletAddress)}
         AND timestamp >= ${weekAgo}::timestamptz
     )
     SELECT
@@ -48,7 +49,7 @@ async function loadInputs(db: ReturnType<typeof getDb>, walletAddress: string): 
       COUNT(*) FILTER (WHERE status = 'failed')::float
         / NULLIF(COUNT(*), 0)::float * 100 AS failure_rate
     FROM transactions
-    WHERE LOWER(wallet_address) = LOWER(${walletAddress})
+    WHERE ${walletRows(walletAddress)}
       AND timestamp >= ${weekAgo}::timestamptz
   `);
   const failureRate = parseFloat(
@@ -95,7 +96,7 @@ async function loadInputs(db: ReturnType<typeof getDb>, walletAddress: string): 
     WITH daily AS (
       SELECT date_trunc('day', timestamp) AS d, COUNT(*) AS c
       FROM transactions
-      WHERE LOWER(wallet_address) = LOWER(${walletAddress})
+      WHERE ${walletRows(walletAddress)}
         AND timestamp >= ${weekAgo}::timestamptz
       GROUP BY d
     )

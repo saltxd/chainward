@@ -3,6 +3,7 @@ import type { Database } from '@chainward/db';
 import { isCurrentAcpRow, joinAcpObservatoryPage } from './acpLink.js';
 import type IORedis from 'ioredis';
 import { publicRowsSql as publicRows } from './spamFilter.js';
+import { walletRows } from './walletRows.js';
 import { movedValueSql as movedValue } from './contractCalls.js';
 import { diversifyFeed, type FeedItem } from './feed.js';
 import { summarizeRoster, type RosterRow, type RosterSummary } from './roster.js';
@@ -469,6 +470,8 @@ export class ObservatoryService {
 
       const wallet = String(agent.wallet_address);
       const agentId = Number(agent.id);
+      // A constant, not NOW(): the planner then skips the older chunks (about 300) instead of opening each.
+      const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
       // 2-5. Once the agent is resolved, the four downstream queries are
       // independent — run them concurrently to cut detail-page latency.
@@ -493,8 +496,8 @@ export class ObservatoryService {
               timestamp,
               SUM(CAST(balance_usd AS numeric)) AS total
             FROM balance_snapshots
-            WHERE LOWER(wallet_address) = LOWER(${wallet})
-              AND timestamp >= NOW() - INTERVAL '30 days'
+            WHERE ${walletRows(wallet)}
+              AND timestamp >= ${monthAgo}::timestamptz
             GROUP BY day, timestamp
           ) per_snapshot
           GROUP BY day
@@ -506,7 +509,7 @@ export class ObservatoryService {
           SELECT timestamp, direction, token_symbol, amount_usd, gas_cost_usd,
                  tx_hash, tx_type, status
           FROM transactions
-          WHERE LOWER(wallet_address) = LOWER(${wallet})
+          WHERE ${walletRows(wallet)}
             ${publicRows('transactions')}
           ORDER BY timestamp DESC
           LIMIT 50
