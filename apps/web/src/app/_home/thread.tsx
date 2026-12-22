@@ -39,10 +39,13 @@ export function Thread({ knots, narrow }: { knots: Knot[]; narrow?: Knot[] }) {
     let above: number[] = [];
     let frame = 0;
     let near = false;
+    /** Measuring walks the whole curve, so a thread waits until it is about to be seen. */
+    let stale = true;
 
     const measure = () => {
       const { width: w, height: h } = el.getBoundingClientRect();
       if (!w || !h) return;
+      stale = false;
       el.setAttribute('viewBox', `0 0 ${w} ${h}`);
       const d = threadPath(w < 860 && narrow ? narrow : knots, w, h);
       paths.forEach((p) => p.setAttribute('d', d));
@@ -71,10 +74,13 @@ export function Thread({ knots, narrow }: { knots: Knot[]; narrow?: Knot[] }) {
     };
     const seen = new IntersectionObserver(([entry]) => {
       near = !!entry?.isIntersecting;
+      if (near && stale) measure();
       kick();
     }, { rootMargin: '20% 0px' });
     seen.observe(box);
     const sized = new ResizeObserver(() => {
+      stale = true;
+      if (!near) return;
       measure();
       paint();
     });

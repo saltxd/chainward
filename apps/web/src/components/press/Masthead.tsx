@@ -30,7 +30,7 @@ export function Masthead({ links = DEFAULT_LINKS, brandHref = '/' }: MastheadPro
   return (
     <header className="ph-mast">
       <div className="ph-mast-row">
-        <Link href={brandHref} className="ph-name" aria-label="ChainWard, home">
+        <Link href={brandHref} className="ph-name" aria-label="ChainWard.ai, home">
           ChainWard<span className="ph-name-tld">.ai</span>
         </Link>
         <nav className="ph-nav" aria-label="Primary">

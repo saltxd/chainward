@@ -23,6 +23,33 @@ export function sceneAt(p: number): SceneState & { photo: number } {
   };
 }
 
+async function fetchParts() {
+  const [res, { parseField }, { createScene }] = await Promise.all([
+    fetch('/story/termix-field.bin'),
+    import('./field'),
+    import('./scene'),
+  ]);
+  if (!res.ok) throw new Error(`wallet field: ${res.status}`);
+  return { bytes: await res.arrayBuffer(), parseField, createScene };
+}
+
+/** Runs `then` when the page has loaded and the browser is idle. Returns the way to call it off. */
+function whenSettled(then: () => void): () => void {
+  let idle = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const wait = () => {
+    if ('requestIdleCallback' in window) idle = window.requestIdleCallback(then, { timeout: 4000 });
+    else timer = setTimeout(then, 1500); // Safari
+  };
+  if (document.readyState === 'complete') wait();
+  else window.addEventListener('load', wait, { once: true });
+  return () => {
+    window.removeEventListener('load', wait);
+    if (idle) window.cancelIdleCallback(idle);
+    clearTimeout(timer);
+  };
+}
+
 /** The picture's own geometry: where the ring of men sits in it, as fractions of its height and width. */
 const PHOTO = { x: 0.495, y: 0.464, r: 0.41, aspect: 16 / 9 };
 
@@ -86,21 +113,24 @@ export function Ring({ children }: { children: ReactNode }) {
         pointer,
       };
       scene.draw(state);
-      if (near && !still) frame = requestAnimationFrame(paint);
+      if (near && !still && s.show > 0) frame = requestAnimationFrame(paint);
     };
     const kick = () => {
       if (!frame) frame = requestAnimationFrame(paint);
     };
 
-    const load = async () => {
+    // The page's first second belongs to the first screen. The wallets are fetched once the
+    // page has settled, and the scene is built (the heavy part) when the visitor first scrolls.
+    let parts: ReturnType<typeof fetchParts> | null = null;
+    const fetched = () => (parts ??= fetchParts());
+    let built = false;
+    const build = async () => {
+      if (built) return;
+      built = true;
       try {
-        const [res, { parseField }, { createScene }] = await Promise.all([
-          fetch('/story/termix-field.bin'),
-          import('./field'),
-          import('./scene'),
-        ]);
-        if (!res.ok || gone) return;
-        scene = createScene(cv, parseField(await res.arrayBuffer()));
+        const { bytes, parseField, createScene } = await fetched();
+        if (gone) return;
+        scene = createScene(cv, parseField(bytes));
         el.dataset.scene = scene ? 'on' : 'off';
         measure();
         kick();
@@ -108,15 +138,12 @@ export function Ring({ children }: { children: ReactNode }) {
         el.dataset.scene = 'off'; // the picture and the words carry the story alone
       }
     };
+    const unsettle = whenSettled(() => void fetched().catch(() => {}));
 
-    let asked = false;
     const seen = new IntersectionObserver(
       ([entry]) => {
         near = !!entry?.isIntersecting;
-        if (near && !asked) {
-          asked = true;
-          void load();
-        }
+        if (near && window.scrollY > 0) void build();
         kick();
       },
       { rootMargin: '60% 0px' },
@@ -137,7 +164,9 @@ export function Ring({ children }: { children: ReactNode }) {
       pointer.want = 0;
     };
     const onScroll = () => {
-      if (near) kick();
+      if (!near) return;
+      void build();
+      kick();
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerleave', leave);
@@ -145,6 +174,7 @@ export function Ring({ children }: { children: ReactNode }) {
     measure();
     return () => {
       gone = true;
+      unsettle();
       cancelAnimationFrame(frame);
       seen.disconnect();
       sized.disconnect();

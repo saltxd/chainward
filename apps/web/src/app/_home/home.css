@@ -251,7 +251,7 @@
 }
 .night .ring-in .ring-number {
   font-size: clamp(76px, 15svh, 158px);
-  font-weight: 380;
+  font-weight: 400;
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.045em;
   line-height: 0.95;
@@ -291,11 +291,12 @@
   font-size: 15px;
   color: var(--ink-faint);
 }
-.night .ring-loop td {
+.night .ring-loop :is(th, td) {
   padding: 3px 11px;
   border-top: 1px solid var(--rule);
 }
-.night .ring-loop td:first-child {
+.night .ring-loop th {
+  font-weight: inherit;
   color: var(--ink-faint);
 }
 
