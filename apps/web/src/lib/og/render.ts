@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { ImageResponse } from '@vercel/og';
+import { ImageResponse } from 'next/og';
 import { loadOgFonts } from './fonts';
 
 /**
