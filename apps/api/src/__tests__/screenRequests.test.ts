@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Hono } from 'hono';
+import { parseScreenRequest, screenRequestPayload } from '../lib/screenRequest.js';
+
+const used = vi.hoisted(() => new Map<string, Set<string>>());
+vi.mock('../lib/redis.js', () => {
+  const bucket = (key: string) => used.get(key) ?? used.set(key, new Set()).get(key)!;
+  const redis = {
+    zrem: async (key: string, member: string) => bucket(key).delete(member),
+    pipeline: () => {
+      const queued: Array<() => unknown> = [];
+      const p = {
+        zremrangebyscore: () => (queued.push(() => 0), p),
+        zcard: (key: string) => (queued.push(() => bucket(key).size), p),
+        zadd: (key: string, _score: number, member: string) => (queued.push(() => bucket(key).add(member)), p),
+        expire: () => (queued.push(() => 1), p),
+        exec: async () => queued.map((q) => [null, q()]),
+      };
+      return p;
+    },
+  };
+  return { getRedis: () => redis };
+});
+
+const { screenRequests } = await import('../routes/screenRequests.js');
+const { handleError } = await import('../middleware/errorHandler.js');
+
+const app = new Hono();
+app.onError(handleError);
+app.route('/api/screen/requests', screenRequests);
+
+const ID = '123456789012345678';
+const good = { program: 'Example Points', contact: 'ops@example.org', website: '' };
+const ask = (body: unknown, ip = '203.0.113.7') =>
+  app.request('/api/screen/requests', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+
+const discord = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
+const sent = () => JSON.parse(String(discord.mock.calls.at(-1)![1].body)) as { content: string; allowed_mentions: unknown };
+
+beforeEach(() => {
+  used.clear();
+  discord.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', discord);
+  vi.stubEnv('DIGEST_DISCORD_WEBHOOK', 'https://discord.test/hook');
+  vi.stubEnv('LEAD_DISCORD_USER_ID', ID);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe('POST /api/screen/requests', () => {
+  it('delivers a request to the ops channel and pings the one configured person', async () => {
+    const res = await ask(good);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true });
+    expect(sent().content).toContain('`Example Points`');
+    expect(sent().content).toContain('`ops@example.org`');
+    expect(sent().allowed_mentions).toEqual({ parse: [], users: [ID] });
+  });
+
+  it('takes a Telegram name', async () => {
+    expect((await ask({ ...good, contact: '@example_ops' })).status).toBe(200);
+    expect(sent().content).toContain('_(telegram)_');
+  });
+
+  it.each([
+    ['no program', { ...good, program: ' ' }, 'program'],
+    ['a program that is too long', { ...good, program: 'x'.repeat(201) }, 'program'],
+    ['a contact nobody can answer', { ...good, contact: 'call me' }, 'contact'],
+    ['a missing contact', { program: 'Example' }, 'contact'],
+    ['a body that is not JSON', 'nope', 'program'],
+  ])('refuses %s and sends nothing', async (_name, body, field) => {
+    const res = await ask(body);
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(await res.json())).toContain(`"field":"${field}"`);
+    expect(discord).not.toHaveBeenCalled();
+  });
+
+  it('answers a bot as if it worked, and sends nothing', async () => {
+    const res = await ask({ ...good, website: 'https://spam.example' });
+    expect(res.status).toBe(200);
+    expect(discord).not.toHaveBeenCalled();
+  });
+
+  // The page only says "we have it" on a 200, and shows the email address otherwise.
+  it.each([
+    ['Discord refuses it', () => discord.mockResolvedValue(new Response(null, { status: 500 }))],
+    ['Discord is unreachable', () => discord.mockRejectedValue(new Error('timeout'))],
+    ['no webhook is configured', () => vi.stubEnv('DIGEST_DISCORD_WEBHOOK', '')],
+  ])('says it failed when %s, and does not use up the visitor’s allowance', async (_name, fail) => {
+    fail();
+    for (let i = 0; i < 6; i++) expect((await ask(good)).status).toBe(502);
+  });
+
+  it('stops one client after five in an hour, and lets others through', async () => {
+    for (let i = 0; i < 5; i++) expect((await ask(good)).status).toBe(200);
+    expect((await ask(good)).status).toBe(429);
+    expect((await ask(good, '203.0.113.8')).status).toBe(200);
+    expect(discord).toHaveBeenCalledTimes(6);
+  });
+
+  it('stops everyone together after forty in an hour', async () => {
+    for (let i = 0; i < 40; i++) expect((await ask(good, `198.51.100.${i}`)).status).toBe(200);
+    expect((await ask(good, '198.51.100.99')).status).toBe(429);
+    expect(discord).toHaveBeenCalledTimes(40);
+  });
+});
+
+describe('screen request message', () => {
+  it('keeps what a visitor typed inside code spans, with no way to ping anyone', () => {
+    const parsed = parseScreenRequest({ program: '@everyone `x`\n**now** <@1>', contact: 'a_b_c_d' });
+    if (parsed.kind !== 'request') throw new Error('refused');
+    const p = screenRequestPayload(parsed.request);
+    expect(p.allowed_mentions).toEqual({ parse: [] });
+    expect(p.content.replace(/`[^`\n]*`/g, '')).not.toMatch(/@|\*\*now\*\*/);
+  });
+
+  it('ignores a mention id that is not one', () => {
+    const request = { program: 'Example', contact: 'a@b.co', contactMethod: 'email' as const };
+    expect(screenRequestPayload(request, '@everyone')).toEqual(screenRequestPayload(request));
+  });
+});

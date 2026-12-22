@@ -118,6 +118,10 @@ spec:
                   name: {{ .Values.externalSecret }}
                   key: DIGEST_DISCORD_WEBHOOK
                   optional: true
+            # Discord user pinged when someone asks for a payout check on the home
+            # page. Empty: the message is posted without a ping.
+            - name: LEAD_DISCORD_USER_ID
+              value: {{ .Values.api.leadDiscordUserId | quote }}
             # Coinbase CDP x402 facilitator (optional). When both are set the API
             # settles through CDP first, which lists the paid routes in the x402
             # Bazaar; PayAI stays the fallback. Startup-time fallback only; a CDP

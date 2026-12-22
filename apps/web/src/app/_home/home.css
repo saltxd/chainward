@@ -1,0 +1,1050 @@
+/* The home page (app/page.tsx): black, bone and one red thread, in light mode too.
+   Scoped to .press.night; the shared parts (masthead, check form, record) keep
+   their press.css look on these tokens. */
+
+.press.night {
+  --paper: #0a0a0a;
+  --paper-2: #131312;
+  --paper-3: #1c1b1a;
+  --ink: #ece5d8;
+  --ink-soft: #b9af9e;
+  --ink-faint: #938979;
+  --rule: #27231e;
+  --rule-strong: #453e34;
+  /* The thread as drawn, and the same red light enough to read as text (6.1:1). */
+  --thread: #c5212c;
+  --oxblood: #ec6a5e;
+  --oxblood-bright: #f4867a;
+  --oxblood-wash: rgba(236, 106, 94, 0.1);
+  --seal: #86b590;
+  --gold: #b9af9e;
+  --gold-text: #ece5d8;
+  --sev-high: #ec6a5e;
+  --sev-medium: #d6a24e;
+  --sev-low: #93a6c9;
+  --sev-info: #938979;
+  color-scheme: dark;
+  overflow-x: clip;
+}
+body:has(.press.night) {
+  background: #0a0a0a;
+}
+.night .press-display {
+  font-weight: 420;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+}
+.night p {
+  text-wrap: pretty;
+}
+.night .press-link {
+  font-family: var(--font-text);
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.night a:focus-visible,
+.night summary:focus-visible,
+.night button:focus-visible {
+  outline: 2px solid var(--oxblood);
+  outline-offset: 4px;
+}
+.night .ph-nav a {
+  font-family: var(--font-text);
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.night .ph-dateline {
+  margin-top: 90px;
+}
+
+/* ── Pictures and loops ─────────────────────────────────────────────────── */
+.night .film {
+  position: absolute;
+  inset: 0;
+}
+.night .film img,
+.night .film video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.night .film video {
+  opacity: 0;
+  transition: opacity 0.5s linear;
+}
+.night .film video.film-on {
+  opacity: 1;
+}
+.night .still {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ── The thread ─────────────────────────────────────────────────────────── */
+.night .thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.night .thread path {
+  fill: none;
+  stroke-dasharray: var(--drawn, 0) var(--len, 1);
+}
+.night .thread-line {
+  stroke: var(--thread);
+  stroke-width: 2.4;
+}
+.night .thread-shine {
+  stroke: #ff8a80;
+  stroke-width: 0.7;
+  opacity: 0.55;
+}
+.night .thread-glow {
+  stroke: var(--thread);
+  stroke-width: 9;
+  opacity: 0.12;
+}
+
+/* ── Hero ───────────────────────────────────────────────────────────────── */
+/* The question stays on two lines on large screens. */
+@media (min-width: 1480px) {
+  .night .press-wrap {
+    max-width: min(1400px, 82vw);
+  }
+}
+.night .hero {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+}
+.night .hero-copy {
+  position: relative;
+  z-index: 2;
+}
+.night .hero-title {
+  margin: clamp(22px, 5.4svh, 64px) 0 0;
+  max-width: 13em;
+  font-size: clamp(43px, 6.5cqw, 104px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.032em;
+}
+.night .hero-sub {
+  margin: 22px 0 0;
+  max-width: 37em;
+  font-size: clamp(18px, 1.5cqw, 21px);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.night .hero .ask {
+  margin-top: 26px;
+}
+.night .hero-note {
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+.night .hero-note a {
+  color: var(--ink-soft);
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 3px;
+}
+.night .hero-note a:hover {
+  color: var(--oxblood);
+}
+/* The film's upper third is bare wall, so the words stand on it. On narrow screens
+   the frame is wider than the screen and stays on the man who turns around. */
+.night .hero-film {
+  --w: max(100cqw, 960px);
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 0.5625);
+  margin-top: calc(var(--w) * -0.172);
+  margin-left: calc((100cqw - var(--w)) * 0.46);
+  mix-blend-mode: lighten;
+  filter: brightness(1.28);
+  -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 26%, #000 88%, transparent);
+}
+.night .torch {
+  position: absolute;
+  left: -21cqw;
+  top: -21cqw;
+  width: 42cqw;
+  height: 42cqw;
+  min-width: 420px;
+  min-height: 420px;
+  /* Fades to black, which color-dodge leaves alone: fading to transparent draws a dotted rim in WebKit. */
+  background: radial-gradient(closest-side, rgb(148 142 134), rgb(74 71 67) 45%, #000);
+  mix-blend-mode: color-dodge;
+  will-change: transform;
+  animation: torch-walk 17s ease-in-out infinite alternate;
+}
+.night .torch--held {
+  animation: none;
+}
+@keyframes torch-walk {
+  from { transform: translate3d(12cqw, 33cqw, 0); }
+  to { transform: translate3d(92cqw, 30cqw, 0); }
+}
+
+/* ── The ask ────────────────────────────────────────────────────────────── */
+.night .ask {
+  max-width: 560px;
+}
+.night .ask:has(.ask-field + .ask-field),
+.night .ask--both {
+  max-width: 860px;
+}
+.night .ask-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+.night .ask-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.night .ask-field + .ask-field {
+  animation: ask-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ask-in {
+  from { opacity: 0; transform: translateX(-14px); }
+}
+.night .ask label {
+  display: block;
+  font-size: 16px;
+  color: var(--ink-soft);
+}
+/* The line you write on is the thread. */
+.night .ask input {
+  width: 100%;
+  padding: 7px 0 9px;
+  border: 0;
+  border-bottom: 2px solid var(--thread);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 23px;
+  line-height: 1.3;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.night .ask input::placeholder {
+  color: var(--ink-faint);
+  opacity: 0.85;
+}
+.night .ask input:focus-visible {
+  border-bottom-color: var(--oxblood-bright);
+  box-shadow: 0 1px 0 var(--oxblood-bright);
+}
+.night .ask-go {
+  flex: none;
+  padding: 15px 26px 16px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--thread);
+  color: #fff;
+  font-family: var(--font-text);
+  font-size: 20px;
+  font-weight: 560;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.night .ask-go:hover {
+  background: #dd2f39;
+}
+.night .ask-go:active {
+  transform: translateY(1px);
+}
+.night .ask-go:disabled {
+  background: #6d2026;
+  cursor: progress;
+}
+.night .ask-error {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--oxblood-bright);
+}
+.night .ask-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.night .ask-done {
+  max-width: 640px;
+  outline: none;
+}
+.night .ask-done p {
+  margin: 8px 0 0;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.night .ask-done .ask-done-lead {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.night .ask-done a {
+  color: var(--oxblood);
+}
+
+/* ── The ring ───────────────────────────────────────────────────────────── */
+.night .orbit {
+  position: relative;
+}
+.night .ring-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+/* The ring of men fills 41% of the picture's height around (49.5%, 46.4%). ring.tsx
+   sets the same place in pixels, so the points start exactly on the men. */
+.night .ring-photo {
+  --r: min(38.5svh, 30vw);
+  --y: 51.5svh;
+  position: absolute;
+  width: calc(var(--r) * 4.336);
+  height: calc(var(--r) * 2.439);
+  left: calc(50% - var(--r) * 2.146);
+  top: calc(var(--y) - var(--r) * 1.132);
+  max-width: none;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(closest-side at 49.5% 47%, #000 82%, transparent 118%);
+  mask-image: radial-gradient(closest-side at 49.5% 47%, #000 82%, transparent 118%);
+}
+.night .ring-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.night .ring-steps {
+  position: relative;
+  z-index: 2;
+  margin-top: -100svh;
+  pointer-events: none;
+}
+.night .ring-step {
+  height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 3svh 20px 0;
+  text-align: center;
+  view-timeline: --step block;
+}
+.night .ring-in {
+  width: min(48svh, 36vw, 500px);
+  position: relative;
+  text-shadow: 0 0 22px #0a0a0a, 0 0 6px #0a0a0a;
+}
+/* Keeps the words readable when the crowd fills the screen. */
+.night .ring-in::before {
+  content: '';
+  position: absolute;
+  inset: -22% -30%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(10 10 10 / 0.94) 58%, transparent);
+}
+.night .ring-in h2 {
+  margin: 0;
+  font-size: clamp(29px, 4.3svh, 44px);
+  text-wrap: nowrap;
+}
+.night .ring-in h2 span {
+  display: block;
+}
+.night .ring-in p {
+  margin: 14px 0 0;
+  font-size: clamp(17px, 2.2svh, 20px);
+  line-height: 1.42;
+  color: var(--ink-soft);
+}
+.night .ring-in .ring-number {
+  font-size: clamp(76px, 15svh, 158px);
+  font-weight: 380;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  margin-inline: -1em;
+}
+.night .ring-in .ring-number--red {
+  color: #ff5a55;
+}
+/* The ordinary wallets gather above these words. */
+.night .ring-step--last .ring-in {
+  margin-top: 13svh;
+}
+.night .ring-step--last .ring-in::before {
+  content: none;
+}
+.night .ring-source {
+  pointer-events: auto;
+}
+.night .ring-source a {
+  color: var(--oxblood);
+  text-underline-offset: 3px;
+}
+.night .ring-source span {
+  display: block;
+  font-size: 15px;
+  color: var(--ink-faint);
+}
+.night .ring-loop {
+  margin: 20px auto 0;
+  border-collapse: collapse;
+  font-size: 18px;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+.night .ring-loop caption {
+  padding-bottom: 5px;
+  font-size: 15px;
+  color: var(--ink-faint);
+}
+.night .ring-loop td {
+  padding: 3px 11px;
+  border-top: 1px solid var(--rule);
+}
+.night .ring-loop td:first-child {
+  color: var(--ink-faint);
+}
+
+/* Each step holds in the middle of the ring while it is read. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .night .ring-in {
+      animation: ring-hold linear both;
+      animation-timeline: --step;
+      animation-range: cover 0% cover 100%;
+    }
+    .night .ring-step--last .ring-in {
+      animation-name: ring-hold-last;
+    }
+    @keyframes ring-hold {
+      0% { transform: translateY(-100svh); opacity: 0; }
+      32% { opacity: 0; }
+      42% { opacity: 1; }
+      58% { opacity: 1; }
+      68% { opacity: 0; }
+      100% { transform: translateY(100svh); opacity: 0; }
+    }
+    @keyframes ring-hold-last {
+      0% { transform: translateY(-100svh); opacity: 0; }
+      32% { opacity: 0; }
+      42% { opacity: 1; }
+      50% { transform: none; }
+      100% { transform: none; opacity: 1; }
+    }
+  }
+}
+
+/* ── How they give themselves away ──────────────────────────────────────── */
+.night .tells {
+  position: relative;
+  padding: 120px 0 40px;
+}
+.night .tells-title {
+  position: relative;
+  margin: 0 auto 70px;
+  padding: 0 20px;
+  max-width: 12em;
+  font-size: clamp(36px, 5vw, 68px);
+  text-align: center;
+}
+.night .tell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+  align-items: center;
+  margin-bottom: 9vw;
+}
+.night .tell--flip {
+  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+}
+.night .tell--flip .tell-pic {
+  order: 2;
+}
+.night .tell-pic {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, #000 70%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+.night .tell--flip .tell-pic {
+  -webkit-mask-image: linear-gradient(270deg, #000 70%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(270deg, #000 70%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
+}
+.night .tell-pic .still {
+  height: 100%;
+  object-fit: cover;
+}
+.night .tell-copy {
+  position: relative;
+  padding: 0 6vw 0 2.5vw;
+}
+.night .tell--flip .tell-copy {
+  padding: 0 2.5vw 0 max(40px, calc((100vw - 1100px) / 2));
+}
+.night .tell-copy h3 {
+  margin: 0;
+  white-space: nowrap;
+  font-size: clamp(38px, 4.6vw, 66px);
+}
+.night .tell-copy p {
+  margin: 16px 0 0;
+  max-width: 23em;
+  font-size: clamp(19px, 1.55vw, 22px);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.night .tell-copy strong {
+  color: var(--ink);
+  font-weight: 560;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .night .tell-pic .still,
+    .night .real .still {
+      animation: lean-in linear both;
+      animation-timeline: view();
+    }
+    /* The hand comes down; the money is handed over. */
+    .night .tell-pic--puppet .still { animation-name: reach-down; }
+    .night .tell-pic--money .still { animation-name: hand-over; }
+    @keyframes lean-in {
+      from { transform: scale(1.12); }
+      to { transform: scale(1); }
+    }
+    @keyframes reach-down {
+      from { transform: scale(1.22) translateY(-9%); }
+      to { transform: scale(1.06) translateY(2%); }
+    }
+    @keyframes hand-over {
+      from { transform: scale(1.16) translateX(6%) rotate(-1.4deg); }
+      to { transform: scale(1.08) translateX(-3%) rotate(0.8deg); }
+    }
+  }
+}
+
+/* ── What you send, what you get ────────────────────────────────────────── */
+.night .give {
+  position: relative;
+  padding: 60px 0 110px;
+}
+.night .give-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+  gap: 72px;
+  align-items: center;
+}
+.night .give h2,
+.night .asked h2 {
+  margin: 0;
+  font-size: clamp(34px, 4.4vw, 58px);
+}
+.night .give dl {
+  margin: 30px 0 0;
+}
+.night .give dt {
+  margin-top: 26px;
+  font-size: 17px;
+  color: var(--oxblood);
+}
+.night .give dd {
+  margin: 0;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 20px;
+  line-height: 1.42;
+  color: var(--ink);
+}
+.night .give-proof {
+  position: relative;
+}
+.night .give-proof .still {
+  width: 128%;
+  max-width: none;
+  margin-left: -10%;
+  opacity: 0.8;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent);
+  mask-image: radial-gradient(closest-side, #000 45%, transparent);
+}
+.night .sheet {
+  position: relative;
+  margin: -21% 0 0 6%;
+  padding: 22px 26px 18px;
+  background: #ddd3c0;
+  color: #1b1815;
+  box-shadow: 0 30px 70px rgb(0 0 0 / 0.75);
+  transform: rotate(-1.2deg);
+}
+.night .sheet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.night .sheet th {
+  padding: 0 14px 8px 0;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+  color: #5b5142;
+  border-bottom: 1px solid #1b1815;
+}
+.night .sheet td {
+  padding: 11px 14px 11px 0;
+  border-bottom: 1px solid #bfb399;
+  vertical-align: baseline;
+  font-size: 16px;
+  line-height: 1.38;
+  color: #3e372d;
+}
+.night .sheet td:first-child {
+  width: 3.2em;
+  font-size: 27px;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  color: #1b1815;
+}
+.night .sheet td b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  color: #8c1a20;
+}
+.night .sheet figcaption {
+  margin-top: 13px;
+  font-size: 15px;
+  color: #5b5142;
+}
+.night .sheet a {
+  color: #8c1a20;
+}
+
+/* ── Who the money was for ──────────────────────────────────────────────── */
+.night .real {
+  position: relative;
+  overflow: hidden;
+}
+.night .real .still {
+  width: 93%;
+  margin-left: 13%;
+  height: auto;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 84%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(transparent, #000 20%, #000 84%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+.night .real .press-wrap {
+  position: absolute;
+  inset: 12% 0 auto;
+}
+.night .real h2 {
+  margin: 0;
+  max-width: 5.7em;
+  font-size: clamp(40px, 5.2vw, 88px);
+}
+.night .real p {
+  margin: 20px 0 0;
+  max-width: 17em;
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* ── Before you ask ─────────────────────────────────────────────────────── */
+.night .asked {
+  position: relative;
+  padding: 90px 0 210px;
+}
+.night .asked-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 10fr) minmax(0, 13fr);
+  gap: 80px;
+}
+.night .asked details {
+  border-top: 1px solid var(--rule);
+}
+.night .asked details:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.night .asked summary {
+  padding: 19px 34px 19px 0;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  font-size: 23px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.night .asked summary::-webkit-details-marker {
+  display: none;
+}
+.night .asked summary::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: 1.35em;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--thread);
+  border-bottom: 2px solid var(--thread);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.night .asked details[open] summary::after {
+  transform: translateY(4px) rotate(225deg);
+}
+.night .asked details p {
+  margin: -5px 0 24px;
+  max-width: 34em;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.night .otr {
+  margin-top: 46px;
+  border-top: 0;
+  padding-top: 0;
+}
+.night .otr-label {
+  font-family: var(--font-text);
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.night .otr-list li {
+  font-size: 18px;
+}
+
+/* ── The end of the thread ──────────────────────────────────────────────── */
+.night .cut {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+}
+/* The photographed thread crosses the frame at 50.5% of its height; the frame hangs
+   so that it crosses the screen above the words. */
+.night .cut-film {
+  inset: auto;
+  left: 0;
+  top: calc(max(100vw, 1100px) * -0.1);
+  width: max(100%, 1100px);
+  height: auto;
+  aspect-ratio: 1280 / 704;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: linear-gradient(transparent 18%, #000 36%, #000 82%, transparent);
+  mask-image: linear-gradient(transparent 18%, #000 36%, #000 82%, transparent);
+}
+.night .cut-copy {
+  position: relative;
+  z-index: 2;
+  padding-top: calc(max(100vw, 1100px) * 0.345);
+  padding-bottom: 80px;
+}
+.night .cut h2 {
+  margin: 0;
+  font-size: clamp(44px, 7vw, 108px);
+  line-height: 0.98;
+}
+.night .close-sub {
+  margin: 18px 0 30px;
+  max-width: 34em;
+  font-size: clamp(18px, 1.6vw, 21px);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* The free check is the site's own tool; here it wears the page's serif. */
+.night .intake {
+  max-width: none;
+  background: var(--paper-2);
+  border-color: var(--rule-strong);
+  box-shadow: none;
+}
+.night .intake-head {
+  background: transparent;
+  color: var(--ink-faint);
+  border-bottom-color: var(--rule);
+}
+.night .intake :is(.intake-head, .intake-head-file, .intake-field-label, .intake-field-hint, .intake-hint, .intake-chain, .press-btn) {
+  font-family: var(--font-text);
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.night .intake-head-file b {
+  color: inherit;
+  letter-spacing: 0;
+  opacity: 1;
+}
+
+/* ── For everyone else ──────────────────────────────────────────────────── */
+.night .also {
+  padding-top: 100px;
+}
+.night .also h2 {
+  margin: 0;
+  font-size: clamp(26px, 2.9vw, 38px);
+  line-height: 1.12;
+}
+.night .also p,
+.night .also dd {
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.night .also > * + * {
+  margin-top: 84px;
+}
+.night .also-check {
+  display: grid;
+  grid-template-columns: minmax(0, 10fr) minmax(0, 13fr);
+  gap: 60px;
+  align-items: start;
+  scroll-margin-top: 40px;
+}
+.night .also-check p {
+  margin: 16px 0 0;
+}
+.night .also-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+}
+.night .filings {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+.night .filings a {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+  color: inherit;
+  text-decoration: none;
+}
+.night .filings time {
+  padding-top: 0.5em;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+.night .filings b {
+  display: block;
+  font-size: clamp(21px, 2vw, 26px);
+  line-height: 1.18;
+  transition: color 0.15s;
+}
+.night .filings a:hover b {
+  color: var(--oxblood);
+}
+.night .filings-sub {
+  display: block;
+  margin-top: 6px;
+  max-width: 48em;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.night .also-doors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+}
+.night .also-doors h2,
+.night .also-read h2 {
+  font-size: clamp(23px, 2.2vw, 29px);
+}
+.night .also-doors p {
+  margin: 12px 0 14px;
+}
+.night .also-read dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  margin: 22px 0 0;
+}
+.night .also-read dt {
+  font-size: 20px;
+  color: var(--ink);
+}
+.night .also-read dd {
+  margin: 6px 0 0;
+}
+.night .also-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 30px;
+  margin-top: 26px;
+}
+.night .also-recent .recent {
+  margin-top: 0;
+}
+
+/* ── Narrow screens ─────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .night .hero-sub {
+    margin-top: 18px;
+  }
+  .night .ask-fields {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .night .ask-go {
+    padding: 16px 20px 17px;
+  }
+  .night .hero-film {
+    margin-top: calc(var(--w) * -0.185);
+  }
+  .night .ring-photo {
+    --r: min(40vw, 20svh);
+    --y: 27svh;
+  }
+  .night .ring-step {
+    align-items: end;
+    padding: 0 20px 6svh;
+  }
+  .night .ring-in {
+    width: min(100%, 440px);
+  }
+  .night .ring-in h2 {
+    font-size: clamp(24px, 8.2vw, 44px);
+  }
+  .night .ring-in::before {
+    inset: -8% -10%;
+    background: linear-gradient(transparent, rgb(10 10 10 / 0.9) 22%, rgb(10 10 10 / 0.9) 85%, transparent);
+  }
+  .night .ring-step--last .ring-in {
+    margin-top: 0;
+  }
+  .night .ring-in .ring-number {
+    font-size: clamp(76px, 25vw, 120px);
+  }
+  .night .tells {
+    padding-top: 80px;
+  }
+  .night .tells-title {
+    margin-bottom: 40px;
+  }
+  .night .tell,
+  .night .tell--flip {
+    grid-template-columns: 1fr;
+    margin-bottom: 64px;
+  }
+  .night .tell--flip .tell-pic {
+    order: 0;
+  }
+  .night .tell .tell-pic,
+  .night .tell--flip .tell-pic {
+    -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
+    -webkit-mask-composite: source-over;
+    mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
+    mask-composite: add;
+  }
+  .night .tell-copy,
+  .night .tell--flip .tell-copy {
+    padding: 0 38px 0 34px;
+  }
+  .night .give {
+    padding: 30px 0 70px;
+  }
+  .night .give-grid,
+  .night .asked-grid,
+  .night .also-check {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+  .night .give-copy,
+  .night .asked-grid > div {
+    padding-right: 22px;
+  }
+  .night .sheet {
+    margin-left: 0;
+    padding: 18px 18px 15px;
+  }
+  .night .real {
+    padding-top: 230px;
+  }
+  .night .real .press-wrap {
+    inset: 40px 0 auto;
+  }
+  .night .real h2 {
+    max-width: 8em;
+  }
+  .night .real .still {
+    width: 780px;
+    max-width: none;
+    margin-left: calc(50% - 470px);
+  }
+  .night .asked {
+    padding: 60px 0 150px;
+  }
+  .night .cut {
+    min-height: 0;
+  }
+  .night .cut-film {
+    left: auto;
+    right: -210px;
+    width: max(1000px, 100vw + 230px);
+    top: -56px;
+  }
+  .night .cut-copy {
+    padding-top: calc(max(1000px, 100vw + 230px) * 0.448 - 42px);
+    padding-bottom: 50px;
+  }
+  .night .also-doors,
+  .night .also-read dl {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .night .also-read dl {
+    gap: 24px;
+  }
+  .night .filings a {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night .torch {
+    animation: none;
+    transform: translate3d(46cqw, 32cqw, 0);
+  }
+  .night .ask-field + .ask-field {
+    animation: none;
+  }
+}

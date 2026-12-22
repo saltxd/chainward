@@ -66,6 +66,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The home page's pictures and films. A changed file needs a new name or a day's wait.
+        source: '/story/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+      {
         // Override Next.js's default ISR Cache-Control (s-maxage=N, stale-while-revalidate=31535700)
         // The year-long SWR window meant Cloudflare served year-stale pages.
         // 60s fresh + 60s SWR keeps the audit close to live without hammering the upstreams.

@@ -54,6 +54,8 @@ redis:
 api:
   replicas: 2
   port: 8000
+  # Set per install; quote it, it is longer than a YAML number can hold exactly.
+  leadDiscordUserId: ""
   resources:
     requests:
       cpu: 100m

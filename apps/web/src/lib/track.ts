@@ -18,7 +18,10 @@ export type TrackEvent =
   | 'brief_paid'
   | 'paid_file_bought'
   | 'paid_file_lookup'
-  | 'watch_cta_click';
+  | 'watch_cta_click'
+  | 'ask_start'
+  | 'ask_sent'
+  | 'ask_failed';
 
 export type TrackData = Record<string, string | number | boolean>;
 

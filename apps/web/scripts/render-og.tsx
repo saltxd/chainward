@@ -3,20 +3,21 @@
  * /api/.../og routes, so a static PNG and its route never drift apart.
  *
  *   pnpm --filter @chainward/web og:render default          public/chainward-og-card.png
+ *   pnpm --filter @chainward/web og:render home             public/story/og.png
  *   pnpm --filter @chainward/web og:render decodes [slug…]  public/decodes/<slug>/og.png
  *                                                            (no slugs: every decode that already has one)
- *   pnpm --filter @chainward/web og:render all              both of the above
+ *   pnpm --filter @chainward/web og:render all              all of the above
  *   pnpm --filter @chainward/web og:render preview <dir>    sample report, decode and default cards into <dir>
  *
  * Runs from apps/web (the pnpm filter does that): fonts and decodes resolve from process.cwd().
  */
 import { existsSync, readdirSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import type { RiskReport } from '../src/lib/api';
 import { getDecodeBySlug } from '../src/lib/decodes';
-import { DecodeCard, DefaultCard, OG_SIZE, ReportCard } from '../src/lib/og/cards';
+import { DecodeCard, DefaultCard, HomeCard, OG_SIZE, ReportCard } from '../src/lib/og/cards';
 import { decodeCard, reportCard } from '../src/lib/og/model';
 import { cardResponse } from '../src/lib/og/render';
 
@@ -40,6 +41,12 @@ function staticDecodeSlugs(): string[] {
 
 async function renderDefault(): Promise<void> {
   await renderTo(join(PUBLIC_DIR, 'chainward-og-card.png'), <DefaultCard />, OG_SIZE.default);
+}
+
+async function renderHome(): Promise<void> {
+  const picture = await readFile(join(process.cwd(), 'scripts/story/og-queue.jpg'));
+  const card = <HomeCard picture={`data:image/jpeg;base64,${picture.toString('base64')}`} />;
+  await renderTo(join(PUBLIC_DIR, 'story', 'og.png'), card, OG_SIZE.default);
 }
 
 async function renderDecodes(slugs: string[]): Promise<void> {
@@ -126,11 +133,15 @@ switch (command) {
   case 'default':
     await renderDefault();
     break;
+  case 'home':
+    await renderHome();
+    break;
   case 'decodes':
     await renderDecodes(rest);
     break;
   case 'all':
     await renderDefault();
+    await renderHome();
     await renderDecodes([]);
     break;
   case 'preview':
@@ -138,6 +149,6 @@ switch (command) {
     await renderPreview(rest[0]);
     break;
   default:
-    console.error('usage: og:render default | decodes [slug…] | all | preview <dir>');
+    console.error('usage: og:render default | home | decodes [slug…] | all | preview <dir>');
     process.exit(2);
 }
