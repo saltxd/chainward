@@ -31,9 +31,12 @@ export function AskForm({
   const [open, setOpen] = useState(both);
   const [error, setError] = useState<{ field: 'program' | 'wallet' | 'contact' | 'send'; text: string } | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [ready, setReady] = useState(false);
   const programRef = useRef<HTMLInputElement>(null);
   const contactRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setReady(true), []);
 
   const named = program.trim().length >= 2;
   const stage: AskStage = state === 'done' ? 3 : named && readContact(contact) ? 2 : named ? 1 : 0;
@@ -115,11 +118,8 @@ export function AskForm({
     <form
       className={`ask${both ? ' ask--both' : ''}`}
       onSubmit={submit}
-      // Pressed before the page is ready, a plain form would reload with the contact in the URL.
-      // The site's CSP refuses this target, so nothing happens and nothing typed is lost.
-      action={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}
+      // Should the browser ever send this itself, the contact must not end up in the URL.
       method="post"
-      encType="text/plain"
       noValidate
       aria-label="Ask for a free first check"
     >
@@ -187,7 +187,8 @@ export function AskForm({
             onChange={(e) => setWebsite(e.target.value)}
           />
         </div>
-        <button type="submit" className="ask-go" disabled={state === 'sending'}>
+        {/* Off until the page is ready: pressed earlier, the browser would reload and lose what was typed. */}
+        <button type="submit" className="ask-go" disabled={!ready || state === 'sending'} aria-busy={state === 'sending'}>
           {state === 'sending' ? 'Sending…' : open ? 'Send it' : 'Get a free check'}
         </button>
       </div>

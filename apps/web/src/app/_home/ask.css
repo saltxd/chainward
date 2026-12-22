@@ -69,7 +69,7 @@
 .press .ask-go:active {
   transform: translateY(1px);
 }
-.press .ask-go:disabled {
+.press .ask-go[aria-busy='true'] {
   background: #6d2026;
   cursor: progress;
 }

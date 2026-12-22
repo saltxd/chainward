@@ -114,7 +114,13 @@ describe('home page', () => {
     const { html } = render();
     const forms = html.match(/<form class="ask[^>]*>/g)!;
     expect(forms).toHaveLength(2);
-    for (const form of forms) expect(form).toContain('method="post"');
+    for (const form of forms) {
+      expect(form).toContain('method="post"');
+      // Chrome calls a form with a mailto: target "not secure".
+      expect(form).not.toContain('action=');
+    }
+    // Off until the page can handle a press, so nothing typed is lost to a reload.
+    expect(html.match(/<button type="submit" class="ask-go" disabled=""/g)).toHaveLength(2);
   });
 
   // The free check covers two chains. A program elsewhere should still ask, so
