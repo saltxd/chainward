@@ -20,7 +20,8 @@
         "0x0b26b588916ebba1173aebde531ecfc947d5bc54",
         "0xc2096a12ebe0944f4d39e59979f485afd92d850a",
         "0xa97bf7836f8a08f9ed91d41453d371493fae8d10",
-        "0xe5cec77934a9aa7a5c63692965a1f07ab933ad29"
+        "0xe5cec77934a9aa7a5c63692965a1f07ab933ad29",
+        "0x15104a9ce0f08a8f0075a0869ae80e795fe0feb7"
       ]
     },
     {
@@ -872,6 +873,9 @@
       "fbi-binance-list-52-days-later"
     ],
     "0xe5cec77934a9aa7a5c63692965a1f07ab933ad29": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x15104a9ce0f08a8f0075a0869ae80e795fe0feb7": [
       "fbi-binance-list-52-days-later"
     ],
     "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432": [
