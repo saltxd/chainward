@@ -9,6 +9,8 @@ seoTitle: "FBI Binance Address List: None of 608 ETH Wallets Has Spent"
 
 # The FBI Listed 628 Addresses. Not One of the 608 Ethereum Wallets Has Ever Spent.
 
+> **Counted again on December 22, 2026:** seven of these wallets have since spent, and 92% of the ETH has left. Exact-match blocking is no longer enough. [Read the new count](/decodes/fbi-binance-list-52-days-later).
+
 **Everything here is MEASURED at Ethereum block 26,316,390, 2026-11-01 00:40:35 UTC**, unless labelled CLAIMED. Quantities, nonces and block numbers do not move. Dollar figures do: they are quotes at 2026-11-01 00:47 UTC, with ETH at $2,257.57, BTC at $77,554 and SOL at $95.57.
 
 On 31 October 2026 the FBI published an alert attributing the theft of more than $6 billion from Binance, "on or about October 29, 2026", to actors it tracks as **TraderTraitor**. With the USSS and IRS-CI it asked a named list of private companies to do something specific:

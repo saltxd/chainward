@@ -1,6 +1,29 @@
 {
   "decodes": [
     {
+      "slug": "fbi-binance-list-52-days-later",
+      "title": "The FBI Listed 628 Addresses. 92% of the ETH Has Left. The Listed Bitcoin Hasn't Moved.",
+      "subtitle": "Seven wallets sent 505,665 ETH to 44 others. None of the 44 is on the FBI's list. All 44 are on a free one.",
+      "date": "2026-12-22",
+      "url": "https://chainward.ai/decodes/fbi-binance-list-52-days-later",
+      "addresses": [
+        "0xf5aaadf3bd81f81b97b4389b5c6c6242d8c8f421",
+        "0x79e70d139fc05aa75f75611fdf2680e9952b544a",
+        "0x54401f80da97893a15d43566184635b6674bc942",
+        "0x897c80d1a9729e94460e2bd93178bd5215158df3",
+        "0xc887af690e0301cd4edbbce8f8d31b4ec65b286a",
+        "0x8532fa14acaf483729c449b8458aeddb900543d4",
+        "0x03b0ee5d82990cff1bda48651ac3e436d1a020ea",
+        "0x36bc9924471b814d5f099ea7999dae97019f1818",
+        "0x15bb5a2e77f9a50668d42cdd1bc22f254089d1b0",
+        "0x68a7e620e1a2c58f3047e02ae41056ab336ece9b",
+        "0x0b26b588916ebba1173aebde531ecfc947d5bc54",
+        "0xc2096a12ebe0944f4d39e59979f485afd92d850a",
+        "0xa97bf7836f8a08f9ed91d41453d371493fae8d10",
+        "0xe5cec77934a9aa7a5c63692965a1f07ab933ad29"
+      ]
+    },
+    {
       "slug": "erc8004-base-registry",
       "title": "Base's ERC-8004 Registry Is 90% One Platform, and Most of Its Five Stars Come in Pairs",
       "subtitle": "Base added 1.07M agent IDs since Oct 1; 98% are Central City passports. Its 123,072 ratings are all 5 stars, almost all from 8 key pairs.",
@@ -808,6 +831,49 @@
     }
   ],
   "byAddress": {
+    "0xf5aaadf3bd81f81b97b4389b5c6c6242d8c8f421": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x79e70d139fc05aa75f75611fdf2680e9952b544a": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x54401f80da97893a15d43566184635b6674bc942": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x897c80d1a9729e94460e2bd93178bd5215158df3": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0xc887af690e0301cd4edbbce8f8d31b4ec65b286a": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x8532fa14acaf483729c449b8458aeddb900543d4": [
+      "fbi-binance-list-52-days-later",
+      "binance-7702-delegation"
+    ],
+    "0x03b0ee5d82990cff1bda48651ac3e436d1a020ea": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x36bc9924471b814d5f099ea7999dae97019f1818": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x15bb5a2e77f9a50668d42cdd1bc22f254089d1b0": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x68a7e620e1a2c58f3047e02ae41056ab336ece9b": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0x0b26b588916ebba1173aebde531ecfc947d5bc54": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0xc2096a12ebe0944f4d39e59979f485afd92d850a": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0xa97bf7836f8a08f9ed91d41453d371493fae8d10": [
+      "fbi-binance-list-52-days-later"
+    ],
+    "0xe5cec77934a9aa7a5c63692965a1f07ab933ad29": [
+      "fbi-binance-list-52-days-later"
+    ],
     "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432": [
       "erc8004-base-registry",
       "bsc-erc8004-registry",
@@ -963,9 +1029,6 @@
       "x402-on-base"
     ],
     "0x0000000000be226afde21672a5e4adc45692e69d": [
-      "binance-7702-delegation"
-    ],
-    "0x8532fa14acaf483729c449b8458aeddb900543d4": [
       "binance-7702-delegation"
     ],
     "0x31635438e2aa090a6e40afe91bd1c0452f3bbd73": [
