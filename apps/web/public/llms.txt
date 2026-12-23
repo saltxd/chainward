@@ -1,11 +1,12 @@
 # ChainWard
 
-> How many of your winners are the same person? Before a program pays points, an airdrop or trading rewards to a list of wallets, ChainWard finds the wallets that are linked and shows the transactions that tie them together. The first check is free. ChainWard also checks a single address before you pay it, on Base and BNB Chain, free on the web and by API.
+> How many of your winners are the same person? Before a project pays out points, an airdrop or trading rewards to a list of wallets, ChainWard finds the linked (sybil) wallets and shows the transactions that tie them together. The first check is free. ChainWard also checks a single address before you pay it, on Base and BNB Chain, free on the web and by API.
 
 ## Check a payout list (first check free)
 
-- Send the name of the program, or the payout list (one wallet per line), at https://chainward.ai/#ask or to hello@chainward.ai. Base and BNB Chain.
-- Within 48 hours of the list: every group of linked wallets with the transactions that tie it together, any wallet on the US OFAC sanctions list, and a one-page summary. The list is not published or shared. After the first check each list is quoted by the size of the payout. Details: https://chainward.ai/screen
+- Send the name of the project, or the payout list (one wallet per line), at https://chainward.ai/#ask or to hello@chainward.ai. Base and BNB Chain.
+- Free first check, within 48 hours of the list: one page with how many wallets on it are linked, the clearest groups, and what you could do about them. The list is not published or shared.
+- Full check, if you want it: a file with every wallet and its group, the transactions behind each link, and any wallet on the US OFAC sanctions list. One fixed price, agreed before we start and paid when it is delivered, never a cut of the payout. Details: https://chainward.ai/screen
 - A shared funder is a sign, not proof, that one person runs the wallets: teams, families and services fund wallets too. The result is a list to review, not a ban list.
 
 ## Check an address (free)

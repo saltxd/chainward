@@ -36,11 +36,11 @@ describe('plainCallout', () => {
     expect(plainCallout({ ...base, plain: '   ' })).toBeNull();
   });
 
-  it('points at the address check by default', () => {
+  it('points at the home page by default, and says what is there', () => {
     expect(plainCallout({ ...base, plain: ' Most of it loops. ' })).toEqual({
       text: 'Most of it loops.',
       href: '/',
-      cta: 'Paste an address: should you pay it? →',
+      cta: 'Paying out a list of wallets? We check the first one free →',
     });
   });
 
