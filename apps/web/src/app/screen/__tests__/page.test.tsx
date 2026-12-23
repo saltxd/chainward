@@ -23,11 +23,12 @@ describe('/screen', () => {
     expect(text).toContain('Check a payout list before you pay it');
   });
 
-  // Same terms as the home page: a free first check, then a quote per list.
-  // No per-wallet rate: the price follows the size of the payout.
+  // Same terms as the home page: a free first page, then one fixed price per list.
+  // "By the size of the payout" read like a percentage, so the page says it isn't one.
   it('states the free first check and how a list is priced', () => {
     expect(text).toContain('The first check of your first list is free');
-    expect(text).toContain('quoted by the size of the payout');
+    expect(text).toContain('one fixed price, agreed before we start');
+    expect(text).toContain('never a cut of the payout');
     expect(text).toContain('paid on delivery');
     expect(text).not.toMatch(/per wallet/);
     expect(text).toMatch(/USDC/);
@@ -41,7 +42,7 @@ describe('/screen', () => {
   // Fulfilment reads each address from public blockchain nodes, so the page can
   // promise not to publish or share the list, not that it stays private.
   it('promises only what fulfilment can keep', () => {
-    expect(text).toContain("We don't publish or share your list");
+    expect(text).toContain("We don't publish or share your list, your project's name or what we find.");
     expect(text).not.toMatch(/stays private|privately/i);
   });
 

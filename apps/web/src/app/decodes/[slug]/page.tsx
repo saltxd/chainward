@@ -111,6 +111,12 @@ export default async function DecodePage({ params }: PageProps) {
               <Link href={plain.href} prefetch={publicLinkPrefetch(plain.href)} className="da-plain-cta">
                 {plain.cta}
               </Link>
+              {/* The readers we want most run a payout; the form is at the end of a long page. */}
+              {!/^\/(screen)?$/.test(plain.href) && (
+                <a href="#list-ask" className="da-plain-cta">
+                  Paying out to a list? Check it free →
+                </a>
+              )}
             </aside>
           )}
 
@@ -139,7 +145,7 @@ export default async function DecodePage({ params }: PageProps) {
 
           <footer className="da-footer press-measure">
             <Link href="/decodes" className="press-link">
-              ← All decodes
+              ← All findings
             </Link>
           </footer>
         </article>
@@ -196,6 +202,8 @@ export default async function DecodePage({ params }: PageProps) {
           color: var(--ink);
         }
         .da-plain-cta {
+          display: inline-block;
+          margin-right: 26px;
           font-family: var(--font-text);
           font-size: 16px;
           color: var(--oxblood);

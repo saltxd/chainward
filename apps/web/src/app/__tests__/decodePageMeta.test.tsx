@@ -18,7 +18,7 @@ import DecodePage, { generateMetadata } from '../decodes/[slug]/page';
 import { metadata as indexMetadata } from '../decodes/page';
 import { getAllDecodes, getDecodeBySlug, searchDescription } from '@/lib/decodes';
 
-const feed = { 'application/rss+xml': [{ url: 'https://chainward.ai/decodes/feed.xml', title: 'ChainWard Decodes' }] };
+const feed = { 'application/rss+xml': [{ url: 'https://chainward.ai/decodes/feed.xml', title: 'ChainWard Findings' }] };
 
 // A decode with a plain summary, so the snippet and the social cards differ.
 const slug = getAllDecodes().find((d) => d.plain?.trim())!.slug;

@@ -5,11 +5,13 @@
  *
  * It tells the story with one picture and one red thread: a queue of identical
  * men waiting to be paid (hero), the same queue from above, a circle, which
- * breaks into the 19,900 wallets of a published investigation (Ring), how often
- * that happens (Queues), how linked wallets give themselves away, why a spot
- * check misses them (TwoEnds), what a program sends and gets, the usual
- * questions, and the form at the end of the thread. Nothing follows it: the free
- * wallet check has its own page (/check).
+ * breaks into the 19,900 wallets of a published investigation (Ring), the same
+ * page for the reader's own list, how often it happens (Queues), how linked
+ * wallets give themselves away, the usual questions, and the form at the end of
+ * the thread. Nothing follows it: the free wallet check has its own page (/check).
+ *
+ * The person we want runs an airdrop or a contest and calls this a sybil check,
+ * so the word is here, next to what it means.
  *
  * The page is black in light mode too (PressShell tone="night"): the film is.
  * Motion is an extra everywhere: without JavaScript, WebGL or motion the same
@@ -25,13 +27,12 @@ import {
   OnTheRecord,
   type MastLink,
 } from '@/components/press';
-import { HOME_DESCRIPTION, HOME_OG_IMAGE, HOME_TITLE, SITE_DESCRIPTION, SITE_URL } from '@/lib/siteCopy';
+import { HOME_DESCRIPTION, HOME_OG_IMAGE, HOME_SEARCH_TITLE, HOME_TITLE, SITE_DESCRIPTION, SITE_URL } from '@/lib/siteCopy';
 import { AskForm } from './_home/ask-form';
 import { CONTACT_EMAIL } from './_home/ask';
 import { Cut } from './_home/cut';
-import { TwoEnds } from './_home/two-ends';
 import { Film, Torch } from './_home/film';
-import { Follow } from './_home/follow';
+import { AskLink, Follow } from './_home/follow';
 import { CIRCLED, READ, STRAIGHT } from './_home/queues';
 import { Queues } from './_home/queues-view';
 import { Ring } from './_home/ring';
@@ -41,7 +42,7 @@ import './_home/home.css';
 // The home page owns the site's canonical URL; the root layout sets none, so
 // other pages don't inherit it.
 export const metadata: Metadata = {
-  title: { absolute: HOME_TITLE },
+  title: { absolute: HOME_SEARCH_TITLE },
   description: HOME_DESCRIPTION,
   alternates: { canonical: `${SITE_URL}/` },
   openGraph: {
@@ -110,7 +111,7 @@ const GROUPS = [
 const QUESTIONS: { q: string; a: string }[] = [
   {
     q: 'What does it cost?',
-    a: 'The first check is free. After that each list is quoted by the size of the payout, and you pay when it is delivered. No account, no subscription.',
+    a: 'The first check is free: one page with how many wallets on your list are linked, and the clearest groups. The full check has one fixed price, agreed before we start and paid when it is delivered. Never a cut of the payout. No account, no subscription.',
   },
   {
     q: 'What do you need from us?',
@@ -121,8 +122,12 @@ const QUESTIONS: { q: string; a: string }[] = [
     a: `Then that is what we tell you. It was the answer at ${STRAIGHT} of the ${READ.length} projects we read in December. The first check costs you nothing either way.`,
   },
   {
-    q: 'Will you publish what you find?',
-    a: "No. We don't publish or share your list. The results go only to you.",
+    q: 'Will you write about us?',
+    a: "No. We don't publish or share your project's name, your list or what we find. The results go only to you. The investigations on this site are separate: we picked those projects ourselves, from public data.",
+  },
+  {
+    q: 'Is this a sybil check?',
+    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We look for the links between them: the same funder, the same moments, the same place the money ends up.',
   },
   {
     q: 'Does a link prove it is one person?',
@@ -135,16 +140,14 @@ const QUESTIONS: { q: string; a: string }[] = [
 ];
 
 // The thread, section by section. Each one starts where the one before it ended.
-const T_OFTEN: Knot[] = [[0.5, 0], [0.93, 0.2], [0.93, 0.72], [0.5, 1]];
-const T_OFTEN_NARROW: Knot[] = [[0.5, 0], [0.97, 0.08], [0.97, 1]];
+const T_GIVE: Knot[] = [[0.5, 0], [0.47, 0.5], [0.5, 1]];
+const T_GIVE_NARROW: Knot[] = [[0.5, 0], [0.97, 0.05], [0.97, 1]];
+const T_OFTEN: Knot[] = [[0.5, 0], [0.98, 0.13], [0.98, 0.91], [0.5, 1]];
+const T_OFTEN_NARROW: Knot[] = [[0.97, 0], [0.97, 1]];
 const T_TELLS: Knot[] = [[0.5, 0], [0.8, 0.075], [0.585, 0.2], [0.43, 0.44], [0.59, 0.7], [0.5, 0.92], [0.52, 1]];
 const T_TELLS_NARROW: Knot[] = [[0.97, 0], [0.97, 0.36], [0.03, 0.44], [0.03, 0.68], [0.97, 0.76], [0.97, 1]];
-const T_ENDS: Knot[] = [[0.52, 0], [0.69, 0.16], [0.69, 0.7], [0.52, 1]];
-const T_ENDS_NARROW: Knot[] = [[0.97, 0], [0.97, 1]];
-const T_GIVE: Knot[] = [[0.52, 0], [0.47, 0.5], [0.985, 1]];
-const T_GIVE_NARROW: Knot[] = [[0.97, 0], [0.97, 1]];
-const T_ASKED: Knot[] = [[0.985, 0], [0.985, 0.74], [-0.02, 1]];
-const T_ASKED_NARROW: Knot[] = [[0.97, 0], [0.97, 0.7], [-0.04, 1]];
+const T_ASKED: Knot[] = [[0.52, 0], [0.985, 0.1], [0.985, 0.8], [-0.02, 1]];
+const T_ASKED_NARROW: Knot[] = [[0.97, 0], [0.97, 0.9], [-0.04, 1]];
 
 /** The free check used to sit at the end of this page, and links to /#check are still out there. */
 const OLD_CHECK_LINK = "if(location.hash==='#check')location.replace('/check')";
@@ -162,21 +165,27 @@ export default function HomePage() {
             <Masthead links={NAV} />
             <h1 className="hero-title press-display">How many of your winners are the same person?</h1>
             <p className="hero-sub">
-              Paying out an airdrop, points or contest prizes? At one project,{' '}
+              Paying out an airdrop, points or contest prizes?{' '}
+              <span className="hero-what">
+                We run a sybil check on your list before the money goes out: which wallets are linked, and the
+                transactions that tie them together.{' '}
+              </span>
+              At one project,{' '}
               <strong>
                 <Link href="/screen#sample">18,862 of the 19,900 wallets were paying each other.</Link>
-              </strong>{' '}
-              We find the linked ones on your list before the money goes out, and show you the transactions that tie them
-              together.
+              </strong>
             </p>
             <AskForm placement="hero" />
+          </div>
+          <div className="press-wrap hero-next">
             <ol className="hero-steps" aria-label="What happens next">
               <li>You name the project.</li>
               <li>We read its payouts on the blockchain, or ask for the list.</li>
               <li>You see which wallets are linked.</li>
             </ol>
             <p className="hero-note">
-              The first check is free, and nothing you send is published. Rather write?{' '}
+              The first check is free. We don&apos;t publish your project&apos;s name, your list or what we find. Rather
+              write?{' '}
               <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>{CONTACT_EMAIL}</a>. Only one wallet?{' '}
               <Link href="/check">Check it here</Link>.
             </p>
@@ -216,7 +225,7 @@ export default function HomePage() {
             <div className="ring-in">
               <h2 className="ring-number press-display">19,900</h2>
               <p>
-                wallets took part in one project&apos;s rewards. 483,738 jobs. $25.4 million moved. From the outside, a hit.
+                wallets took part in one project&apos;s rewards. 483,738 paid jobs. $25.4 million moved. From the outside, a hit.
               </p>
             </div>
           </article>
@@ -240,6 +249,65 @@ export default function HomePage() {
           </article>
         </Ring>
 
+        {/* What that reader is left wanting: the same page about their own list. */}
+        <section className="give" aria-label="What you send and what you get">
+          <Thread knots={T_GIVE} narrow={T_GIVE_NARROW} />
+          <div className="press-wrap give-grid">
+            <div className="give-copy">
+              <h2 className="press-display">Send the list. Get this page back.</h2>
+              <dl>
+                <dt>You send</dt>
+                <dd>Your project&apos;s name, or the payout list: one wallet per line.</dd>
+                <dt>You get, within 48 hours of the list</dt>
+                <dd>
+                  <b>Free the first time:</b> one page you can forward. How many wallets are linked, the clearest groups,
+                  and what to do about them.
+                </dd>
+                <dd>
+                  <b>The full check, if you want it:</b> every wallet with its group, the transactions behind each link,
+                  and anyone on the US sanctions list.
+                </dd>
+              </dl>
+              <AskLink className="give-go">Get a free check</AskLink>
+            </div>
+            <div className="give-proof">
+              <Still name="wall" />
+              <figure className="sheet">
+                <p className="sheet-answer press-display">
+                  <strong>18,862</strong> of 19,900 wallets were paying each other.
+                </p>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Wallets</th>
+                      <th scope="col">What ties them together</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {GROUPS.map((g) => (
+                      <tr key={g.wallets}>
+                        <td>{g.wallets}</td>
+                        <td>
+                          <b>{g.tie}</b>
+                          {g.detail}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="sheet-do">
+                  <b>What to do</b> Hold the wallets linked by a transfer. Look through the ones linked by timing. Pay the
+                  rest.
+                </p>
+                <figcaption>
+                  From our <Link href={TERMIX}>published investigation</Link>.{' '}
+                  <Link href="/screen#sample">See the whole page</Link>.
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
         {/* Was that one project, or is it common? Everything we read in December, the clean ones too. */}
         <section className="often" aria-label="How often it happens">
           <Thread knots={T_OFTEN} narrow={T_OFTEN_NARROW} />
@@ -250,14 +318,14 @@ export default function HomePage() {
             <Queues />
             <div className="often-read">
               <p className="often-tied">
-                <b>{CIRCLED}</b> <strong>had a circle in them.</strong>{' '}
+                <b>{CIRCLED}</b> <strong>had linked wallets on the list.</strong>{' '}
                 <span>
                   Some of the rewards were going to wallets that look like one person, or to the same money going round.
                 </span>
               </p>
               <p>
-                <b>{STRAIGHT}</b> <strong>were just queues.</strong>{' '}
-                <span>We tested them too, and found nothing we would stand behind.</span>
+                <b>{STRAIGHT}</b> <strong>came back with nothing.</strong>{' '}
+                <span>We ran the same tests, and found nothing we would stand behind.</span>
               </p>
               <p className="often-note">
                 We picked them ourselves, so this is not a survey. We don&apos;t name them.
@@ -289,8 +357,8 @@ export default function HomePage() {
             <div className="tell-copy">
               <h3 className="press-display">One moment</h3>
               <p>
-                <strong>8,748 wallets</strong> were hired within ten minutes of signing up, half of them within 49
-                seconds. Ordinary users typically waited more than two hours.
+                <strong>8,748 wallets</strong> got their first paid job within ten minutes of signing up, half of them
+                within 49 seconds. Ordinary users typically waited more than two hours.
               </p>
             </div>
           </div>
@@ -304,67 +372,6 @@ export default function HomePage() {
                 <strong>79 wallets</strong> sent money to the same address inside 98 seconds. For most of them it was the
                 last they had.
               </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Why a spot check, or a score per wallet, is not enough. The visitor finds out by hand. */}
-        <section className="ends" aria-label="Why we read the whole list">
-          <Thread knots={T_ENDS} narrow={T_ENDS_NARROW} />
-          <div className="press-wrap ends-grid">
-            <div className="ends-copy">
-              <h2 className="press-display">A link has two ends.</h2>
-              <p>
-                Look at some of your winners and they seem fine, because the wallet that paid them isn&apos;t in front of
-                you. These are real wallets from the same project, picked at random.
-              </p>
-              <p>The full list tied all 18,862 together. That is why we read every wallet, not a sample.</p>
-            </div>
-            <TwoEnds />
-          </div>
-        </section>
-
-        <section className="give" aria-label="What you send and what you get">
-          <Thread knots={T_GIVE} narrow={T_GIVE_NARROW} />
-          <div className="press-wrap give-grid">
-            <div className="give-copy">
-              <h2 className="press-display">Send the list. Get back the groups.</h2>
-              <dl>
-                <dt>You send</dt>
-                <dd>Your project&apos;s name, or the payout list: one wallet per line.</dd>
-                <dt>You get, within 48 hours of the list</dt>
-                <dd>Every group of linked wallets, with the transactions that tie each group together.</dd>
-                <dd>Any wallet on the US sanctions list.</dd>
-                <dd>One page you can forward: how many wallets, how many groups, which to look at first.</dd>
-              </dl>
-            </div>
-            <div className="give-proof">
-              <Still name="wall" />
-              <figure className="sheet">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Wallets</th>
-                      <th scope="col">What ties them together</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {GROUPS.map((g) => (
-                      <tr key={g.wallets}>
-                        <td>{g.wallets}</td>
-                        <td>
-                          <b>{g.tie}</b>
-                          {g.detail}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <figcaption>
-                  Three groups from our <Link href={TERMIX}>published investigation</Link>.{' '}
-                  <Link href="/screen#sample">See the whole page</Link>.
-                </figcaption>
-              </figure>
             </div>
           </div>
         </section>

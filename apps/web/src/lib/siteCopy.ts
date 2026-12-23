@@ -14,8 +14,11 @@ export const SITE_DESCRIPTION =
 /** The home page speaks to reward programs; the defaults above speak to someone about to pay an address. */
 export const HOME_TITLE = 'ChainWard: how many of your winners are the same person?';
 
+/** The browser tab and the search result: what the buyer types is "sybil check". */
+export const HOME_SEARCH_TITLE = 'Sybil check for airdrops, points and contest payouts | ChainWard';
+
 export const HOME_DESCRIPTION =
-  'In one points program, 18,862 of 19,900 wallets were paying each other. Before you pay out points, an airdrop or trading rewards, we find the linked wallets on your list and show you the transactions. The first check is free.';
+  'At one project, 18,862 of 19,900 wallets were paying each other. Before you pay out an airdrop, points or contest prizes, we find the linked (sybil) wallets on your list and show you the transactions. The first check is free.';
 
 /** Rendered by `pnpm --filter @chainward/web og:render home`. */
 export const HOME_OG_IMAGE = {

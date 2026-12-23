@@ -18,16 +18,16 @@ export default function NotFound() {
         <section className="press-notice">
           <h1 className="press-notice-title press-display">This page isn&apos;t on file.</h1>
           <p className="press-notice-lede">
-            The link may be old, or the address in it mistyped. If you were about to pay or hire an AI
-            agent, paste its wallet address into the free check. Or read how we look into agents in the
-            decodes.
+            The link may be old, or the address in it mistyped. Paying out to a list of wallets? We find
+            the linked ones, and the first check is free. Only one wallet? Paste its address into the free
+            check.
           </p>
           <div className="press-notice-ctas">
-            <Link href="/check" className="press-btn">
-              Check an address →
+            <Link href="/screen" className="press-btn">
+              Check a payout list
             </Link>
-            <Link href="/decodes" className="press-btn press-btn--ghost">
-              Read the decodes
+            <Link href="/check" className="press-btn press-btn--ghost">
+              Check one wallet
             </Link>
           </div>
         </section>

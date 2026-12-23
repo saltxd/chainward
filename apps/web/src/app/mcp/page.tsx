@@ -206,7 +206,7 @@ $ npx -y chainward-mcp-server`}</code>
               npm: chainward-mcp-server →
             </a>
             <Link href="/decodes" className="press-btn press-btn--ghost">
-              Read the decodes
+              Read our findings
             </Link>
           </div>
         </section>

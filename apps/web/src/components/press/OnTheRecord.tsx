@@ -2,9 +2,10 @@
 const DEFILLAMA_ADAPTER = 'https://github.com/DefiLlama/dimension-adapters/pull/9906';
 
 /**
- * Outside proof on the homepage: who uses or cites the work, and where the paid
- * checks are listed. Every line links to something a reader can check; nothing
- * here implies an endorsement we can't show (no logos, no "as seen on").
+ * Outside proof on the homepage: who uses or cites the work. Every line links to
+ * something a reader can check; nothing here implies an endorsement we can't show
+ * (no logos, no "as seen on"). Where the paid checks are listed is on /docs: it
+ * says nothing to someone about to pay out an airdrop.
  */
 const ITEMS: { lead: string; href: string; rest: string }[] = [
   {
@@ -16,16 +17,6 @@ const ITEMS: { lead: string; href: string; rest: string }[] = [
     lead: 'SmartFlow Observatory',
     href: 'https://smartflowproai.substack.com/p/the-spread-by-seller-stack',
     rest: ' cited our count of x402 settlements on Base in Weekly #15.',
-  },
-  {
-    lead: 'PayAPI Market',
-    href: 'https://payapi.market/api/chainward-pay-hold-or-unknown-for-any-address',
-    rest: ' verified our paid check with a settled payment.',
-  },
-  {
-    lead: 'x402scan',
-    href: 'https://www.x402scan.com/recipient/0xf7ee65130fb2b3bb42cc5cbfed085d7d482667cd',
-    rest: ' lists every payment our checks have taken.',
   },
 ];
 

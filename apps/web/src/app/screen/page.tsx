@@ -8,6 +8,8 @@ import { SamplePage } from './sample-page';
 // trails behind the decodes; nothing is published.
 
 const TITLE = 'Check a payout list before you pay it';
+// What the buyer types into a search box.
+const SEARCH_TITLE = 'Sybil check for a payout list: find linked wallets before you pay';
 const CARD = {
   url: '/story/og-screen.png',
   width: 1200,
@@ -15,10 +17,10 @@ const CARD = {
   alt: 'Send the list. Get this back. A page that reads: 18,862 of 19,900 wallets were paying each other.',
 };
 const DESCRIPTION =
-  'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We flag the wallets that share a funder, with the transactions behind each group, and any OFAC sanctions hits. The first check is free.';
+  'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We find the linked (sybil) wallets, with the transactions behind each group, and any OFAC sanctions hits. The first check is free.';
 
 export const metadata = {
-  title: TITLE,
+  title: SEARCH_TITLE,
   description: DESCRIPTION,
   alternates: { canonical: 'https://chainward.ai/screen' },
   openGraph: { title: TITLE, description: DESCRIPTION, images: [CARD] },
@@ -37,9 +39,10 @@ export default function ScreenPage() {
           <header className="da-header press-measure">
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">
-              Paying rewards, cashback or an airdrop to a list of wallets? Send us the list first. We tell
-              you which wallets share a funder, with the transactions that link each group, and which are
-              on the US sanctions list (OFAC). We don&apos;t publish or share your list.
+              Paying rewards, cashback or an airdrop to a list of wallets? Send us the list first. We run a
+              sybil check: which wallets are linked, the transactions that tie each group together, and
+              which are on the US sanctions list (OFAC). We don&apos;t publish or share your list, your
+              project&apos;s name or what we find.
             </p>
             <AskForm placement="screen" />
           </header>
@@ -56,18 +59,21 @@ export default function ScreenPage() {
               </p>
 
               <h2>What you get, within 48 hours</h2>
-              <ul>
-                <li>Groups of wallets that share a funder, each with the transactions that link them.</li>
-                <li>Any wallet on the OFAC sanctions list.</li>
-                <li>A one-page summary: how many wallets, how many groups, and which to look at first.</li>
-              </ul>
+              <p>
+                <strong>Free the first time:</strong> the page above, made from your list. How many wallets are linked,
+                the clearest groups, and what you could do about them.
+              </p>
+              <p>
+                <strong>The full check, if you want it:</strong> a file with every wallet and its group, such as wallets
+                that share a funder, the transactions behind each link, and any wallet on the OFAC sanctions list.
+              </p>
 
               <h2>Price</h2>
               <p>
-                The first check of your first list is free: we show you how much of it went to linked
-                wallets, with the clearest groups. After that, each list is quoted by the size of the
-                payout and paid on delivery, in USDC on Base (or USDT or USDC on BNB Chain) to the
-                ChainWard treasury. No account, no subscription.
+                The first check of your first list is free. The full check has one fixed price, agreed
+                before we start and paid on delivery, in USDC on Base (or USDT or USDC on BNB Chain) to the
+                ChainWard treasury. A bigger payout costs more to check, but it is never a cut of the
+                payout. No account, no subscription.
               </p>
 
               <h2>Limits</h2>

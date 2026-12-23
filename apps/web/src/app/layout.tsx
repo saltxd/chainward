@@ -31,16 +31,6 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   metadataBase: new URL(SITE_URL),
   robots: { index: true, follow: true },
-  keywords: [
-    'AI agent analytics',
-    'Base AI agents',
-    'Virtuals ACP leaderboard',
-    'onchain agent intelligence',
-    'AI agent observatory',
-    'agent wallet analysis',
-    'on-chain decodes',
-    'Base blockchain',
-  ],
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '48x48' },

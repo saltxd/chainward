@@ -77,10 +77,6 @@ function RegisterRow({ card }: { card: RiskReportCard }) {
           )}
         </span>
       </span>
-      <span className="reg-cell reg-views">
-        <span className="reg-cell-label">Views</span>
-        {card.view_count}
-      </span>
     </Link>
   );
 }
@@ -92,7 +88,6 @@ export function RegisterTable({ reports }: { reports: RiskReportCard[] }) {
         <span>Address</span>
         <span>Answer</span>
         <span>Last checked</span>
-        <span>Views</span>
       </div>
       {reports.map((card) => (
         <RegisterRow key={`${card.chain ?? 'base'}:${card.address}`} card={card} />

@@ -4,13 +4,22 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { track } from '@/lib/track';
 
 /** Takes a click on a link to the form straight into its first field. */
-export function askBelow(e: MouseEvent, placement: 'home' | 'decode' | 'yours', form = '#ask') {
+export function askBelow(e: MouseEvent, placement: 'home' | 'decode' | 'yours' | 'sheet', form = '#ask') {
   const field = document.querySelector<HTMLInputElement>(`${form} input[name=program]`);
   if (!field) return; // sent already: the link still leads to the answer
   e.preventDefault();
   track('ask_follow', { placement });
   field.scrollIntoView({ block: 'center', behavior: 'instant' });
   field.focus({ preventScroll: true });
+}
+
+/** A link to the form in the middle of the page, ready to type in. */
+export function AskLink({ className, children }: { className?: string; children: string }) {
+  return (
+    <a className={className} href="#ask" onClick={(e) => askBelow(e, 'sheet')}>
+      {children}
+    </a>
+  );
 }
 
 /**
@@ -32,7 +41,12 @@ export function Follow({
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    const forms = [document.querySelector(top), document.querySelector(form)].filter((el) => el !== null);
+    // Also out of the way while the same button stands in the page.
+    const forms = [
+      document.querySelector(top),
+      document.querySelector('.give-go'),
+      document.querySelector(form),
+    ].filter((el) => el !== null);
     const visible = new Set<Element>();
     const seen = new IntersectionObserver((entries) => {
       for (const e of entries) {

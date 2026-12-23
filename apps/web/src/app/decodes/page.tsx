@@ -2,23 +2,24 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon } from '@/components/press';
 import { DECODES_DESCRIPTION, DECODES_FEED_TYPES, getAllDecodes } from '@/lib/decodes';
+import { HOME_OG_IMAGE } from '@/lib/siteCopy';
 
 export const metadata: Metadata = {
-  title: 'Decodes: investigations of AI agents on-chain',
+  title: 'Findings: investigations on the blockchain',
   description: DECODES_DESCRIPTION,
   alternates: { canonical: 'https://chainward.ai/decodes', types: DECODES_FEED_TYPES },
   openGraph: {
-    title: 'On-Chain Decodes | ChainWard',
-    description: 'Deep dives into AI agent on-chain activity on Base.',
+    title: 'Findings | ChainWard',
+    description: DECODES_DESCRIPTION,
     url: 'https://chainward.ai/decodes',
     type: 'website',
-    images: [{ url: '/chainward-og-card.png', width: 1200, height: 630 }],
+    images: [HOME_OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'On-Chain Decodes | ChainWard',
-    description: 'Deep dives into AI agent on-chain activity on Base.',
-    images: ['/chainward-og-card.png'],
+    title: 'Findings | ChainWard',
+    description: DECODES_DESCRIPTION,
+    images: [HOME_OG_IMAGE.url],
   },
 };
 
@@ -36,12 +37,12 @@ export default function DecodesPage() {
 
         <section className="dx-lead">
           <h1 className="dx-title press-display">
-            On-chain investigations.
+            Findings
           </h1>
           <p className="dx-lede">
-            We follow an agent&apos;s wallets, check its claims, and write down what
-            the chain actually shows: no marketing copy, just receipts. Each decode
-            is filed and dated below.
+            We follow the money, check the claims, and write down what the chain
+            shows, with the transactions. We pick these ourselves, from public data. A
+            payout check we are asked for is never published.
           </p>
         </section>
 

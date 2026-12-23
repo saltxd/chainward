@@ -38,7 +38,7 @@ export function buildDecodesFeed(decodes: DecodeMeta[]): string {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    '    <title>ChainWard Decodes</title>',
+    '    <title>ChainWard Findings</title>',
     `    <link>${DECODES_URL}</link>`,
     `    <description>${xmlEscape(DECODES_DESCRIPTION)}</description>`,
     '    <language>en</language>',

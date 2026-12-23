@@ -9,8 +9,6 @@ describe('OnTheRecord', () => {
   it('links each claim to where it can be checked', () => {
     expect(html).toContain('https://github.com/DefiLlama/dimension-adapters/pull/9906');
     expect(html).toContain('https://smartflowproai.substack.com/p/the-spread-by-seller-stack');
-    expect(html).toContain('https://payapi.market/api/chainward-pay-hold-or-unknown-for-any-address');
-    expect(html).toContain('https://www.x402scan.com/recipient/0xf7ee65130fb2b3bb42cc5cbfed085d7d482667cd');
   });
 
   it('claims no endorsement it cannot show', () => {
