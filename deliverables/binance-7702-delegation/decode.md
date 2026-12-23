@@ -11,6 +11,8 @@ seoTitle: "Binance Hot Wallet, Oct 29: Signed Over via EIP-7702, 3h49m"
 
 > **Correction, 2026-10-30 19:40 UTC.** This piece first reported four sweeps totalling 169,662.4938 ETH and said the account "closes cleanly" with "nothing came for it" after 23:38. That was wrong. A **fifth sweep** took **2,961.910821 ETH** at 23:56:47 UTC, sixty seconds after that amount arrived in the wallet, while the delegation was still live. The total is **172,624.4046 ETH**. We found this by reading the operator's account to the end; our first two passes both stopped at nonce 21. The sweep is confirmed by both transactions and by balance deltas on an independent archive endpoint agreeing to six decimals. The corrected figures are in the table below.
 
+> **Since then:** the ETH described below as sitting still left that wallet on November 20, 2026. [Read the December 22 count](/decodes/fbi-binance-list-52-days-later).
+
 **Figures here are as of Ethereum block 26,301,944, 2026-10-30 00:20 UTC.** Quantities, hashes and block numbers do not move. Dollar figures do: they are quotes at that point, with ETH at $2,256.74.
 
 The window this piece is about is closed. It opened at 20:20:59 UTC on 2026-10-29, when an EIP-7702 delegation pointed Binance's hot wallet at a contract the attacker had deployed four hours earlier. It closed at 00:10:35 UTC on 2026-10-30, when Binance signed a new authorization naming the zero address. **3 hours, 49 minutes and 36 seconds.** For all of it, anything that landed in that wallet could be taken out of it without Binance signing anything further.
