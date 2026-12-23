@@ -1,0 +1,51 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+// The masthead, dateline and footer note read the session and the node; not this test's subject.
+vi.mock('@/components/press', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/components/press')>()),
+  PressShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Masthead: () => null,
+  Colophon: () => null,
+}));
+vi.mock('@/components/press/NodeClaim', () => ({ NodeClaim: () => null, NodeSyncNote: () => null }));
+vi.mock('@/components/press/PressDateline', () => ({ PressDateline: () => null }));
+
+import { Colophon } from '@/components/press/Colophon';
+import PrivacyPage from '../page';
+
+const plain = (html: string) =>
+  html
+    .replace(/<style>[\s\S]*?<\/style>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x27;/g, "'")
+    .replace(/\s+/g, ' ');
+
+describe('privacy page', () => {
+  const text = plain(renderToStaticMarkup(<PrivacyPage />));
+
+  it('says who runs the site and how to have data deleted', () => {
+    expect(text).toContain('ChainWard is run by one person, Marley.');
+    expect(text).toContain('hello@chainward.ai');
+    expect(text).toContain('we will delete what we hold about you');
+  });
+
+  // The two things a visitor would not expect, so they must not go missing.
+  it('says that single address checks are public and names who else handles a list', () => {
+    expect(text).toContain('The result is public.');
+    for (const name of ['Apple', 'Discord', 'Anthropic', 'Cloudflare', 'Umami']) expect(text).toContain(name);
+  });
+
+  it('has no unfilled placeholder', () => {
+    expect(text).not.toMatch(/\[\[|TODO|TBD/);
+  });
+});
+
+describe('footer', () => {
+  it('names who runs the site and links to the privacy page', () => {
+    const html = renderToStaticMarkup(<Colophon />);
+    expect(plain(html)).toContain('Run by Marley, one person.');
+    expect(html).toContain('href="/privacy"');
+  });
+});

@@ -324,6 +324,12 @@
 .ph-colophon-note p {
   margin: 0;
 }
+.ph-colophon-note .ph-colophon-who {
+  margin-top: 14px;
+}
+.ph-colophon-who a {
+  color: var(--ink-soft);
+}
 .ph-colophon-note .ph-live {
   margin-top: 14px;
 }

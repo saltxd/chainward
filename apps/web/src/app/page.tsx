@@ -126,6 +126,10 @@ const QUESTIONS: { q: string; a: string }[] = [
     a: "No. We don't publish or share your project's name, your list or what we find. The results go only to you. The investigations on this site are separate: we picked those projects ourselves, from public data.",
   },
   {
+    q: 'Who runs this?',
+    a: `One person, Marley. Write to ${CONTACT_EMAIL} or to @chainwardai on X. The privacy page, linked at the bottom, says what is kept and who else handles it.`,
+  },
+  {
     q: 'Is this a sybil check?',
     a: 'Yes. A sybil is one person using many wallets to collect more than one share. We look for the links between them: the same funder, the same moments, the same place the money ends up.',
   },
