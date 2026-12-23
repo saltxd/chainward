@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { NodeClaim, NodeSyncNote } from './NodeClaim';
 import { PressDateline } from './PressDateline';
 
-/** The footer of every public page: what we do, where things are, and the live line. */
+/** The footer of every public page: what we do, who runs it, where things are, and the live line. */
 export function Colophon() {
   return (
     <footer className="ph-colophon">
@@ -13,6 +13,9 @@ export function Colophon() {
             you what the chain shows: the answer, the reason, and the evidence. It can&apos;t see
             promises made off-chain.
             <NodeSyncNote />
+          </p>
+          <p className="ph-colophon-who">
+            Run by Marley, one person. <a href="mailto:hello@chainward.ai">hello@chainward.ai</a>
           </p>
           <PressDateline />
         </div>
@@ -32,6 +35,7 @@ export function Colophon() {
             X
           </a>
           <a href="mailto:hello@chainward.ai">Email</a>
+          <Link href="/privacy">Privacy</Link>
           {/* The menu has no room for it on a phone. */}
           <Link href="/login" prefetch={false}>
             Sign in

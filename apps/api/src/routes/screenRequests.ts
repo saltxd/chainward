@@ -21,7 +21,7 @@ screenRequests.post('/', async (c) => {
     throw new AppError(
       400,
       'INVALID_REQUEST',
-      parsed.field === 'contact' ? 'Give an email address, or a name on X or Telegram.' : 'Say which program it is about.',
+      parsed.field === 'contact' ? 'Give an email address, or a name on X or Telegram.' : 'Say which project it is about.',
       { field: parsed.field },
     );
   }

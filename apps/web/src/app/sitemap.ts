@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/wallet-api`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE}/screen`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE}/docs/api`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
   ];
 
   // Published decodes — the site's deepest pages (drafts are excluded by the loader).
