@@ -25,7 +25,8 @@ export interface PlainCallout {
   cta: string;
 }
 
-const DEFAULT_PLAIN_CTA = 'Paste an address: should you pay it? →';
+/** The home page is the payout list offer, so that is what the link says. */
+const DEFAULT_PLAIN_CTA = 'Paying out a list of wallets? We check the first one free →';
 
 /** The plain-English box for a decode, or null when it has no summary. Links stay on this site. */
 export function plainCallout(meta: DecodeMeta): PlainCallout | null {
