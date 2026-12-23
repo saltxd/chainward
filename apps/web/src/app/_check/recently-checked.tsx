@@ -14,18 +14,6 @@ function truncate(addr: string): string {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 }
 
-function timeAgo(iso: string): string {
-  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(iso).toISOString().slice(0, 10);
-}
-
 const SEV_VAR: Record<RiskSeverity, string> = {
   high: 'var(--sev-high)',
   medium: 'var(--sev-medium)',
@@ -35,8 +23,8 @@ const SEV_VAR: Record<RiskSeverity, string> = {
 
 /**
  * One filed case in brief: the answer first (PAY / HOLD / the third answer by
- * case), then who, the top flag surfaced, and when it was filed. The signal band
- * stays out of the list: the answer is what a visitor acts on.
+ * case), then who, and the top flag surfaced. When it was filed is on the report;
+ * the signal band stays out of the list: the answer is what a visitor acts on.
  */
 export function RecentRow({ card }: { card: RiskReportCard }) {
   const head = cardHeadline(card);
@@ -68,12 +56,6 @@ export function RecentRow({ card }: { card: RiskReportCard }) {
             ) : (
               <span className="recent-noflag">open the file for detail</span>
             )}
-          </span>
-        </span>
-        <span className="recent-meta">
-          <span className="recent-when">
-            {timeAgo(card.as_of_date)}
-            {card.view_count > 1 ? ` · ${card.view_count} views` : ''}
           </span>
         </span>
         <span className="recent-go" aria-hidden>
@@ -146,7 +128,7 @@ export function RecentlyChecked() {
         }
         .recent-link {
           display: grid;
-          grid-template-columns: 9.5em minmax(0, 1fr) auto 18px;
+          grid-template-columns: 9.5em minmax(0, 1fr) 18px;
           align-items: center;
           gap: 18px;
           padding: 12px 0;
@@ -196,23 +178,11 @@ export function RecentlyChecked() {
           font-style: italic;
           color: var(--ink-faint);
         }
-        .recent-meta {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-end;
-          gap: 3px;
-          text-align: right;
-          flex-shrink: 0;
-        }
         .recent-verdict {
           display: flex;
           align-items: center;
         }
         .recent-more {
-          font-size: 15px;
-          color: var(--ink-faint);
-        }
-        .recent-when {
           font-size: 15px;
           color: var(--ink-faint);
         }
@@ -228,12 +198,6 @@ export function RecentlyChecked() {
         }
         @media (max-width: 560px) {
           .recent-link { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-          .recent-meta {
-            flex-direction: row;
-            align-items: baseline;
-            gap: 12px;
-            text-align: left;
-          }
           .recent-go { display: none; }
         }
       `}</style>

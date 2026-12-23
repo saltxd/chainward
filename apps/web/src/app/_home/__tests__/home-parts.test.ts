@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invitedProgram, readContact, sendAsk } from '../ask';
-import { AT_START, FEWEST, MOST, parseEnds, seat, sizeAt, START, tally } from '../ends';
+import { getAsked, getInvited, onAsked, setAsked, setInvited } from '../asked';
 import { BETWEEN, CIRCLES, layoutField, ORDINARY, parseField, STRIDE } from '../field';
 import { CIRCLED, peoplePath, READ, STRAIGHT, threadThrough } from '../queues';
 import { sceneAt } from '../ring';
@@ -110,47 +110,24 @@ describe('the thread', () => {
   });
 });
 
-describe('a link has two ends', () => {
-  const file = readFileSync(join(process.cwd(), 'public/story/two-ends.bin'));
-  const ends = parseEnds(new Uint8Array(file).buffer);
-
-  it('starts on the numbers the page is served with', () => {
-    expect(sizeAt(START)).toBe(AT_START.checked);
-    expect(tally(ends, AT_START.checked)).toEqual(AT_START);
+describe('two forms on one page', () => {
+  it('tells the other form that the request is in, and when it is over', () => {
+    const heard = vi.fn();
+    const stop = onAsked(heard);
+    expect(getAsked()).toBeNull();
+    setAsked({ program: 'Example', shown: 'ops@example.org' });
+    expect(getAsked()).toEqual({ program: 'Example', shown: 'ops@example.org' });
+    setAsked(null);
+    stop();
+    setAsked(null);
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(getAsked()).toBeNull();
   });
 
-  it('shows a wallet only once a wallet it traded with has come in', () => {
-    const checked = 300;
-    const byHand = new Set<number>();
-    for (let i = 0; i < ends.pairs.length; i += 2) {
-      const [a, b] = [ends.pairs[i]!, ends.pairs[i + 1]!];
-      expect(a).toBeLessThan(b);
-      if (b < checked) byHand.add(a).add(b);
-    }
-    expect(tally(ends, checked).showing).toBe(byHand.size);
-    for (const wallet of byHand) expect(ends.linked[wallet]).toBe(1);
-  });
-
-  it('misses most of them in a small check and few in a big one', () => {
-    const share = (n: number) => tally(ends, n).showing / tally(ends, n).linked;
-    expect(share(50)).toBeLessThan(0.15);
-    expect(share(MOST)).toBeGreaterThan(0.94);
-    // As many linked wallets as the whole program has: 18,862 of 19,900.
-    expect(tally(ends, MOST).linked / MOST).toBeCloseTo(18_862 / 19_900, 1);
-  });
-
-  it('pulls from the fewest to the most, never backwards', () => {
-    const sizes = Array.from({ length: 101 }, (_, step) => sizeAt(step));
-    expect([sizes[0], sizes[100]]).toEqual([FEWEST, MOST]);
-    expect([...sizes].sort((a, b) => a - b)).toEqual(sizes);
-  });
-
-  it('keeps every wallet inside the disc', () => {
-    for (let i = 0; i < 200; i++) expect(Math.hypot(...seat(i, 200))).toBeLessThan(1);
-  });
-
-  it('refuses a cut-off file', () => {
-    expect(() => parseEnds(new Uint8Array(file).buffer.slice(0, -2))).toThrow('wrong size');
+  it('keeps the project a link named for the form further down', () => {
+    setInvited('Example');
+    expect(getInvited()).toBe('Example');
+    setInvited('');
   });
 });
 

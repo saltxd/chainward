@@ -86,7 +86,8 @@
   container-type: inline-size;
   overflow: hidden;
 }
-.night .hero-copy {
+.night .hero-copy,
+.night .hero-next {
   position: relative;
   z-index: 2;
 }
@@ -147,8 +148,17 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 /* Already asked: the answer above says what comes next. */
-.night .hero-copy:has(.ask-done) .hero-steps {
+.night .hero:has(.ask-done) .hero-steps {
   display: none;
+}
+/* The message takes the place of the steps, so the page below doesn't jump. */
+@media (min-width: 861px) {
+  .night .hero:has(.ask-error) .hero-steps {
+    display: none;
+  }
+  .night .hero .ask-error {
+    margin-top: 18px;
+  }
 }
 .night .hero-note {
   margin: 10px 0 0;
@@ -578,141 +588,10 @@
   }
 }
 
-/* ── A link has two ends: check more wallets by pulling the thread ──────── */
-.night .ends {
-  position: relative;
-  padding: 40px 0 90px;
-}
-.night .ends-grid {
-  position: relative;
-  display: grid;
-  grid-template: 'copy disc' auto 'ctl disc' auto / minmax(0, 10fr) minmax(0, 13fr);
-  gap: 34px 72px;
-}
-.night .ends-copy {
-  grid-area: copy;
-  align-self: end;
-}
-.night .ends h2 {
-  margin: 0;
-  font-size: clamp(34px, 4.4vw, 58px);
-}
-.night .ends-copy p {
-  margin: 22px 0 0;
-  max-width: 25em;
-  font-size: clamp(19px, 1.55vw, 22px);
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-.night .ends-play {
-  display: contents;
-}
-.night .ends-ctl {
-  grid-area: ctl;
-  max-width: 430px;
-}
-/* Opaque in the middle, so the page's thread runs into the disc and out of it again. */
-.night .ends-disc {
-  grid-area: disc;
-  place-self: center;
-  display: block;
-  width: min(100%, 640px, 82svh);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #0a0a0a 92%, transparent);
-}
-.night .ends-play[data-state='off'] :is(.ends-disc, .ends-pull) {
-  display: none;
-}
-.night .ends-read {
-  margin: 0;
-  font-size: clamp(19px, 1.55vw, 22px);
-  line-height: 1.4;
-  color: var(--ink-soft);
-}
-.night .ends-read b {
-  display: block;
-  font-size: clamp(44px, 5vw, 68px);
-  font-weight: 400;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.night .ends-pull {
-  margin-top: 20px;
-}
-.night .ends-pull label {
-  display: block;
-  font-size: 17px;
-  color: var(--oxblood);
-}
-.night .ends-pull input {
-  --knot: 26px;
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  background: none;
-  cursor: grab;
-  touch-action: pan-y;
-}
-.night .ends-pull input:active {
-  cursor: grabbing;
-}
-.night .ends-pull input:disabled {
-  cursor: default;
-}
-.night .ends-pull input::-webkit-slider-runnable-track {
-  height: 2px;
-  background: linear-gradient(90deg, #d6262c calc(var(--at) * 100%), rgb(236 226 205 / 0.22) 0);
-}
-.night .ends-pull input::-moz-range-track {
-  height: 2px;
-  background: linear-gradient(90deg, #d6262c calc(var(--at) * 100%), rgb(236 226 205 / 0.22) 0);
-}
-.night .ends-pull input::-webkit-slider-thumb {
-  appearance: none;
-  width: var(--knot);
-  height: var(--knot);
-  margin-top: calc(var(--knot) / -2 + 1px);
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #ff7a70, #d6262c 46%, #7d0f14);
-  box-shadow: 0 0 0 0 rgb(214 38 44 / 0.55);
-}
-.night .ends-pull input::-moz-range-thumb {
-  width: var(--knot);
-  height: var(--knot);
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #ff7a70, #d6262c 46%, #7d0f14);
-}
-.night .ends-pull input:focus-visible {
-  outline: 2px solid var(--oxblood);
-  outline-offset: 2px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* The knot asks to be pulled until someone does. */
-  .night .ends-pull input:not([data-touched], :disabled)::-webkit-slider-thumb {
-    animation: knot-ask 2.4s ease-out infinite;
-  }
-  @keyframes knot-ask {
-    70%, 100% { box-shadow: 0 0 0 16px rgb(214 38 44 / 0); }
-  }
-}
-.night .ends-scale {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 2px;
-  font-size: 15px;
-  color: var(--ink-faint);
-}
-
 /* ── What you send, what you get ────────────────────────────────────────── */
 .night .give {
   position: relative;
-  padding: 60px 0 110px;
+  padding: 120px 0 90px;
 }
 .night .give-grid {
   position: relative;
@@ -742,6 +621,24 @@
   line-height: 1.42;
   color: var(--ink);
 }
+.night .give dd b {
+  font-weight: 560;
+}
+.night .give-go {
+  display: inline-block;
+  margin-top: 30px;
+  padding: 15px 26px 16px;
+  border-radius: 2px;
+  background: var(--thread);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 560;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.night .give-go:hover {
+  background: #dd2f39;
+}
 .night .give-proof {
   position: relative;
 }
@@ -762,6 +659,27 @@
   color: #1b1815;
   box-shadow: 0 30px 70px rgb(0 0 0 / 0.75);
   transform: rotate(-1.2deg);
+}
+.night .sheet-answer {
+  margin: 0 0 16px;
+  color: #1b1815;
+  font-size: clamp(23px, 2.1vw, 30px);
+  line-height: 1.12;
+}
+.night .sheet-answer strong {
+  font-weight: inherit;
+  color: #8c1a20;
+}
+.night .sheet-do {
+  margin: 14px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.night .sheet-do b {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  color: #5b5142;
 }
 .night .sheet table {
   width: 100%;
@@ -923,16 +841,26 @@
     padding-left: calc(20px + var(--sl));
     padding-right: calc(20px + var(--sr));
   }
-  .night .hero-sub {
-    margin-top: 18px;
-  }
-  .night .ask-fields {
+  .night .hero {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
   }
-  .night .ask-go {
-    padding: 16px 20px 17px;
+  .night .hero-sub {
+    margin-top: 16px;
+  }
+  /* The steps say it below; here it would push the men off the first screen. */
+  .night .hero-what {
+    display: none;
+  }
+  .night .hero-next {
+    order: 1;
+  }
+  .night .hero-steps {
+    flex-direction: column;
+    margin-top: 0;
+  }
+  .night .hero-note {
+    margin-top: 16px;
   }
   .night .hero-film {
     margin-top: calc(var(--w) * -0.185);
@@ -1004,34 +932,14 @@
   .night .tell--flip .tell-copy {
     padding: 0 38px 0 34px;
   }
-  .night .ends {
-    padding: 20px 0 60px;
-  }
-  .night .ends-grid {
-    grid-template: 'copy' auto 'disc' auto 'ctl' auto / minmax(0, 1fr);
-    gap: 20px;
-  }
-  .night .ends-disc {
-    margin-right: 22px;
-  }
-  .night .ends-ctl {
-    max-width: none;
-    text-align: center;
-  }
-  /* One size of the text for every count, so the slider stays under the finger. */
-  .night .ends-read span {
-    display: block;
-  }
   .night .give {
-    padding: 30px 0 70px;
+    padding: 70px 0 40px;
   }
   .night .give-grid,
   .night .asked-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 44px;
   }
-  .night .ends-copy,
-  .night .ends-ctl,
   .night .give-copy,
   .night .asked-grid > div {
     padding-right: 22px;
@@ -1055,6 +963,27 @@
   .night .cut-copy {
     padding-top: calc(max(1000px, 100vw + 230px) * 0.448 - 42px);
     padding-bottom: 50px;
+  }
+}
+
+/* A phone on its side: the button stays on the first screen. */
+@media (max-height: 480px) and (min-width: 600px) {
+  .night .ph-mast {
+    padding: 12px 0 6px;
+  }
+  .night .hero-title {
+    margin-top: 10px;
+    max-width: none;
+    font-size: clamp(34px, 5cqw, 44px);
+  }
+  .night .hero-sub {
+    margin-top: 10px;
+  }
+  .night .hero-what {
+    display: none;
+  }
+  .night .hero .ask {
+    margin-top: 16px;
   }
 }
 

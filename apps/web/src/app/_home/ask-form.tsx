@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { track } from '@/lib/track';
 import { ADDRESS_RE, carryAddress } from '../_check/carry';
 import { CONTACT_EMAIL, invitedProgram, readContact, sendAsk, type Network } from './ask';
+import { getAsked, getInvited, onAsked, setAsked, setInvited } from './asked';
 import './ask.css';
 
 /** How far along the request is; the closing scene's scissors follow it. */
@@ -31,7 +32,10 @@ export function AskForm({
   const [website, setWebsite] = useState('');
   const [open, setOpen] = useState(both);
   const [error, setError] = useState<{ field: 'program' | 'wallet' | 'contact' | 'which' | 'send'; text: string } | null>(null);
-  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [state, setState] = useState<'idle' | 'sending'>('idle');
+  // Sent from either form on the page: the other one stops asking.
+  const asked = useSyncExternalStore(onAsked, getAsked, () => null);
+  const mine = useRef(false);
   const [ready, setReady] = useState(false);
   const programRef = useRef<HTMLInputElement>(null);
   const contactRef = useRef<HTMLInputElement>(null);
@@ -45,21 +49,27 @@ export function AskForm({
   // A bare name could be an email address half typed; one that starts with @ is a name.
   const which = readContact(contact) === 'which' && (contact.trim().startsWith('@') || on !== null || error?.field === 'which');
   const answerable = reply !== null && reply !== 'which';
-  const stage: AskStage = state === 'done' ? 3 : named && answerable ? 2 : named ? 1 : 0;
+  const stage: AskStage = asked ? 3 : named && answerable ? 2 : named ? 1 : 0;
   useEffect(() => onStage?.(stage), [stage, onStage]);
   useEffect(() => {
-    if (state === 'done') doneRef.current?.focus();
-  }, [state]);
+    if (asked && mine.current) doneRef.current?.focus();
+  }, [asked]);
+  // Leaving the page ends it: coming back, there is a form again.
+  useEffect(() => () => {
+    if (mine.current) setAsked(null);
+  }, []);
   useEffect(() => {
     if (error?.field === 'which') whichRef.current?.focus();
   }, [error]);
   // A link we sent can name the program. The name leaves the address before analytics loads:
   // we count that an invited person came, never which program.
   useEffect(() => {
-    if (placement !== 'hero' && placement !== 'screen') return;
-    const name = invitedProgram(window.location.search);
+    if (placement === 'decode') return;
+    const name = invitedProgram(window.location.search) || getInvited();
     if (!name) return;
     setProgram((typed) => typed || name);
+    if (placement === 'close') return;
+    setInvited(name);
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
     const later = setTimeout(() => track('ask_invited', { placement }), 4000);
     return () => clearTimeout(later);
@@ -105,20 +115,21 @@ export function AskForm({
     setState('sending');
     const result = await sendAsk({ program: program.trim(), contact: reply.to, website });
     track(result.ok ? 'ask_sent' : 'ask_failed', { placement });
+    setState('idle');
     if (result.ok) {
-      setState('done');
+      mine.current = true;
+      setAsked({ program: program.trim(), shown: reply.shown });
     } else {
-      setState('idle');
       setError({ field: 'send', text: result.message });
     }
   }
 
-  if (state === 'done') {
+  if (asked) {
     return (
-      <div ref={doneRef} className="ask ask-done" role="status" tabIndex={-1}>
-        <p className="ask-done-lead">Got it. We&apos;ll look at {program.trim()}.</p>
+      <div ref={doneRef} className="ask ask-done" role={mine.current ? 'status' : undefined} tabIndex={-1}>
+        <p className="ask-done-lead">Got it. We&apos;ll look at {asked.program}.</p>
         <p>
-          The answer goes to {answerable ? reply.shown : contact.trim()}. Have the payout list ready? Send it to{' '}
+          The answer goes to {asked.shown}. Have the payout list ready? Send it to{' '}
           <a href={`mailto:${CONTACT_EMAIL}?subject=Payout%20list`}>{CONTACT_EMAIL}</a>, one wallet per line, and
           you&apos;ll have the groups within 48 hours.
         </p>
@@ -219,14 +230,15 @@ export function AskForm({
             onChange={(e) => setWebsite(e.target.value)}
           />
         </div>
-        {/* Off until the page is ready: pressed earlier, the browser would reload and lose what was typed. */}
-        <button type="submit" className="ask-go" disabled={!ready || state === 'sending'} aria-busy={state === 'sending'}>
+        {/* Off until the page is ready: pressed earlier, the browser would reload and lose what was typed.
+            On while it sends, so the keyboard keeps its place. */}
+        <button type="submit" className="ask-go" disabled={!ready} aria-busy={state === 'sending'}>
           {state === 'sending' ? 'Sending…' : open ? 'Send it' : 'Get a free check'}
         </button>
       </div>
       {error && (
         <p id={`${id}-error`} className="ask-error" role="alert">
-          {error.text}
+          <Linked text={error.text} />
           {error.field === 'wallet' && (
             <>
               {' '}
@@ -238,5 +250,18 @@ export function AskForm({
         </p>
       )}
     </form>
+  );
+}
+
+/** The message with our address in it as a link. */
+function Linked({ text }: { text: string }) {
+  const [before, after] = text.split(CONTACT_EMAIL);
+  if (after === undefined) return text;
+  return (
+    <>
+      {before}
+      <a href={`mailto:${CONTACT_EMAIL}?subject=Free%20first%20check`}>{CONTACT_EMAIL}</a>
+      {after}
+    </>
   );
 }

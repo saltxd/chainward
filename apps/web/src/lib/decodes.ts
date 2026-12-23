@@ -40,11 +40,11 @@ export const DECODES_URL = `${SITE_URL}/decodes`;
 export const DECODES_FEED_URL = `${DECODES_URL}/feed.xml`;
 /** `alternates.types` that advertises the feed in a page's <head>. */
 export const DECODES_FEED_TYPES = {
-  'application/rss+xml': [{ url: DECODES_FEED_URL, title: 'ChainWard Decodes' }],
+  'application/rss+xml': [{ url: DECODES_FEED_URL, title: 'ChainWard Findings' }],
 };
 /** The decodes index's search description; the RSS channel reuses it. */
 export const DECODES_DESCRIPTION =
-  "Deep dives into AI agent on-chain activity. We check the chain so you don't have to.";
+  'Who got paid, by whom, and where the money went. Investigations from public blockchain data, with the transactions.';
 
 export function decodeUrl(slug: string): string {
   return `${DECODES_URL}/${slug}`;

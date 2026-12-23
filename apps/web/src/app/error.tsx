@@ -25,7 +25,7 @@ export default function GlobalError({
           <h1 className="press-notice-title press-display">This page didn&apos;t load.</h1>
           <p className="press-notice-lede">
             Something broke on our side while putting it together. Try again in a moment. If it keeps
-            happening, the free check and the decodes are still a click away.
+            happening, the free check and our findings are still a click away.
           </p>
           {error.digest && <p className="press-notice-ref">Reference {error.digest}</p>}
           <div className="press-notice-ctas">
@@ -36,7 +36,7 @@ export default function GlobalError({
               Check an address
             </Link>
             <Link href="/decodes" className="press-link">
-              Read the decodes
+              Read our findings
             </Link>
           </div>
         </section>

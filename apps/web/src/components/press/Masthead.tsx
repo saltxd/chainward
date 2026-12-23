@@ -17,7 +17,7 @@ const DEFAULT_LINKS: MastLink[] = [
   { href: '/reports', label: 'Reports', hideOnMobile: true },
   { href: '/base', label: 'Observatory', hideOnMobile: true },
   { href: '/docs', label: 'Docs', hideOnMobile: true },
-  { href: '/#ask', label: 'Check your list', main: true },
+  { href: '/screen', label: 'Check your list', main: true },
 ];
 
 interface MastheadProps {

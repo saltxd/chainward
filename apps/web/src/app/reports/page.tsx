@@ -122,7 +122,7 @@ export default async function ReportsLibraryPage() {
         }
         .reg-head {
           display: grid;
-          grid-template-columns: 2fr 2.6fr 1.1fr 0.5fr;
+          grid-template-columns: 2fr 2.6fr 1.1fr;
           gap: 20px;
           padding: 10px 12px;
           border-bottom: 1px solid var(--rule-strong);
@@ -132,7 +132,7 @@ export default async function ReportsLibraryPage() {
         }
         .reg-row {
           display: grid;
-          grid-template-columns: 2fr 2.6fr 1.1fr 0.5fr;
+          grid-template-columns: 2fr 2.6fr 1.1fr;
           gap: 20px;
           align-items: center;
           padding: 14px 12px;
@@ -177,7 +177,6 @@ export default async function ReportsLibraryPage() {
         .reg-filed { font-size: 15px; color: var(--ink-faint); }
         .reg-filed-val { display: flex; flex-direction: column; gap: 2px; }
         .reg-filed-count { font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); }
-        .reg-views { font-size: 15px; color: var(--ink-faint); text-align: right; }
         .reg-empty {
           padding: 48px 0;
           font-family: var(--font-text);
@@ -206,7 +205,6 @@ export default async function ReportsLibraryPage() {
             flex-shrink: 0;
           }
           .reg-subject { flex-direction: row; flex-wrap: wrap; }
-          .reg-views { text-align: left; }
         }
       `}</style>
     </PressShell>

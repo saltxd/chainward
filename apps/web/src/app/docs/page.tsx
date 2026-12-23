@@ -87,7 +87,9 @@ export default function DocsPage() {
         <a href="https://payapi.market/api/chainward-pay-hold-or-unknown-for-any-address">
           verified on PayAPI Market
         </a>
-        , with a settled payment behind the listing.
+        , with a settled payment behind the listing, and{' '}
+        <a href="https://www.x402scan.com/recipient/0xf7ee65130fb2b3bb42cc5cbfed085d7d482667cd">x402scan</a> lists
+        every payment our checks have taken.
       </p>
 
       <h2>Check a payout list</h2>

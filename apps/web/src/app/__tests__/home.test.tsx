@@ -26,8 +26,10 @@ import HomePage, { metadata } from '../page';
 import CheckPage from '../check/page';
 import { getDecodeBySlug } from '@/lib/decodes';
 import { HOME_DESCRIPTION, HOME_OG_IMAGE } from '@/lib/siteCopy';
+import NotFound from '../not-found';
 
 const css = readFileSync(join(process.cwd(), 'src/app/_home/home.css'), 'utf8');
+const askCss = readFileSync(join(process.cwd(), 'src/app/_home/ask.css'), 'utf8');
 
 function plain(html: string): string {
   return html
@@ -97,6 +99,49 @@ describe('home page', () => {
     expect(plain(html)).not.toMatch(/\bprogram\b/i);
   });
 
+  // The people who run airdrops call this a sybil check, and that is what they search for.
+  it('uses the word the buyer uses, next to what it means', () => {
+    const { hero, text } = render();
+    expect(plain(hero)).toContain('We run a sybil check on your list before the money goes out: which wallets are linked');
+    expect(JSON.stringify(metadata.title)).toMatch(/^\{"absolute":"Sybil check for airdrops/);
+    expect(HOME_DESCRIPTION).toMatch(/sybil/);
+    expect(text).toContain('Is this a sybil check? Yes. A sybil is one person using many wallets');
+  });
+
+  // The proof on this page is an investigation of a named project. Someone about to type
+  // their own project's name has to know that theirs will not be the next one.
+  it('says that a project that asks is never written about, before and after the form', () => {
+    const { hero, text } = render();
+    expect(plain(hero)).toContain("We don't publish your project's name, your list or what we find.");
+    expect(text).toContain("Will you write about us? No. We don't publish or share your project's name, your list or what we find.");
+  });
+
+  // The free part and the paid part, in the same words here and on /screen.
+  it('says what is free and how the rest is priced, without a price', () => {
+    const { html, text } = render();
+    const give = plain(section(html, 'What you send and what you get'));
+    expect(give).toContain('Free the first time: one page you can forward.');
+    expect(give).toContain('The full check, if you want it: every wallet with its group');
+    expect(give).toContain('Hold the wallets linked by a transfer.');
+    expect(text).toContain('one fixed price, agreed before we start');
+    expect(text).toContain('Never a cut of the payout.');
+    // The offer comes right after the case, not at the end of the page.
+    expect(html.indexOf('class="give"')).toBeLessThan(html.indexOf('class="often"'));
+  });
+
+  // The form is on /screen and under every article too, and most of those readers hold a phone.
+  it('stacks the form on narrow screens on every page, not only this one', () => {
+    expect(askCss).toMatch(/@media \(max-width: 860px\) \{\s*\.press \.ask-fields \{\s*flex-direction: column/);
+    expect(css).not.toContain('.ask-fields');
+  });
+
+  it('leads a lost visitor to the payout check first', () => {
+    const html = renderToStaticMarkup(<NotFound />);
+    expect(html.indexOf('href="/screen"')).toBeGreaterThan(-1);
+    expect(html.indexOf('href="/screen"')).toBeLessThan(html.indexOf('href="/check"'));
+    expect(html).not.toMatch(/hire an AI/);
+  });
+
   it('asks again at the end, and always shows an address to write to', () => {
     const { hero, close } = render();
     expect(close).toContain('Which project is paying out?');
@@ -156,25 +201,18 @@ describe('home page', () => {
   });
 
   // One dramatic case invites "was that just them?". The clean ones are in the count, and nobody is named.
-  it('says how often it happens, in circles and queues that match the words', () => {
+  it('says how often it happens, in pictures that match the words', () => {
     const { html, text } = render();
     const often = section(html, 'How often it happens');
     expect(plain(often)).toContain('That was one project. In December we read 23 more.');
     expect(often.match(/queue--tied/g)).toHaveLength(15);
     expect(often.match(/queue--free/g)).toHaveLength(8);
-    expect(plain(often)).toContain('15 had a circle in them.');
-    expect(plain(often)).toContain('8 were just queues.');
+    expect(plain(often)).toContain('15 had linked wallets on the list.');
+    expect(plain(often)).toContain('8 came back with nothing.');
     expect(plain(often)).toContain('this is not a survey');
     expect(text).toContain('It was the answer at 8 of the 23 projects we read in December.');
     // The empty place is the visitor's own project, and leads to the form.
     expect(often).toMatch(/<a class="queue-ask" href="#ask">.*Yours\?/);
-  });
-
-  it('answers "we will look ourselves" with the numbers of a spot check, readable without scripts', () => {
-    const { text } = render();
-    expect(text).toContain('A link has two ends.');
-    expect(text).toMatch(/6 of 48 linked wallets show when you check 50\./);
-    expect(text).toContain('The full list tied all 18,862 together.');
   });
 
   it('says what a link does and does not prove', () => {

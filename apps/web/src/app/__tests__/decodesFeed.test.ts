@@ -71,13 +71,13 @@ describe('/decodes/feed.xml', () => {
     expect(isWellFormed(xml)).toBe(true);
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"')).toBe(true);
     expect(xml).toContain('xmlns:atom="http://www.w3.org/2005/Atom"');
-    expect(xml).toContain('<title>ChainWard Decodes</title>');
+    expect(xml).toContain('<title>ChainWard Findings</title>');
     expect(xml).toContain('<link>https://chainward.ai/decodes</link>');
     expect(xml).toContain(
       '<atom:link href="https://chainward.ai/decodes/feed.xml" rel="self" type="application/rss+xml"/>',
     );
     expect(xml).toContain(
-      '<description>Deep dives into AI agent on-chain activity. We check the chain so you don&apos;t have to.</description>',
+      '<description>Who got paid, by whom, and where the money went. Investigations from public blockchain data, with the transactions.</description>',
     );
   });
 

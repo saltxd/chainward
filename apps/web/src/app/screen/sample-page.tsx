@@ -131,7 +131,8 @@ export function SamplePage() {
         </div>
       </div>
       <p className="sample-after">
-        With it comes a file with every wallet, its group, and the transactions behind each link.
+        This page is free the first time. The full check adds a file with every wallet, its group, and the
+        transactions behind each link.
       </p>
       <p className="sample-after">
         Someone else decides? <SamplePdfLink />
