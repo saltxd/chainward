@@ -279,17 +279,31 @@ export interface FundingGraphOptions {
   log?: { warn: (msg: string) => void };
 }
 
+/** The incoming half of the hub rule: 1,000+ stablecoin inflows of at least $0.01 in the window. One Alchemy lookup, more past dust. */
+export function inflowHubSource(opts: FundingGraphOptions & { chain: SellerChain }): (address: string) => Promise<boolean> {
+  const inflows = alchemyTransferSource(opts.alchemyUrl, BigInt(opts.windowFromBlock), opts.log, SELLER_STABLECOINS[opts.chain]);
+  return async (address) =>
+    isInflowHub(await inflows('in', address), () => inflows('in', address, { minUsd: HUB_MIN_USD, atLeast: HUB_INFLOWS }));
+}
+
+/** Transactions an address has sent, from the public RPC. */
+export async function sentTransactions(opts: Pick<FundingGraphOptions, 'rpcUrl' | 'rpcCall'>, address: string): Promise<number> {
+  const rpcCall = opts.rpcCall ?? defaultRpcCall;
+  return Number(BigInt(String(await rpcCall(opts.rpcUrl, 'eth_getTransactionCount', [address, 'latest'], RPC_TIMEOUT_MS))));
+}
+
 /**
  * The live funding graph on a chain: first funders from Alchemy, code and nonce
  * from the public RPC, hub = 100,000+ sent transactions (exchange-style hot
  * wallet) or the seller check's 1,000+ stablecoin inflows of at least $0.01 in
- * the window. The hire check runs it on BNB Chain; the payout screen on either.
+ * the window. The hire check runs it on BNB Chain; the payout screen takes its
+ * contract test and the incoming half of its hub rule, on either chain.
  */
 export function chainFundingGraph(opts: FundingGraphOptions & { chain: SellerChain }): FundingGraph {
   const rpcCall = opts.rpcCall ?? defaultRpcCall;
   const tokens = SELLER_STABLECOINS[opts.chain];
   const first = alchemyFirstFunderSource(opts.alchemyUrl, tokens, opts.log);
-  const inflows = alchemyTransferSource(opts.alchemyUrl, BigInt(opts.windowFromBlock), opts.log, tokens);
+  const takesInMuch = inflowHubSource(opts);
   return {
     firstFunder: async (kind, address) => {
       const f = await first(kind, address);
@@ -318,13 +332,7 @@ export function chainFundingGraph(opts: FundingGraphOptions & { chain: SellerCha
       const code = String((await rpcCall(opts.rpcUrl, 'eth_getCode', [address, 'latest'], RPC_TIMEOUT_MS)) ?? '0x');
       return code !== '0x' && !isDelegation(code);
     },
-    isHub: async (address) => {
-      const nonce = Number(BigInt(String(await rpcCall(opts.rpcUrl, 'eth_getTransactionCount', [address, 'latest'], RPC_TIMEOUT_MS))));
-      if (nonce >= HUB_NONCE) return true;
-      return isInflowHub(await inflows('in', address), () =>
-        inflows('in', address, { minUsd: HUB_MIN_USD, atLeast: HUB_INFLOWS }),
-      );
-    },
+    isHub: async (address) => (await sentTransactions(opts, address)) >= HUB_NONCE || takesInMuch(address),
   };
 }
 
