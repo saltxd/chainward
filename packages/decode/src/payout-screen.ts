@@ -93,6 +93,8 @@ export interface TrailHop {
   from: string;
   tx: string;
   block: number;
+  /** The lookups failed before we knew whether `from` is a hub or a contract, so it can't link wallets. */
+  unchecked?: true;
 }
 
 export interface ScreenTrail {
@@ -119,6 +121,7 @@ async function walk(start: string, kind: FundingKind, source: ScreenFundingSourc
   const hops: TrailHop[] = [];
   const seen = new Set([start]);
   let node = start;
+  let checking: TrailHop | null = null;
   try {
     for (let hop = 1; hop <= maxHops; hop++) {
       const funding = await source.firstFunding(kind, node);
@@ -128,13 +131,16 @@ async function walk(start: string, kind: FundingKind, source: ScreenFundingSourc
       if (from === ZERO_ADDRESS) return { kind, hops, stop: 'mint' };
       if (seen.has(from)) return { kind, hops, stop: 'cycle' };
       if (listed.has(from)) return { kind, hops, stop: 'listed' };
+      checking = hops[hops.length - 1]!;
       if (await source.isContract(from)) return { kind, hops, stop: 'contract' };
       if (await source.isHub(from)) return { kind, hops, stop: 'hub' };
+      checking = null;
       seen.add(from);
       node = from;
     }
     return { kind, hops, stop: 'max_hops' };
   } catch {
+    if (checking) checking.unchecked = true;
     return { kind, hops, stop: 'not_traced' };
   }
 }
@@ -267,9 +273,9 @@ function unionFind(items: string[]) {
   };
 }
 
-/** Trail nodes that say who funded it: every funder but a hub, contract or mint the trail stopped at. */
+/** Trail nodes that say who funded it: every funder but a hub, contract or mint the trail stopped at, or one we couldn't check for that. */
 function linkHops(t: ScreenTrail): TrailHop[] {
-  return t.stop === 'hub' || t.stop === 'contract' || t.stop === 'mint' ? t.hops.slice(0, -1) : t.hops;
+  return t.stop === 'hub' || t.stop === 'contract' || t.stop === 'mint' ? t.hops.slice(0, -1) : t.hops.filter((h) => !h.unchecked);
 }
 
 /**
@@ -486,7 +492,7 @@ export function renderPayoutScreen(r: PayoutScreenReport): string {
       if (g.links.length > MD_MAX_ROWS) out.push(`- and ${fmt(g.links.length - MD_MAX_ROWS)} more links (all in payout-screen.json)`);
       out.push('', 'Wallets:', '');
       for (const w of g.wallets.slice(0, MD_MAX_ROWS)) out.push(`- ${addr(w)}`);
-      if (g.wallets.length > MD_MAX_ROWS) out.push(`- and ${fmt(g.wallets.length - MD_MAX_ROWS)} more (all in payout-screen.json)`);
+      if (g.wallets.length > MD_MAX_ROWS) out.push(`- and ${fmt(g.wallets.length - MD_MAX_ROWS)} more (all in payout-screen.csv)`);
       out.push('');
     }
   }
@@ -494,4 +500,75 @@ export function renderPayoutScreen(r: PayoutScreenReport): string {
   out.push('## Method', '', r.method, '');
   out.push('## Limits', '', ...r.limits.map((l) => `- ${l}`), '');
   return out.join('\n');
+}
+
+// ─── The file with every wallet ───────────────────────────────────────────────
+
+/** In the CSV's group column, next to the group numbers. */
+export const NO_GROUP = 'no group';
+export const NOT_TRACED = 'not traced';
+
+const csvField = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+const others = (n: number) => `${fmt(n)} other wallet${n === 1 ? '' : 's'} on the list`;
+
+/** One link, told from one wallet's side, with the transactions between it and the funder. */
+function linkReason(wallet: string, l: GroupLink, trails: ScreenTrail[]): string {
+  const coin = KIND_LABEL[l.funding];
+  if (l.kind === 'same_tx') return `first ${coin} came in one transaction with ${others(l.wallets.length - 1)}: ${l.txs[0]}, sent by ${l.via}`;
+  if (l.via === wallet) return `funded ${others(l.wallets.length - 1)}${l.hops > 1 ? ', directly or through another wallet' : ''} (${coin})`;
+  const hops = linkHops(trails.find((t) => t.kind === l.funding)!);
+  const steps = hops.findIndex((h) => h.from === l.via) + 1;
+  const txs = hops.slice(0, steps).map((h) => h.tx);
+  const from = `first ${coin} ${steps === 1 ? 'came from' : `goes back ${steps} steps to`} ${l.via}`;
+  const shared = l.kind === 'listed_funder' ? 'which is on the list too' : `like that of ${others(l.wallets.length - 1)}`;
+  return `${from}, ${shared}: ${txs.join(' ')}`;
+}
+
+/** What a finished trail that links nothing showed. */
+function trailNote(t: ScreenTrail): string {
+  const last = t.hops.at(-1)?.from;
+  switch (t.stop) {
+    case 'no_funding':
+      return t.hops.length === 0 ? 'none seen coming in' : `followed back to ${last}`;
+    case 'mint':
+      return 'came from a mint or a bridge';
+    case 'hub':
+      return `stops at an exchange or another busy wallet, ${last}`;
+    case 'contract':
+      return `stops at a contract, ${last}`;
+    default:
+      return `followed back to ${last}`;
+  }
+}
+
+/**
+ * One line per wallet, in the list's order: its group's number, "no group" or
+ * "not traced", and why. "No group" is only said of a wallet whose two trails
+ * were both followed to their end; a wallet with a failed lookup and no link so
+ * far is "not traced".
+ */
+export function renderPayoutCsv(r: PayoutScreenReport, list: PayoutList, trails: Map<string, ScreenTrail[]>): string {
+  const groups = new Map<string, { rank: number; links: GroupLink[] }>();
+  for (const g of r.groups) {
+    for (const w of g.wallets) groups.set(w, { rank: g.rank, links: [] });
+    for (const l of g.links) for (const w of l.wallets) groups.get(w)!.links.push(l);
+  }
+  const finished = (w: string) => {
+    const ts = trails.get(w);
+    return ts !== undefined && ts.length > 0 && ts.every((t) => t.stop !== 'not_traced');
+  };
+  const everyWallet = list.entries.every((e) => finished(e.address));
+  const rows = list.entries.map(({ address }) => {
+    const ts = trails.get(address) ?? [];
+    const group = groups.get(address);
+    if (group) {
+      const why = group.links.map((l) => linkReason(address, l, ts));
+      if (!finished(address)) why.push('a lookup failed, so there may be more links');
+      return [address, String(group.rank), why.join('; ')];
+    }
+    if (!finished(address)) return [address, NOT_TRACED, 'a lookup failed or we ran out of lookups before this wallet was fully checked'];
+    const found = `no link found to ${everyWallet ? 'another wallet on the list' : 'the wallets we could trace'}`;
+    return [address, NO_GROUP, [found, ...ts.map((t) => `${KIND_LABEL[t.kind]}: ${trailNote(t)}`)].join('; ')];
+  });
+  return [['wallet', 'group', 'why'], ...rows].map((row) => row.map(csvField).join(',')).join('\n') + '\n';
 }

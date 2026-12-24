@@ -5,6 +5,7 @@ import {
   buildPayoutScreen,
   findLinks,
   parsePayoutList,
+  renderPayoutCsv,
   renderPayoutScreen,
   traceWallets,
   type PayoutList,
@@ -23,6 +24,8 @@ function source(opts: {
   hubs?: string[];
   contracts?: string[];
   failing?: string[];
+  /** Whether this address is a hub can't be looked up. */
+  hubFailing?: string[];
 }): ScreenFundingSource & { calls: string[] } {
   const calls: string[] = [];
   const funding = (f: Funding | undefined, to: string): FirstFunding | null =>
@@ -36,6 +39,7 @@ function source(opts: {
     },
     async isHub(address) {
       calls.push(`hub:${address}`);
+      if (opts.hubFailing?.includes(address)) throw new Error('budget');
       return (opts.hubs ?? []).includes(address);
     },
     async isContract(address) {
@@ -187,6 +191,21 @@ describe('payout screen grouping', () => {
     expect(r.wallets).toMatchObject({ listed: 3, not_traced: 1, no_funding: 1 });
   });
 
+  // The lookups can run out between finding a funder and learning that it is an exchange.
+  it('makes no group on a funder it could not check', async () => {
+    const src = source({ native: { [a(1)]: { from: HUB }, [a(2)]: { from: HUB } }, hubFailing: [HUB] });
+    const r = await screen([[a(1), null], [a(2), null]], src);
+    expect(r.groups).toEqual([]);
+    expect(r.wallets.not_traced).toBe(2);
+  });
+
+  it('keeps a link to a funder it did check when a later lookup fails', async () => {
+    const src = source({ native: { [a(1)]: { from: F }, [a(2)]: { from: F } }, failing: [F] });
+    const r = await screen([[a(1), null], [a(2), null]], src);
+    expect(r.groups.map((g) => g.wallets)).toEqual([[a(1), a(2)]]);
+    expect(r.wallets.not_traced).toBe(2);
+  });
+
   it('looks up a shared funder once', async () => {
     const src = source({ stable: { [a(1)]: { from: F }, [a(2)]: { from: F }, [a(3)]: { from: F } } });
     await screen([[a(1), null], [a(2), null], [a(3), null]], src);
@@ -236,5 +255,89 @@ describe('renderPayoutScreen', () => {
     const md = renderPayoutScreen(await screen([[a(1), null], [a(2), null]], src));
     expect(md).toContain('| # | Wallets | Linked by |');
     expect(md).not.toContain('Grouped wallets would receive');
+  });
+});
+
+describe('renderPayoutCsv', () => {
+  const F = a(0xf0);
+  const HUB = a(0xb0);
+
+  /** The CSV as rows of [wallet, group, why]; quoted fields are read back. */
+  async function csv(wallets: string[], src: ScreenFundingSource, maxHops?: number) {
+    const l = list(wallets.map((w) => [w, null]));
+    const trails = await traceWallets(wallets, src, { maxHops });
+    const report = buildPayoutScreen({ chain: 'base', list: l, trails, generatedAt: '2026-12-24T00:00:00.000Z', maxHops });
+    const text = renderPayoutCsv(report, l, trails);
+    expect(text.endsWith('\n')).toBe(true);
+    const [head, ...lines] = text.trimEnd().split('\n');
+    expect(head).toBe('wallet,group,why');
+    return lines.map((line) => {
+      const [, wallet, group, quoted, bare] = line.match(/^([^,]*),([^,]*),(?:"((?:[^"]|"")*)"|([^",]*))$/)!;
+      return [wallet!, group!, (quoted ?? bare)!.replace(/""/g, '"')] as const;
+    });
+  }
+
+  it('gives every wallet one line, in the order of the list', async () => {
+    const src = source({ stable: { [a(3)]: { from: F, tx: '0xt3' }, [a(1)]: { from: F, tx: '0xt1' } }, native: { [a(2)]: { from: HUB } }, hubs: [HUB] });
+    const rows = await csv([a(3), a(2), a(1), a(4)], src);
+    expect(rows.map(([w, g]) => [w, g])).toEqual([[a(3), '1'], [a(2), 'no group'], [a(1), '1'], [a(4), 'no group']]);
+    expect(rows[0]![2]).toBe(`first stablecoin came from ${F}, like that of 1 other wallet on the list: 0xt3`);
+    expect(rows[1]![2]).toBe(`no link found to another wallet on the list; native coin: stops at an exchange or another busy wallet, ${HUB}; stablecoin: none seen coming in`);
+    expect(rows[3]![2]).toContain('native coin: none seen coming in; stablecoin: none seen coming in');
+  });
+
+  it("names each kind of link from the wallet's side, with its own transactions", async () => {
+    const [M, R] = [a(0x11), a(0xee)];
+    const src = source({
+      native: { [a(2)]: { from: a(1), tx: '0xgas' }, [a(5)]: { from: a(0xd0), tx: '0xbatch' }, [a(6)]: { from: a(0xd0), tx: '0xbatch' } },
+      stable: { [a(3)]: { from: M, tx: '0x3' }, [M]: { from: R, tx: '0x33' }, [a(4)]: { from: R, tx: '0x4' } },
+      contracts: [a(0xd0)],
+    });
+    const why = new Map((await csv([1, 2, 3, 4, 5, 6].map(a), src)).map(([w, , y]) => [w, y]));
+    expect(why.get(a(1))).toBe('funded 1 other wallet on the list (native coin)');
+    expect(why.get(a(2))).toBe(`first native coin came from ${a(1)}, which is on the list too: 0xgas`);
+    expect(why.get(a(3))).toBe(`first stablecoin goes back 2 steps to ${R}, like that of 1 other wallet on the list: 0x3 0x33`);
+    expect(why.get(a(4))).toBe(`first stablecoin came from ${R}, like that of 1 other wallet on the list: 0x4`);
+    expect(why.get(a(5))).toBe(`first native coin came in one transaction with 1 other wallet on the list: 0xbatch, sent by ${a(0xd0)}`);
+  });
+
+  // The one thing this file must never do: call a wallet unlinked that nobody looked at.
+  it('says "not traced", never "no group", when a lookup failed', async () => {
+    const src = source({ stable: { [a(2)]: { from: F } }, failing: [a(1)] });
+    const rows = await csv([a(1), a(2), a(3)], src);
+    expect(rows.map(([w, g]) => [w, g])).toEqual([[a(1), 'not traced'], [a(2), 'no group'], [a(3), 'no group']]);
+    // The others were looked at, but not against wallet 1.
+    expect(rows[1]![2]).toContain('no link found to the wallets we could trace');
+  });
+
+  it('says "not traced" for every wallet the lookups never reached', async () => {
+    const wallets = Array.from({ length: 40 }, (_, i) => a(i + 1));
+    let left = 21;
+    const inner = source({});
+    const src: ScreenFundingSource = {
+      ...inner,
+      async firstFunding(kind, address) {
+        if (left-- <= 0) throw new Error('Alchemy call cap reached');
+        return inner.firstFunding(kind, address);
+      },
+    };
+    const rows = await csv(wallets, src);
+    expect(rows).toHaveLength(40);
+    const asked = (w: string) => inner.calls.includes(`native:${w}`) && inner.calls.includes(`stable:${w}`);
+    for (const [w, group] of rows) expect(group).toBe(asked(w) ? 'no group' : 'not traced');
+    expect(rows.filter(([, g]) => g === 'not traced').length).toBeGreaterThan(25);
+  });
+
+  it('says "not traced" for a wallet that has no trail at all', () => {
+    const l = list([[a(1), null]]);
+    const report = buildPayoutScreen({ chain: 'base', list: l, trails: new Map(), generatedAt: '2026-12-24T00:00:00.000Z' });
+    expect(renderPayoutCsv(report, l, new Map())).toContain(`${a(1)},not traced,`);
+  });
+
+  it('keeps the group of a wallet whose other trail failed, and says so', async () => {
+    const src = source({ native: { [a(1)]: { from: F }, [a(2)]: { from: F } }, failing: [F] });
+    const rows = await csv([a(1), a(2)], src);
+    expect(rows.map(([, g]) => g)).toEqual(['1', '1']);
+    expect(rows[0]![2]).toContain('a lookup failed, so there may be more links');
   });
 });

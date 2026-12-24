@@ -6,10 +6,14 @@
 
 import { chainFundingGraph, type FundingGraphOptions } from './hire-sources.js';
 import type { ScreenFundingSource } from './payout-screen.js';
-import { SELLER_STABLECOINS, alchemyFirstFunderSource, type SellerChain } from './seller-demand.js';
+import { SELLER_STABLECOINS, alchemyFirstFunderSource, sellerWindowStartBlock, type SellerChain } from './seller-demand.js';
 
-export function payoutScreenSource(opts: FundingGraphOptions & { chain: SellerChain }): ScreenFundingSource {
-  const graph = chainFundingGraph(opts);
+/** The inflow hub rule counts stablecoin transfers over the last 30 days. */
+const HUB_WINDOW_DAYS = 30;
+
+export function payoutScreenSource(opts: Omit<FundingGraphOptions, 'windowFromBlock'> & { chain: SellerChain; head: number }): ScreenFundingSource {
+  const windowFromBlock = Number(sellerWindowStartBlock(opts.chain, BigInt(opts.head), HUB_WINDOW_DAYS));
+  const graph = chainFundingGraph({ ...opts, windowFromBlock });
   return {
     firstFunding: alchemyFirstFunderSource(opts.alchemyUrl, SELLER_STABLECOINS[opts.chain], opts.log),
     isHub: graph.isHub,
