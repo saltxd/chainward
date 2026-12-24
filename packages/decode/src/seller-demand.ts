@@ -72,7 +72,7 @@ export const HUB_MIN_USD = 0.01;
 export const SELLER_MAJORITY = 0.5;
 /** Transfers per alchemy_getAssetTransfers page (maxCount). Equal to HUB_INFLOWS. */
 const TRANSFER_PAGE = 1000;
-/** Pages the hub test reads past dust before it stops looking. */
+/** Pages the hub test, and the search for a first payment above a minimum, read past dust before they stop looking. */
 const HUB_MAX_PAGES = 5;
 export const DEMAND_WINDOW_DAYS = 30;
 
@@ -466,30 +466,73 @@ export type FirstFunderSource = (kind: FundingKind, address: string) => Promise<
 /**
  * First incoming native coin (top-level `external` transfers; Alchemy does not
  * report contract-internal BNB on BNB Chain) or first incoming stablecoin (the
- * given tokens), via alchemy_getAssetTransfers oldest-first.
+ * given tokens), via alchemy_getAssetTransfers oldest-first. With `minStableUsd`,
+ * the first stablecoin transfer of at least that much; it throws when only
+ * smaller ones turn up in the first pages, so that is never read as "none".
  */
 export function alchemyFirstFunderSource(
   rpcUrl: string,
   tokens: string[],
   log?: { warn: (msg: string) => void },
+  opts: { minStableUsd?: number } = {},
 ): FirstFunderSource {
   return async (kind, address) => {
+    const minUsd = kind === 'stable' ? (opts.minStableUsd ?? 0) : 0;
+    let pageKey: string | undefined;
+    for (let page = 0; page < HUB_MAX_PAGES; page++) {
+      const result = await alchemyAssetTransfers(
+        rpcUrl,
+        {
+          ...(kind === 'native' ? { category: ['external'] } : { category: ['erc20'], contractAddresses: tokens }),
+          order: 'asc',
+          maxCount: minUsd > 0 ? `0x${TRANSFER_PAGE.toString(16)}` : '0x1',
+          excludeZeroValue: true,
+          withMetadata: false,
+          fromBlock: '0x0',
+          toAddress: address.toLowerCase(),
+          ...(pageKey ? { pageKey } : {}),
+        },
+        log,
+      );
+      const t = minUsd > 0 ? result.transfers.find((x) => Number(x.value ?? 0) >= minUsd) : result.transfers[0];
+      if (t) return { from: t.from.toLowerCase(), hash: t.hash ?? '', block: t.blockNum ? Number(BigInt(t.blockNum)) : 0 };
+      if (minUsd === 0 || !result.pageKey) return null;
+      pageKey = result.pageKey;
+    }
+    throw new Error(`no stablecoin transfer of $${minUsd} or more in the first ${HUB_MAX_PAGES * TRANSFER_PAGE}`);
+  };
+}
+
+/** Different addresses paid, among the newest transfers read; `more` when there are older ones. */
+export interface Recipients {
+  addresses: number;
+  more: boolean;
+}
+
+/** How many different addresses a wallet has paid in native coin or the given stablecoins, from one lookup of its newest 1,000 transfers out. */
+export function alchemyRecipientsSource(
+  rpcUrl: string,
+  tokens: string[],
+  log?: { warn: (msg: string) => void },
+): (address: string) => Promise<Recipients> {
+  return async (address) => {
     const result = await alchemyAssetTransfers(
       rpcUrl,
       {
-        ...(kind === 'native' ? { category: ['external'] } : { category: ['erc20'], contractAddresses: tokens }),
-        order: 'asc',
-        maxCount: '0x1',
+        // One call covers both: contractAddresses only filters the token category.
+        category: ['external', 'erc20'],
+        contractAddresses: tokens,
+        order: 'desc',
+        maxCount: `0x${TRANSFER_PAGE.toString(16)}`,
         excludeZeroValue: true,
         withMetadata: false,
         fromBlock: '0x0',
-        toAddress: address.toLowerCase(),
+        fromAddress: address.toLowerCase(),
       },
       log,
     );
-    const t = result.transfers[0];
-    if (!t) return null;
-    return { from: t.from.toLowerCase(), hash: t.hash ?? '', block: t.blockNum ? Number(BigInt(t.blockNum)) : 0 };
+    const paid = new Set(result.transfers.flatMap((t) => (t.to ? [t.to.toLowerCase()] : [])));
+    return { addresses: paid.size, more: result.pageKey !== undefined };
   };
 }
 

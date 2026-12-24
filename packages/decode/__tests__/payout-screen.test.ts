@@ -26,6 +26,9 @@ function source(opts: {
   failing?: string[];
   /** Whether this address is a hub can't be looked up. */
   hubFailing?: string[];
+  /** How many addresses it has paid; 2 when not given. */
+  paid?: Record<string, number>;
+  paidFailing?: string[];
 }): ScreenFundingSource & { calls: string[] } {
   const calls: string[] = [];
   const funding = (f: Funding | undefined, to: string): FirstFunding | null =>
@@ -45,6 +48,11 @@ function source(opts: {
     async isContract(address) {
       calls.push(`code:${address}`);
       return (opts.contracts ?? []).includes(address);
+    },
+    async recipients(address) {
+      calls.push(`paid:${address}`);
+      if (opts.paidFailing?.includes(address)) throw new Error('budget');
+      return { addresses: opts.paid?.[address] ?? 2, more: false };
     },
   };
 }
@@ -206,6 +214,53 @@ describe('payout screen grouping', () => {
     expect(r.wallets.not_traced).toBe(2);
   });
 
+  // A gas station or a payout wallet can pay half a list, and says nothing about who holds the wallets.
+  it('makes no group on a funder that has paid 60 or more addresses, and names it', async () => {
+    const GAS = a(0x9a);
+    const native = Object.fromEntries([1, 2, 3, 4].map((n) => [a(n), { from: GAS }]));
+    const wallets: Array<[string, number | null]> = [1, 2, 3, 4].map((n) => [a(n), null]);
+    const r = await screen(wallets, source({ native, paid: { [GAS]: 60 } }));
+    expect(r.groups).toEqual([]);
+    expect(r.trail_stops.service).toBe(4);
+    expect(r.summary.services).toEqual([{ address: GAS, wallets: [a(1), a(2), a(3), a(4)], paid: { addresses: 60, more: false } }]);
+    expect(r.summary.wide_funders).toEqual([]);
+    const below = await screen(wallets, source({ native, paid: { [GAS]: 59 } }));
+    expect(below.groups.map((g) => g.wallets.length)).toEqual([4]);
+    expect(below.summary.services).toEqual([]);
+  });
+
+  it('holds a listed wallet and a sender of one batch to the same rule', async () => {
+    const listed = await screen([[a(1), null], [a(2), null]], source({ native: { [a(2)]: { from: a(1) } }, paid: { [a(1)]: 500 } }));
+    expect(listed.groups).toEqual([]);
+    const S = a(0x9b);
+    const stable = { [a(1)]: { from: S, tx: '0xbatch' }, [a(2)]: { from: S, tx: '0xbatch' } };
+    expect((await screen([[a(1), null], [a(2), null]], source({ stable, paid: { [S]: 500 } }))).groups).toEqual([]);
+    // Nor on a sender we couldn't look at.
+    const r = await screen([[a(1), null], [a(2), null]], source({ stable, paidFailing: [S] }));
+    expect(r.groups).toEqual([]);
+    expect(r.wallets.not_traced).toBe(2);
+  });
+
+  it('counts the addresses a funder has paid once, however many wallets lead to it', async () => {
+    const src = source({ stable: { [a(1)]: { from: F }, [a(2)]: { from: F }, [a(3)]: { from: F } } });
+    await screen([[a(1), null], [a(2), null], [a(3), null]], src);
+    expect(src.calls.filter((c) => c === `paid:${F}`)).toHaveLength(1);
+  });
+
+  it('asks about a funder behind a tenth of the list or 20 wallets', async () => {
+    const OUT = a(0xf0000); // not on any of these lists
+    const wide = async (size: number, tied: number) => {
+      const stable = Object.fromEntries(Array.from({ length: tied }, (_, i) => [a(i + 1), { from: OUT }]));
+      const r = await screen(Array.from({ length: size }, (_, i) => [a(i + 1), null]), source({ stable }));
+      expect(r.groups[0]!.wallets).toHaveLength(tied);
+      return r.summary.wide_funders.map((f) => [f.address, f.wallets.length]);
+    };
+    expect(await wide(100, 9)).toEqual([]);
+    expect(await wide(100, 10)).toEqual([[OUT, 10]]);
+    expect(await wide(1000, 19)).toEqual([]);
+    expect(await wide(1000, 20)).toEqual([[OUT, 20]]);
+  });
+
   it('looks up a shared funder once', async () => {
     const src = source({ stable: { [a(1)]: { from: F }, [a(2)]: { from: F }, [a(3)]: { from: F } } });
     await screen([[a(1), null], [a(2), null], [a(3), null]], src);
@@ -249,6 +304,30 @@ describe('renderPayoutScreen', () => {
     expect(md).toContain(`We used the copy of the list from ${OFAC_SNAPSHOT.fetched_at}.`);
   });
 
+  it('asks the question before anything else when one funder ties much of the list together', async () => {
+    const F = a(0xf0);
+    const stable = { [a(1)]: { from: F }, [a(2)]: { from: F } };
+    const many: Array<[string, number | null]> = Array.from({ length: 40 }, (_, i) => [a(i + 1), null]);
+    const asked = renderPayoutScreen(await screen(many.slice(0, 10), source({ stable })));
+    const question = asked.indexOf('Is this your own wallet or a service? Tell us before you use this list.');
+    expect(question).toBeGreaterThan(-1);
+    expect(question).toBeLessThan(asked.indexOf('## Summary'));
+    expect(asked).toContain(`(https://basescan.org/address/${F}) ties 2 of the 10 wallets together.`);
+    expect(renderPayoutScreen(await screen(many, source({ stable })))).not.toContain('Is this your own wallet');
+  });
+
+  // One person with 60 wallets looks like a service to the rule, so the page must not lose them.
+  it('names the funders it did not group on, with how many addresses each has paid', async () => {
+    const [S, T] = [a(0x9a), a(0x9b)];
+    const native = { [a(1)]: { from: S }, [a(2)]: { from: S }, [a(3)]: { from: S }, [a(4)]: { from: T }, [a(5)]: { from: T } };
+    const md = renderPayoutScreen(await screen([1, 2, 3, 4, 5].map((n) => [a(n), null]), source({ native, paid: { [S]: 67, [T]: 900 } })));
+    expect(md).toContain('The first funds of 3 wallets lead to a wallet that has paid 60 or more addresses.');
+    expect(md).toContain(`(https://basescan.org/address/${S}) | 67 | 3 |`);
+    // Two wallets behind one service say nothing.
+    expect(md).not.toContain(T);
+    expect(md.indexOf('## Not grouped')).toBeLessThan(md.indexOf('## Method'));
+  });
+
   it('drops the amount column when the list has no amounts', async () => {
     const F = a(0xf0);
     const src = source({ stable: { [a(1)]: { from: F }, [a(2)]: { from: F } } });
@@ -281,9 +360,9 @@ describe('renderPayoutCsv', () => {
     const src = source({ stable: { [a(3)]: { from: F, tx: '0xt3' }, [a(1)]: { from: F, tx: '0xt1' } }, native: { [a(2)]: { from: HUB } }, hubs: [HUB] });
     const rows = await csv([a(3), a(2), a(1), a(4)], src);
     expect(rows.map(([w, g]) => [w, g])).toEqual([[a(3), '1'], [a(2), 'no group'], [a(1), '1'], [a(4), 'no group']]);
-    expect(rows[0]![2]).toBe(`first stablecoin came from ${F}, like that of 1 other wallet on the list: 0xt3`);
-    expect(rows[1]![2]).toBe(`no link found to another wallet on the list; native coin: stops at an exchange or another busy wallet, ${HUB}; stablecoin: none seen coming in`);
-    expect(rows[3]![2]).toContain('native coin: none seen coming in; stablecoin: none seen coming in');
+    expect(rows[0]![2]).toBe(`first stablecoin payment of $1 or more came from ${F}, like that of 1 other wallet on the list: 0xt3`);
+    expect(rows[1]![2]).toBe(`no link found to another wallet on the list; native coin: stops at an exchange or another busy wallet, ${HUB}; stablecoin: none of $1 or more seen coming in`);
+    expect(rows[3]![2]).toContain('native coin: none seen coming in; stablecoin: none of $1 or more seen coming in');
   });
 
   it("names each kind of link from the wallet's side, with its own transactions", async () => {
@@ -296,9 +375,16 @@ describe('renderPayoutCsv', () => {
     const why = new Map((await csv([1, 2, 3, 4, 5, 6].map(a), src)).map(([w, , y]) => [w, y]));
     expect(why.get(a(1))).toBe('funded 1 other wallet on the list (native coin)');
     expect(why.get(a(2))).toBe(`first native coin came from ${a(1)}, which is on the list too: 0xgas`);
-    expect(why.get(a(3))).toBe(`first stablecoin goes back 2 steps to ${R}, like that of 1 other wallet on the list: 0x3 0x33`);
-    expect(why.get(a(4))).toBe(`first stablecoin came from ${R}, like that of 1 other wallet on the list: 0x4`);
+    expect(why.get(a(3))).toBe(`first stablecoin payment of $1 or more goes back 2 steps to ${R}, like that of 1 other wallet on the list: 0x3 0x33`);
+    expect(why.get(a(4))).toBe(`first stablecoin payment of $1 or more came from ${R}, like that of 1 other wallet on the list: 0x4`);
     expect(why.get(a(5))).toBe(`first native coin came in one transaction with 1 other wallet on the list: 0xbatch, sent by ${a(0xd0)}`);
+  });
+
+  it('says that a trail ends at a wallet that has paid many addresses, and how many', async () => {
+    const S = a(0x9a);
+    const rows = await csv([a(1), a(2)], source({ native: { [a(1)]: { from: S }, [a(2)]: { from: S } }, paid: { [S]: 67 } }));
+    expect(rows.map(([, g]) => g)).toEqual(['no group', 'no group']);
+    expect(rows[0]![2]).toContain(`native coin: stops at a wallet that has paid 67 addresses, ${S}`);
   });
 
   // The one thing this file must never do: call a wallet unlinked that nobody looked at.

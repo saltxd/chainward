@@ -4,17 +4,29 @@
 // (rewards, cashback, an airdrop) and gets back the groups of wallets that share
 // a funder, with the transactions that link each group, and any OFAC hits. For
 // every wallet, follow its first incoming native coin and its first incoming
-// stablecoin back up to SCREEN_MAX_HOPS funders, stopping at hubs and contracts
-// as the hire check does (hire-check.ts). Wallets whose trails meet at one
-// wallet, that funded one another, or that were first funded in one transaction
-// form a group. Describes where money moved, never who controls a wallet or why.
+// stablecoin payment of $1 or more back up to SCREEN_MAX_HOPS funders, stopping
+// at hubs and contracts as the hire check does (hire-check.ts), and at any wallet
+// that has paid SERVICE_RECIPIENTS addresses or more: a gas station or a payout
+// wallet pays half the list and says nothing about who holds the wallets.
+// Wallets whose trails meet at one wallet, that funded one another, or that were
+// first funded in one transaction form a group. Describes where money moved,
+// never who controls a wallet or why.
 
 import { HUB_NONCE } from './hire-check.js';
 import { isSanctioned, ofacList } from './ofac.js';
-import { HUB_INFLOWS, mapLimit, type FirstFunding, type FundingKind, type SellerChain } from './seller-demand.js';
+import { HUB_INFLOWS, mapLimit, type FirstFunding, type FundingKind, type Recipients, type SellerChain } from './seller-demand.js';
 
 /** Funders followed back from each wallet, per kind. Each hop is one transfer lookup. */
 export const SCREEN_MAX_HOPS = 2;
+/** A smaller first stablecoin payment is dust or a welcome gift, not who funded the wallet. */
+export const MIN_STABLE_USD = 1;
+/** A funder that has paid this many different addresses links nobody; the report names it instead. */
+export const SERVICE_RECIPIENTS = 60;
+/** From this many listed wallets on, a funder we didn't group on is named in the report. */
+const NOT_GROUPED_MIN = 3;
+/** A funder that ties this many wallets, or this share of the list, together is asked about at the top of the report. */
+const WIDE_WALLETS = 20;
+const WIDE_SHARE = 0.1;
 /** Wallets traced at once. */
 export const SCREEN_CONCURRENCY = 3;
 
@@ -80,20 +92,25 @@ export interface ScreenFundingSource {
   /** Exchange-style hot wallet, faucet, router or custodian: what's behind it isn't visible. */
   isHub(address: string): Promise<boolean>;
   isContract(address: string): Promise<boolean>;
+  /** How many different addresses it has paid. */
+  recipients(address: string): Promise<Recipients>;
 }
 
 /**
  * listed: the funder is another wallet on the list. mint: the transfer came
- * from the zero address (a mint, or a bridge that mints). not_traced: a lookup
- * failed, so the trail is incomplete.
+ * from the zero address (a mint, or a bridge that mints). service: the funder has
+ * paid SERVICE_RECIPIENTS addresses or more. not_traced: a lookup failed, so the
+ * trail is incomplete.
  */
-export type TrailStop = 'listed' | 'no_funding' | 'mint' | 'hub' | 'contract' | 'cycle' | 'max_hops' | 'not_traced';
+export type TrailStop = 'listed' | 'no_funding' | 'mint' | 'hub' | 'service' | 'contract' | 'cycle' | 'max_hops' | 'not_traced';
 
 export interface TrailHop {
   from: string;
   tx: string;
   block: number;
-  /** The lookups failed before we knew whether `from` is a hub or a contract, so it can't link wallets. */
+  /** How many addresses `from` has paid, where we looked. */
+  paid?: Recipients;
+  /** The lookups failed before we knew whether `from` is a hub, a service or a contract, so it can't link wallets. */
   unchecked?: true;
 }
 
@@ -114,6 +131,7 @@ function memoSource(source: ScreenFundingSource): ScreenFundingSource {
     firstFunding: (kind, a) => once(`f:${kind}:${a}`, () => source.firstFunding(kind, a)),
     isHub: (a) => once(`h:${a}`, () => source.isHub(a)),
     isContract: (a) => once(`c:${a}`, () => source.isContract(a)),
+    recipients: (a) => once(`r:${a}`, () => source.recipients(a)),
   };
 }
 
@@ -130,11 +148,16 @@ async function walk(start: string, kind: FundingKind, source: ScreenFundingSourc
       hops.push({ from, tx: funding.hash.toLowerCase(), block: funding.block });
       if (from === ZERO_ADDRESS) return { kind, hops, stop: 'mint' };
       if (seen.has(from)) return { kind, hops, stop: 'cycle' };
-      if (listed.has(from)) return { kind, hops, stop: 'listed' };
       checking = hops[hops.length - 1]!;
-      if (await source.isContract(from)) return { kind, hops, stop: 'contract' };
-      if (await source.isHub(from)) return { kind, hops, stop: 'hub' };
+      if (!listed.has(from)) {
+        if (await source.isContract(from)) return { kind, hops, stop: 'contract' };
+        if (await source.isHub(from)) return { kind, hops, stop: 'hub' };
+      }
+      // Also for a listed wallet: the payer's own wallet can be on its list.
+      checking.paid = await source.recipients(from);
+      if (checking.paid.addresses >= SERVICE_RECIPIENTS) return { kind, hops, stop: 'service' };
       checking = null;
+      if (listed.has(from)) return { kind, hops, stop: 'listed' };
       seen.add(from);
       node = from;
     }
@@ -223,6 +246,10 @@ export interface PayoutScreenReport {
     sanctioned: string[];
     /** Funders in any trail that are on the OFAC list, with the listed wallets they funded. */
     sanctioned_funders: Array<{ address: string; wallets: string[] }>;
+    /** Funders that tie WIDE_WALLETS wallets or WIDE_SHARE of the list together: the customer's own wallet or a service? */
+    wide_funders: Array<{ address: string; wallets: string[] }>;
+    /** Funders no group was made on because they paid SERVICE_RECIPIENTS addresses or more, most listed wallets first. */
+    services: Array<{ address: string; wallets: string[]; paid: Recipients }>;
   };
   groups: ScreenGroup[];
   /** How each trail ended, over every wallet and both kinds. */
@@ -239,15 +266,16 @@ const round = (n: number) => Math.round(n * 10_000) / 10_000;
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 export const screenMethod = (maxHops: number = SCREEN_MAX_HOPS): string =>
-  `For every listed wallet the screen follows its first incoming native coin (ETH on Base, BNB on BNB Chain) and its first incoming stablecoin (USDC on Base, USDT or USDC on BNB Chain) back to their senders, up to ${maxHops} funder${maxHops === 1 ? '' : 's'}. ` +
-  `A trail stops at a hub (${fmt(HUB_NONCE)}+ sent transactions, or ${fmt(HUB_INFLOWS)}+ incoming stablecoin transfers of at least $0.01 in 30 days), at a contract, at a mint or bridge (the zero address), and at another listed wallet. ` +
-  'shared_funder: two or more wallets\' trails meet at a wallet that is not a hub or a contract. listed_funder: a listed wallet is in other listed wallets\' trails. ' +
+  `For every listed wallet the screen follows its first incoming native coin (ETH on Base, BNB on BNB Chain) and its first incoming stablecoin payment of $${MIN_STABLE_USD} or more (USDC on Base, USDT or USDC on BNB Chain) back to their senders, up to ${maxHops} funder${maxHops === 1 ? '' : 's'}. ` +
+  `A trail stops at a hub (${fmt(HUB_NONCE)}+ sent transactions, or ${fmt(HUB_INFLOWS)}+ incoming stablecoin transfers of at least $0.01 in 30 days), at a wallet that has paid ${SERVICE_RECIPIENTS} or more different addresses (counted in its newest 1,000 transfers), at a contract, at a mint or bridge (the zero address), and at another listed wallet. ` +
+  'shared_funder: two or more wallets\' trails meet at a wallet that is none of these. listed_funder: a listed wallet is in other listed wallets\' trails. ' +
   'same_tx: one transaction was the first funding of two or more listed wallets. ' +
   'Wallets joined by any of these links, directly or through each other, form one group. Groups are ranked by the amount they would receive, else by size.';
 
 export const SCREEN_LIMITS: string[] = [
   'A shared funder is not proof that one person controls the wallets. Teams, families and services fund wallets too.',
-  "Only each wallet's first incoming native coin and first incoming stablecoin are followed. Later funding, and transfers between listed wallets after that, are not checked.",
+  `A wallet that has paid ${SERVICE_RECIPIENTS} or more addresses links nobody here. It is usually a service, but one person with many wallets can look the same, so the ones behind ${NOT_GROUPED_MIN} or more wallets on the list are named under "Not grouped".`,
+  "Only each wallet's first incoming native coin and first incoming stablecoin payment of $1 or more are followed. Later funding, and transfers between listed wallets after that, are not checked.",
   'Trails stop at exchange hot wallets, faucets and other hubs, at contracts, and at mints and bridges: money that passed through one is not followed further, so wallets funded from the same exchange are not grouped, even minutes apart.',
   'Native coin moved by contract-internal calls is not visible (top-level transfers only).',
   'A batch payout by a program or a service can fund many wallets in one transaction. same_tx links name the sender so you can judge.',
@@ -273,10 +301,15 @@ function unionFind(items: string[]) {
   };
 }
 
-/** Trail nodes that say who funded it: every funder but a hub, contract or mint the trail stopped at, or one we couldn't check for that. */
+const LINKS_NOBODY: ReadonlySet<TrailStop> = new Set<TrailStop>(['hub', 'service', 'contract', 'mint']);
+
+/** Trail nodes that say who funded it: every funder but a hub, service, contract or mint the trail stopped at, or one we couldn't check for that. */
 function linkHops(t: ScreenTrail): TrailHop[] {
-  return t.stop === 'hub' || t.stop === 'contract' || t.stop === 'mint' ? t.hops.slice(0, -1) : t.hops.filter((h) => !h.unchecked);
+  return LINKS_NOBODY.has(t.stop) ? t.hops.slice(0, -1) : t.hops.filter((h) => !h.unchecked);
 }
+
+/** Funders behind enough of the list that only the customer can say what they are. */
+const isWide = (wallets: number, listed: number): boolean => wallets >= WIDE_WALLETS || wallets >= listed * WIDE_SHARE;
 
 /**
  * Every link between listed wallets the trails show. A funder that links
@@ -300,7 +333,9 @@ export function findLinks(trails: Map<string, ScreenTrail[]>): GroupLink[] {
         byNode.set(key, members);
       });
       const first = t.hops[0];
-      if (first?.tx) {
+      // A batch paid through a contract still counts: whoever sent it paid them all at once.
+      const byService = first?.unchecked || (t.hops.length === 1 && (t.stop === 'hub' || t.stop === 'service'));
+      if (first?.tx && !byService) {
         const key = `${t.kind}:${first.tx}`;
         const entry = byTx.get(key) ?? { via: first.from, wallets: new Set<string>() };
         entry.wallets.add(wallet);
@@ -381,14 +416,21 @@ export function buildPayoutScreen(input: {
   groups.forEach((g, i) => (g.rank = i + 1));
 
   const trailStops = Object.fromEntries(
-    (['listed', 'no_funding', 'mint', 'hub', 'contract', 'cycle', 'max_hops', 'not_traced'] as TrailStop[]).map((s) => [s, 0]),
+    (['listed', 'no_funding', 'mint', 'hub', 'service', 'contract', 'cycle', 'max_hops', 'not_traced'] as TrailStop[]).map((s) => [s, 0]),
   ) as Record<TrailStop, number>;
   const sanctionedFunders = new Map<string, Set<string>>();
+  const services = new Map<string, { wallets: Set<string>; paid: Recipients }>();
   let notTraced = 0;
   let noFunding = 0;
   for (const [wallet, ts] of trails) {
     for (const t of ts) {
       trailStops[t.stop] += 1;
+      if (t.stop === 'service') {
+        const { from, paid } = t.hops.at(-1)!;
+        const s = services.get(from) ?? { wallets: new Set<string>(), paid: paid! };
+        s.wallets.add(wallet);
+        services.set(from, s);
+      }
       for (const h of t.hops) {
         if (h.from !== ZERO_ADDRESS && isSanctioned(h.from)) sanctionedFunders.set(h.from, (sanctionedFunders.get(h.from) ?? new Set()).add(wallet));
       }
@@ -399,6 +441,9 @@ export function buildPayoutScreen(input: {
 
   const grouped = groups.flatMap((g) => g.wallets);
   const listedCount = list.entries.length;
+  const tied = new Map<string, Set<string>>();
+  for (const l of links) tied.set(l.via, new Set([...(tied.get(l.via) ?? []), ...l.wallets]));
+  const byWallets = (a: { address: string; wallets: string[] }, b: typeof a) => b.wallets.length - a.wallets.length || (a.address < b.address ? -1 : 1);
   return {
     chain: input.chain,
     generated_at: input.generatedAt,
@@ -414,6 +459,8 @@ export function buildPayoutScreen(input: {
       grouped_amount_share: hasAmounts ? share(amountOf(grouped)) : null,
       sanctioned: list.entries.map((e) => e.address).filter((a) => isSanctioned(a)),
       sanctioned_funders: [...sanctionedFunders].map(([address, ws]) => ({ address, wallets: [...ws].sort() })),
+      wide_funders: [...tied].filter(([, ws]) => isWide(ws.size, listedCount)).map(([address, ws]) => ({ address, wallets: [...ws].sort() })).sort(byWallets),
+      services: [...services].map(([address, s]) => ({ address, wallets: [...s.wallets].sort(), paid: s.paid })).sort(byWallets),
     },
     groups,
     trail_stops: trailStops,
@@ -431,9 +478,12 @@ const EXPLORER: Record<SellerChain, string> = { base: 'https://basescan.org', bs
 /** Wallets and links printed per group, and transactions per link; the JSON has all of them. */
 const MD_MAX_ROWS = 25;
 const MD_MAX_TXS = 10;
+const MD_MAX_WIDE = 5;
+const MD_MAX_SERVICES = 10;
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const pct = (n: number | null) => (n === null ? '' : `${(n * 100).toFixed(1)}%`);
+const paidCount = (p: Recipients) => `${fmt(p.addresses)}${p.more ? ' or more' : ''}`;
 const money = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 const LINK_LABEL: Record<LinkKind, string> = { shared_funder: 'shared funder', listed_funder: 'funded by a listed wallet', same_tx: 'same funding transaction' };
 
@@ -446,6 +496,12 @@ export function renderPayoutScreen(r: PayoutScreenReport): string {
   const out: string[] = [];
 
   out.push(`# Payout list screen: ${CHAIN_NAME[r.chain]}`, '', `Screened ${r.generated_at.slice(0, 10)}. ${fmt(r.wallets.listed)} wallets.`, '');
+  if (s.wide_funders.length > 0) {
+    out.push('**Is this your own wallet or a service? Tell us before you use this list.**', '');
+    for (const f of s.wide_funders.slice(0, MD_MAX_WIDE)) out.push(`- ${addr(f.address)} ties ${fmt(f.wallets.length)} of the ${fmt(r.wallets.listed)} wallets together.`);
+    if (s.wide_funders.length > MD_MAX_WIDE) out.push(`- and ${fmt(s.wide_funders.length - MD_MAX_WIDE)} more (all in payout-screen.json)`);
+    out.push('');
+  }
   out.push('## Summary', '');
   out.push(`- **${fmt(s.grouped_wallets)} of ${fmt(r.wallets.listed)} wallets (${pct(s.grouped_share)}) fall into ${fmt(s.groups)} group${s.groups === 1 ? '' : 's'} that share a funder.**`);
   if (s.groups > 0) out.push(`- The largest group has ${fmt(s.largest_group)} wallets.`);
@@ -460,9 +516,14 @@ export function renderPayoutScreen(r: PayoutScreenReport): string {
   if (s.sanctioned_funders.length > 0) {
     out.push(`- **OFAC: ${s.sanctioned_funders.length} funder${s.sanctioned_funders.length === 1 ? '' : 's'} in the trails ${s.sanctioned_funders.length === 1 ? 'is' : 'are'} on the sanctions list** (${s.sanctioned_funders.map((f) => `${addr(f.address)}, ${f.wallets.length} wallet${f.wallets.length === 1 ? '' : 's'}`).join('; ')}).`);
   }
+  const services = s.services.filter((f) => f.wallets.length >= NOT_GROUPED_MIN);
+  if (services.length > 0) {
+    const n = new Set(services.flatMap((f) => f.wallets)).size;
+    out.push(`- The first funds of ${fmt(n)} wallets lead to ${services.length === 1 ? 'a wallet that has' : `${fmt(services.length)} wallets that have each`} paid ${SERVICE_RECIPIENTS} or more addresses. We don't group on ${services.length === 1 ? 'it' : 'those'}: see "Not grouped" below.`);
+  }
   const gaps: string[] = [];
   if (r.wallets.not_traced) gaps.push(`${fmt(r.wallets.not_traced)} could not be fully traced`);
-  if (r.wallets.no_funding) gaps.push(`${fmt(r.wallets.no_funding)} have no incoming funds visible`);
+  if (r.wallets.no_funding) gaps.push(`${fmt(r.wallets.no_funding)} have no native coin and no stablecoin payment of $${MIN_STABLE_USD} or more coming in`);
   if (r.wallets.invalid) gaps.push(`${fmt(r.wallets.invalid)} lines had no wallet address`);
   if (r.wallets.duplicates) gaps.push(`${fmt(r.wallets.duplicates)} wallets were listed twice or more (amounts added up)`);
   if (gaps.length) out.push(`- Gaps: ${gaps.join('; ')}.`);
@@ -497,6 +558,15 @@ export function renderPayoutScreen(r: PayoutScreenReport): string {
     }
   }
 
+  if (services.length > 0) {
+    out.push('## Not grouped', '');
+    out.push(`A wallet that has paid ${SERVICE_RECIPIENTS} or more addresses is usually a service, so we make no group on it. One person with many wallets can look the same. If you know one of these, tell us.`, '');
+    out.push('| Funder | Addresses it has paid | Wallets on your list |', '|---|---:|---:|');
+    for (const f of services.slice(0, MD_MAX_SERVICES)) out.push(`| ${addr(f.address)} | ${paidCount(f.paid)} | ${fmt(f.wallets.length)} |`);
+    if (services.length > MD_MAX_SERVICES) out.push('', `And ${fmt(services.length - MD_MAX_SERVICES)} more (all in payout-screen.json).`);
+    out.push('');
+  }
+
   out.push('## Method', '', r.method, '');
   out.push('## Limits', '', ...r.limits.map((l) => `- ${l}`), '');
   return out.join('\n');
@@ -511,15 +581,17 @@ export const NOT_TRACED = 'not traced';
 const csvField = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 const others = (n: number) => `${fmt(n)} other wallet${n === 1 ? '' : 's'} on the list`;
 
+const FIRST_LABEL: Record<FundingKind, string> = { native: 'first native coin', stable: `first stablecoin payment of $${MIN_STABLE_USD} or more` };
+
 /** One link, told from one wallet's side, with the transactions between it and the funder. */
 function linkReason(wallet: string, l: GroupLink, trails: ScreenTrail[]): string {
-  const coin = KIND_LABEL[l.funding];
-  if (l.kind === 'same_tx') return `first ${coin} came in one transaction with ${others(l.wallets.length - 1)}: ${l.txs[0]}, sent by ${l.via}`;
-  if (l.via === wallet) return `funded ${others(l.wallets.length - 1)}${l.hops > 1 ? ', directly or through another wallet' : ''} (${coin})`;
+  const first = FIRST_LABEL[l.funding];
+  if (l.kind === 'same_tx') return `${first} came in one transaction with ${others(l.wallets.length - 1)}: ${l.txs[0]}, sent by ${l.via}`;
+  if (l.via === wallet) return `funded ${others(l.wallets.length - 1)}${l.hops > 1 ? ', directly or through another wallet' : ''} (${KIND_LABEL[l.funding]})`;
   const hops = linkHops(trails.find((t) => t.kind === l.funding)!);
   const steps = hops.findIndex((h) => h.from === l.via) + 1;
   const txs = hops.slice(0, steps).map((h) => h.tx);
-  const from = `first ${coin} ${steps === 1 ? 'came from' : `goes back ${steps} steps to`} ${l.via}`;
+  const from = `${first} ${steps === 1 ? 'came from' : `goes back ${steps} steps to`} ${l.via}`;
   const shared = l.kind === 'listed_funder' ? 'which is on the list too' : `like that of ${others(l.wallets.length - 1)}`;
   return `${from}, ${shared}: ${txs.join(' ')}`;
 }
@@ -529,11 +601,13 @@ function trailNote(t: ScreenTrail): string {
   const last = t.hops.at(-1)?.from;
   switch (t.stop) {
     case 'no_funding':
-      return t.hops.length === 0 ? 'none seen coming in' : `followed back to ${last}`;
+      return t.hops.length === 0 ? `none${t.kind === 'stable' ? ` of $${MIN_STABLE_USD} or more` : ''} seen coming in` : `followed back to ${last}`;
     case 'mint':
       return 'came from a mint or a bridge';
     case 'hub':
       return `stops at an exchange or another busy wallet, ${last}`;
+    case 'service':
+      return `stops at a wallet that has paid ${paidCount(t.hops.at(-1)!.paid!)} addresses, ${last}`;
     case 'contract':
       return `stops at a contract, ${last}`;
     default:

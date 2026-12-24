@@ -1,6 +1,8 @@
 /**
  * Screen a payout list before it is paid (chainward.ai/screen): which wallets
  * share a funder, with the transactions that link each group, and OFAC hits.
+ * This is a first look at first funders. A customer's list also goes through a
+ * fuller check by hand.
  *
  * Run: pnpm payout:screen --chain base --in list.csv
  *      pnpm payout:screen --chain bsc --in list.csv --out ./screen --hops 3 --max-calls 1500 --rate 3
@@ -14,6 +16,10 @@
  * and code reads use the chain's public RPC. Writes payout-screen.md (one page),
  * payout-screen.csv (every wallet with its group, "no group" or "not traced",
  * and why) and payout-screen.json to --out (default: the list's folder).
+ *
+ * Exit code 2, with the files written, when one funder ties a tenth of the list or
+ * 20 wallets together: ask the customer whether it is their own wallet or a
+ * service before anyone uses the result.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -121,6 +127,10 @@ async function main(): Promise<void> {
   const s = report.summary;
   console.log(`${s.grouped_wallets} of ${report.wallets.listed} wallets in ${s.groups} groups (largest ${s.largest_group}); OFAC hits: ${s.sanctioned.length}`);
   console.log(`${cap.calls()} Alchemy calls. Wrote ${join(outDir, 'payout-screen.md')}, payout-screen.csv and payout-screen.json`);
+  if (s.wide_funders.length > 0) {
+    console.error(`payout-screen: ask before using this: ${s.wide_funders.map((f) => `${f.address} ties ${f.wallets.length} wallets`).join('; ')}. The customer's own wallet, or a service?`);
+    process.exitCode = 2;
+  }
   if (report.wallets.not_traced > 0) {
     console.error(`payout-screen: ${report.wallets.not_traced} wallets not fully traced${cap.calls() >= maxCalls ? ' (call cap reached; raise --max-calls)' : ''}`);
   }
