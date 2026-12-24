@@ -11,8 +11,9 @@
  * SELLER_DEMAND_BSC_RPC_URL; the URL is never printed. Alchemy calls are capped
  * by --max-calls and paced to --rate per second, because production shares the
  * key: wallets left when the cap is reached are reported as not traced. Nonce
- * and code reads use the chain's public RPC. Writes payout-screen.json and
- * payout-screen.md to --out (default: the list's folder).
+ * and code reads use the chain's public RPC. Writes payout-screen.md (one page),
+ * payout-screen.csv (every wallet with its group, "no group" or "not traced",
+ * and why) and payout-screen.json to --out (default: the list's folder).
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,14 +23,12 @@ import { riskChainRpcs } from '../packages/common/src/constants/riskChains.js';
 import { jsonRpcResult } from '../packages/decode/src/data-fetch.js';
 import { withRpcFallback } from '../packages/decode/src/hire-sources.js';
 import { ofacList, refreshOfacList } from '../packages/decode/src/ofac.js';
-import { buildPayoutScreen, parsePayoutList, renderPayoutScreen, traceWallets, SCREEN_MAX_HOPS } from '../packages/decode/src/payout-screen.js';
+import { buildPayoutScreen, parsePayoutList, renderPayoutCsv, renderPayoutScreen, traceWallets, SCREEN_MAX_HOPS } from '../packages/decode/src/payout-screen.js';
 import { payoutScreenSource } from '../packages/decode/src/payout-screen-sources.js';
-import { SELLER_BLOCKS_PER_DAY, sellerDemandRpcUrl, type SellerChain } from '../packages/decode/src/seller-demand.js';
+import { sellerDemandRpcUrl, type SellerChain } from '../packages/decode/src/seller-demand.js';
 import type { RpcCall } from '../packages/decode/src/rpc-fixtures.js';
 
 const RPC_TIMEOUT_MS = 15_000;
-/** The inflow hub rule counts stablecoin transfers over the last 30 days. */
-const HUB_WINDOW_DAYS = 30;
 
 function fail(msg: string): never {
   console.error(`payout-screen: ${msg}`);
@@ -77,6 +76,9 @@ async function main(): Promise<void> {
   if (!(hops >= 1) || !(maxCalls >= 1) || !(rate > 0)) fail('--hops, --max-calls and --rate must be positive numbers');
 
   const listPath = resolve(values.in);
+  const outDir = resolve(values.out ?? dirname(listPath));
+  const csvPath = join(outDir, 'payout-screen.csv');
+  if (csvPath === listPath) fail('the result would overwrite the list; rename the list or give another --out');
   const list = parsePayoutList(readFileSync(listPath, 'utf8'));
   if (list.entries.length === 0) fail(`no wallet addresses in ${listPath}`);
 
@@ -99,7 +101,7 @@ async function main(): Promise<void> {
     alchemyUrl,
     rpcUrl,
     rpcCall,
-    windowFromBlock: head - HUB_WINDOW_DAYS * SELLER_BLOCKS_PER_DAY[chain],
+    head,
     log: { warn: (msg) => console.error(`payout-screen: ${msg}`) },
   });
   const trails = await traceWallets(wallets, source, {
@@ -110,15 +112,15 @@ async function main(): Promise<void> {
   });
 
   const report = buildPayoutScreen({ chain, list, trails, generatedAt: new Date().toISOString(), maxHops: hops });
-  const outDir = resolve(values.out ?? dirname(listPath));
   mkdirSync(outDir, { recursive: true });
   const run = { list: listPath, head_block: head, alchemy_calls: cap.calls(), max_calls: maxCalls, ofac: ofacList() };
   writeFileSync(join(outDir, 'payout-screen.json'), JSON.stringify({ ...report, run }, null, 2) + '\n');
   writeFileSync(join(outDir, 'payout-screen.md'), renderPayoutScreen(report));
+  writeFileSync(csvPath, renderPayoutCsv(report, list, trails));
 
   const s = report.summary;
   console.log(`${s.grouped_wallets} of ${report.wallets.listed} wallets in ${s.groups} groups (largest ${s.largest_group}); OFAC hits: ${s.sanctioned.length}`);
-  console.log(`${cap.calls()} Alchemy calls. Wrote ${join(outDir, 'payout-screen.md')} and payout-screen.json`);
+  console.log(`${cap.calls()} Alchemy calls. Wrote ${join(outDir, 'payout-screen.md')}, payout-screen.csv and payout-screen.json`);
   if (report.wallets.not_traced > 0) {
     console.error(`payout-screen: ${report.wallets.not_traced} wallets not fully traced${cap.calls() >= maxCalls ? ' (call cap reached; raise --max-calls)' : ''}`);
   }
