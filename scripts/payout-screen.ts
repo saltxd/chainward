@@ -5,7 +5,8 @@
  * fuller check by hand.
  *
  * Run: pnpm payout:screen --chain base --in list.csv
- *      pnpm payout:screen --chain bsc --in list.csv --out ./screen --hops 3 --max-calls 1500 --rate 3
+ *      pnpm payout:screen --chain bsc --in list.csv --out ./screen --hops 3 --max-calls 1500 --rate 2
+ *      pnpm payout:screen --help
  *
  * The list: one wallet per line, optionally followed by the amount to pay it
  * (parsePayoutList in packages/decode/src/payout-screen.ts). Needs an Alchemy
@@ -36,6 +37,22 @@ import { sellerDemandRpcUrl, type SellerChain } from '../packages/decode/src/sel
 import type { RpcCall } from '../packages/decode/src/rpc-fixtures.js';
 
 const RPC_TIMEOUT_MS = 15_000;
+const DEFAULT_MAX_CALLS = '1500';
+/** Kept under what the key allows, because the live site uses the same key. */
+const DEFAULT_RATE = '2';
+
+const HELP = `Groups the wallets on a payout list that share a funder, and looks for OFAC hits.
+
+  pnpm payout:screen --chain base|bsc --in list.csv
+
+  --in         the list: one wallet per line, then the amount if there is one
+  --chain      base (default) or bsc
+  --out        folder for the results (default: the list's folder)
+  --hops       how many funders to follow back (default ${SCREEN_MAX_HOPS})
+  --max-calls  the most Alchemy lookups in one run (default ${DEFAULT_MAX_CALLS}). Every wallet takes at least 2;
+               wallets left over say "not traced"
+  --rate       Alchemy lookups a second (default ${DEFAULT_RATE}). The live site shares the key:
+               use --rate 1 for a list of more than about 500 wallets`;
 
 function fail(msg: string): never {
   console.error(`payout-screen: ${msg}`);
@@ -70,10 +87,15 @@ async function main(): Promise<void> {
       in: { type: 'string' },
       out: { type: 'string' },
       hops: { type: 'string', default: String(SCREEN_MAX_HOPS) },
-      'max-calls': { type: 'string', default: '1500' },
-      rate: { type: 'string', default: '3' },
+      'max-calls': { type: 'string', default: DEFAULT_MAX_CALLS },
+      rate: { type: 'string', default: DEFAULT_RATE },
+      help: { type: 'boolean', short: 'h' },
     },
   });
+  if (values.help) {
+    console.log(HELP);
+    return;
+  }
   const chain = values.chain as SellerChain;
   if (chain !== 'base' && chain !== 'bsc') fail('--chain must be base or bsc');
   if (!values.in) fail('--in <list.csv> is required');

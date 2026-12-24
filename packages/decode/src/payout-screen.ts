@@ -3,7 +3,7 @@
 // chainward.ai/screen: a project sends the list of wallets it is about to pay
 // (rewards, cashback, an airdrop) and gets back the groups of wallets that share
 // a funder, with the transactions that link each group, and any OFAC hits. For
-// every wallet, follow its first incoming native coin and its first incoming
+// every wallet, follow its first direct transfer of the native coin and its first
 // stablecoin payment of $1 or more back up to SCREEN_MAX_HOPS funders, stopping
 // at contracts and at any wallet that behaves like a service (leftOut): a gas
 // station, an exchange or a payout wallet pays half the list and says nothing
@@ -101,7 +101,7 @@ export function parsePayoutList(text: string): PayoutList {
 
 /** Where the funding facts come from. Implementations may throw (a budget, a transport error): the wallet is then reported untraced. */
 export interface ScreenFundingSource {
-  /** Sender, transaction and block of the address's first incoming transfer of this kind, or null when there is none. */
+  /** Sender, transaction and block of the address's first incoming transfer of this kind, or null when there is none. Native coin that arrived inside a contract call isn't seen. */
   firstFunding(kind: FundingKind, address: string): Promise<FirstFunding | null>;
   isContract(address: string): Promise<boolean>;
   /** How many transactions it has sent. */
@@ -303,7 +303,7 @@ export interface PayoutScreenReport {
     duplicates: number;
     /** At least one trail incomplete because a lookup failed. */
     not_traced: number;
-    /** No incoming native coin or stablecoin visible at all. */
+    /** No direct transfer of the native coin and no stablecoin payment visible at all. */
     no_funding: number;
   };
   summary: {
@@ -341,19 +341,19 @@ const round = (n: number) => Math.round(n * 10_000) / 10_000;
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 export const screenMethod = (maxHops: number = SCREEN_MAX_HOPS): string =>
-  `For every listed wallet the screen follows its first incoming native coin (ETH on Base, BNB on BNB Chain) and its first incoming stablecoin payment of $${MIN_STABLE_USD} or more (USDC on Base, USDT or USDC on BNB Chain) back to their senders, up to ${maxHops} funder${maxHops === 1 ? '' : 's'}. ` +
+  `For every listed wallet the screen follows the first direct transfer of the native coin it received (ETH on Base, BNB on BNB Chain) and its first incoming stablecoin payment of $${MIN_STABLE_USD} or more (USDC on Base, USDT or USDC on BNB Chain) back to their senders, up to ${maxHops} funder${maxHops === 1 ? '' : 's'}. ` +
   `A trail stops at a contract, at a mint or bridge (the zero address), at another listed wallet, and at a wallet that looks like a service: its newest 1,000 payments fit into ${FAST_DAYS} days, or it has paid ${SERVICE_RECIPIENTS} or more different addresses (counted in those 1,000), sent ${fmt(SERVICE_SENT)} or more transactions, or taken in ${fmt(HUB_INFLOWS)} or more stablecoin payments of at least $0.01 in 30 days. ` +
   'shared_funder: two or more wallets\' trails meet at a wallet that is none of these. listed_funder: a listed wallet is in other listed wallets\' trails. ' +
-  'same_tx: one transaction was the first funding of two or more listed wallets. ' +
+  'same_tx: one transaction made the first of these payments to two or more listed wallets. ' +
   'Wallets joined by any of these links, directly or through each other, form one group. Groups are ranked by the amount they would receive, else by size.';
 
 export const SCREEN_LIMITS: string[] = [
   'A shared funder is not proof that one person controls the wallets. Teams, families and services fund wallets too.',
   `A wallet that looks like a service links nobody here. One person with many wallets can look the same, so the ones behind ${NOT_GROUPED_MIN} or more wallets on the list are named under "Not grouped", with the reason.`,
   `The other way round, a young or small service can look like one person: with fewer than 1,000 payments and fewer than ${SERVICE_RECIPIENTS} addresses we don't recognise it by its payments. A group whose funder has paid ${CHECK_RECIPIENTS} or more addresses says so: check that funder before you use the group.`,
-  "Only each wallet's first incoming native coin and first incoming stablecoin payment of $1 or more are followed. Later funding, and transfers between listed wallets after that, are not checked.",
+  "Only each wallet's first direct transfer of the native coin and first incoming stablecoin payment of $1 or more are followed. Later funding, and transfers between listed wallets after that, are not checked.",
   'Trails stop at exchanges, faucets and other services, at contracts, and at mints and bridges: money that passed through one is not followed further, so wallets funded from the same exchange are not grouped, even minutes apart.',
-  'Native coin moved by contract-internal calls is not visible (top-level transfers only).',
+  'Coins (ETH or BNB) that arrived inside a contract call don\'t show up here, so a wallet can have been funded earlier, and "no link found" in payout-screen.csv can miss a link.',
   'A batch payout can fund many wallets in one transaction. same_tx links name the sender so you can judge. A batch through a contract that looks like a service makes no group, even when one person used a public batch tool for their own wallets. When everyone paid in that transaction is on the list, it is named under "Look at these by hand".',
   'OFAC hits are listed wallets, and funders in their trails, whose exact address is in a public copy of the US sanctions list. The summary gives the date of that copy. No hit is not a clearance.',
   'Counts are addresses, not people. Use the result as a list to review, not an automatic ban list. This is on-chain analysis, not compliance advice.',
@@ -620,14 +620,14 @@ export function renderPayoutScreen(r: PayoutScreenReport): string {
   const notGrouped = s.not_grouped.filter((f) => f.wallets.length >= NOT_GROUPED_MIN && !togetherAnyway(f.wallets));
   if (notGrouped.length > 0) {
     const n = new Set(notGrouped.flatMap((f) => f.wallets)).size;
-    out.push(`- The first funds of ${fmt(n)} wallets lead to ${notGrouped.length === 1 ? 'a funder' : `${fmt(notGrouped.length)} funders`} we don't group on, such as a service, an exchange or a contract: see "Not grouped" below.`);
+    out.push(`- The first funds we can see for ${fmt(n)} wallets lead to ${notGrouped.length === 1 ? 'a funder' : `${fmt(notGrouped.length)} funders`} we don't group on, such as a service, an exchange or a contract: see "Not grouped" below.`);
   }
   if (r.by_hand.length > 0) {
     out.push(`- ${r.by_hand.length === 1 ? 'One transaction' : `${fmt(r.by_hand.length)} transactions`} of a busy sender paid only wallets on your list: see "Look at these by hand" below.`);
   }
   const gaps: string[] = [];
   if (r.wallets.not_traced) gaps.push(`${fmt(r.wallets.not_traced)} could not be fully traced`);
-  if (r.wallets.no_funding) gaps.push(`${fmt(r.wallets.no_funding)} have no native coin and no stablecoin payment of $${MIN_STABLE_USD} or more coming in`);
+  if (r.wallets.no_funding) gaps.push(`${fmt(r.wallets.no_funding)} have no direct transfer of the native coin and no stablecoin payment of $${MIN_STABLE_USD} or more coming in`);
   if (r.wallets.invalid) gaps.push(`${fmt(r.wallets.invalid)} lines had no wallet address`);
   if (r.wallets.duplicates) gaps.push(`${fmt(r.wallets.duplicates)} wallets were listed twice or more (amounts added up)`);
   if (gaps.length) out.push(`- Gaps: ${gaps.join('; ')}.`);
@@ -699,7 +699,9 @@ export const NOT_TRACED = 'not traced';
 const csvField = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 const others = (n: number) => `${fmt(n)} other wallet${n === 1 ? '' : 's'} on the list`;
 
-const FIRST_LABEL: Record<FundingKind, string> = { native: 'first native coin', stable: `first stablecoin payment of $${MIN_STABLE_USD} or more` };
+/** In front of where a trail ends. The native coin's carries its limit, so that "none" and "no link found" don't read as more than they are. */
+const TRAIL_LABEL: Record<FundingKind, string> = { native: 'native coin (direct transfers only)', stable: 'stablecoin' };
+const FIRST_LABEL: Record<FundingKind, string> = { native: 'first direct transfer of the native coin', stable: `first stablecoin payment of $${MIN_STABLE_USD} or more` };
 
 /** One link, told from one wallet's side, with the transactions between it and the funder. */
 function linkReason(wallet: string, l: GroupLink, trails: ScreenTrail[]): string {
@@ -754,7 +756,7 @@ export function renderPayoutCsv(r: PayoutScreenReport, list: PayoutList, trails:
     for (const t of ts) {
       const from = t.hops.at(-1)?.from;
       if (from && t.stop === 'left_out' && shared.get(from)?.wallets.includes(address)) ends.set(from, [...(ends.get(from) ?? []), t.kind]);
-      else rest.push(`${KIND_LABEL[t.kind]}: ${trailNote(t)}`);
+      else rest.push(`${TRAIL_LABEL[t.kind]}: ${trailNote(t)}`);
     }
     const out = [...ends].map(([from, kinds]) => {
       const f = shared.get(from)!;
@@ -784,7 +786,7 @@ export function renderPayoutCsv(r: PayoutScreenReport, list: PayoutList, trails:
     const why = leads(address, ts);
     if (why.length > 0) return [address, NOT_GROUPED, why.join('; ')];
     const found = `no link found to ${everyWallet ? 'another wallet on the list' : 'the wallets we could trace'}`;
-    return [address, NO_LINK, [found, ...ts.map((t) => `${KIND_LABEL[t.kind]}: ${trailNote(t)}`)].join('; ')];
+    return [address, NO_LINK, [found, ...ts.map((t) => `${TRAIL_LABEL[t.kind]}: ${trailNote(t)}`)].join('; ')];
   });
   return [['wallet', 'group', 'why'], ...rows].map((row) => row.map(csvField).join(',')).join('\n') + '\n';
 }
