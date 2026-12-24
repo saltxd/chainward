@@ -9,8 +9,8 @@ export function ListAsk() {
         Paying out to a list of wallets?
       </h2>
       <p>
-        Rewards, contests, airdrops, grants. We run this kind of check on your list before the money goes out. The
-        first one is free, and we never publish it.
+        Rewards, contests, airdrops, grants. Before the money goes out, we check which wallets on your list are linked.
+        The first check is free, and we never publish it.
       </p>
       <AskForm placement="decode" />
       <p className="list-ask-else">

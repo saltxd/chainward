@@ -14,7 +14,7 @@ const CARD = {
   url: '/story/og-screen.png',
   width: 1200,
   height: 630,
-  alt: 'Send the list. Get this back. A page that reads: 18,862 of 19,900 wallets were paying each other.',
+  alt: 'Send the list. Get your page. A page that reads: 18,862 of 19,900 wallets were paying each other.',
 };
 const DESCRIPTION =
   'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We find the linked (sybil) wallets, with the transactions behind each group, and any OFAC sanctions hits. The first check is free.';
@@ -58,11 +58,13 @@ export default function ScreenPage() {
                 per line, and the chain: Base or BNB Chain. Email it to{' '}
                 <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
               </p>
+              <p>If you can, add the wallets you pay from, so we don&apos;t take one for a shared funder.</p>
 
               <h2>What you get, within 48 hours</h2>
               <p>
-                <strong>Free the first time:</strong> the page above, made from your list. How many wallets are linked,
-                the clearest groups, and what you could do about them.
+                <strong>Free the first time:</strong> a page like the one above, made from your list. We always check
+                which wallets were first funded by the same wallet. Links by timing, or by where the money ends up, are
+                only there when the blockchain record shows them.
               </p>
               <p>
                 <strong>The full check, if you want it:</strong> a file with every wallet and its group, such as wallets
@@ -77,23 +79,30 @@ export default function ScreenPage() {
                 payout. No account, no subscription.
               </p>
 
+              <h2>Could you tie two real users together?</h2>
+              <p>
+                It can happen, for example when a small service funded both. Wallets that pay very many others, like
+                exchanges and faucets, don&apos;t count as a link. We name them instead. If a group&apos;s funder has
+                paid 60 or more wallets, the result tells you to look at it first.
+              </p>
+
               <h2>Limits</h2>
               <ul>
                 <li>
                   A shared funder is not proof that one person controls the wallets. Teams, families and
                   services fund wallets too.
                 </li>
-                <li>Exchange hot wallets and faucets stop the trace: money that passed through one is not followed further.</li>
                 <li>Use the result as a list to review, not an automatic ban list.</li>
                 <li>This is on-chain analysis, not compliance advice.</li>
               </ul>
 
               <h2>How we work</h2>
               <p>
-                The same tracing is behind our public decodes: who funded the wallets hiring agents on{' '}
+                Our public decodes show how far this can go: who funded the wallets hiring agents on{' '}
                 <Link href="/decodes/termix-on-chain">TermiX</Link>, and who hired whom in{' '}
-                <Link href="/decodes/set-and-earn-week-one">Set and Earn&apos;s first week</Link>. Your list
-                gets the same tracing, and the results go only to you.
+                <Link href="/decodes/set-and-earn-week-one">Set and Earn&apos;s first week</Link>. On
+                your list we always check the first funders, and go further when the blockchain record allows it. The
+                results go only to you.
               </p>
               <p>
                 Questions, or a list ready to go: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
