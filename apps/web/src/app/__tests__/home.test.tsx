@@ -107,7 +107,7 @@ describe('home page', () => {
     expect(HOME_DESCRIPTION).toMatch(/sybil/);
     expect(text).toContain('Is this a sybil check? Yes. A sybil is one person using many wallets');
     // Every list gets the first; the other two depend on what the record shows.
-    expect(text).toContain('We check who first funded each wallet. Where the record shows it, also the same moments');
+    expect(text).toContain('We check who first funded each wallet. Where the record allows it, we also look for the same moments');
   });
 
   // The proof on this page is an investigation of a named project. Someone about to type

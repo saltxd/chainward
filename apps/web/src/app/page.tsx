@@ -131,7 +131,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Is this a sybil check?',
-    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We check who first funded each wallet. Where the record shows it, also the same moments and the same place the money ends up.',
+    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We check who first funded each wallet. Where the record allows it, we also look for the same moments and the same place the money ends up.',
   },
   {
     q: 'Does a link prove it is one person?',
