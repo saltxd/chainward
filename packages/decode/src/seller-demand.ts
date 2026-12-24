@@ -503,13 +503,19 @@ export function alchemyFirstFunderSource(
   };
 }
 
-/** Different addresses paid, among the newest transfers read; `more` when there are older ones. */
+/** What a wallet's newest 1,000 transfers out show. */
 export interface Recipients {
+  /** Different addresses paid, itself left out. */
   addresses: number;
+  /** It has made older transfers than the ones read. */
   more: boolean;
+  /** Days between the oldest and the newest of the 1,000; null when it has made fewer. */
+  days: number | null;
 }
 
-/** How many different addresses a wallet has paid in native coin or the given stablecoins, from one lookup of its newest 1,000 transfers out. */
+const DAY_MS = 86_400_000;
+
+/** How many different addresses a wallet has paid in native coin or the given stablecoins, and how fast, from one lookup of its newest 1,000 transfers out. */
 export function alchemyRecipientsSource(
   rpcUrl: string,
   tokens: string[],
@@ -525,14 +531,24 @@ export function alchemyRecipientsSource(
         order: 'desc',
         maxCount: `0x${TRANSFER_PAGE.toString(16)}`,
         excludeZeroValue: true,
-        withMetadata: false,
+        // For the time of each transfer: block times differ by chain and have changed on both.
+        withMetadata: true,
         fromBlock: '0x0',
         fromAddress: address.toLowerCase(),
       },
       log,
     );
-    const paid = new Set(result.transfers.flatMap((t) => (t.to ? [t.to.toLowerCase()] : [])));
-    return { addresses: paid.size, more: result.pageKey !== undefined };
+    const { transfers } = result;
+    const paid = new Set(transfers.flatMap((t) => (t.to ? [t.to.toLowerCase()] : [])));
+    paid.delete(address.toLowerCase());
+    let days: number | null = null;
+    if (transfers.length >= TRANSFER_PAGE) {
+      const time = (t: AlchemyTransfer) => Date.parse(t.metadata?.blockTimestamp ?? '');
+      days = (time(transfers[0]!) - time(transfers.at(-1)!)) / DAY_MS;
+      // Never read a missing time as "slow": the caller would then group on a service.
+      if (!Number.isFinite(days)) throw new Error('transfers came without their times');
+    }
+    return { addresses: paid.size, more: result.pageKey !== undefined, days };
   };
 }
 

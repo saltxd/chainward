@@ -113,9 +113,31 @@ describe('alchemyRecipientsSource', () => {
       { from: '0xs', to: '0xaa', value: 2 },
       { from: '0xs', to: '0xbb', value: 1 },
       { from: '0xs', to: null, value: 1 },
+      { from: '0xs', to: '0xS', value: 1 },
     ]);
-    expect(await alchemyRecipientsSource('https://x.test', SELLER_STABLECOINS.base)('0xS')).toEqual({ addresses: 2, more: false });
+    expect(await alchemyRecipientsSource('https://x.test', SELLER_STABLECOINS.base)('0xS')).toEqual({ addresses: 2, more: false, days: null });
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ category: ['external', 'erc20'], contractAddresses: SELLER_STABLECOINS.base, fromAddress: '0xs', maxCount: '0x3e8', excludeZeroValue: true });
+    expect(calls[0]).toMatchObject({ category: ['external', 'erc20'], contractAddresses: SELLER_STABLECOINS.base, fromAddress: '0xs', maxCount: '0x3e8', excludeZeroValue: true, withMetadata: true });
+  });
+
+  /** A full page, newest first, one payment every `minutes`. */
+  const page = (minutes: number, n = 1000) =>
+    Array.from({ length: n }, (_, i) => ({ from: '0xs', to: `0x${i % 7}`, value: 1, metadata: { blockTimestamp: new Date(Date.UTC(2026, 10, 30) - i * minutes * 60_000).toISOString() } }));
+
+  it('says how many days its newest 1,000 payments took', async () => {
+    const recipients = alchemyRecipientsSource('https://x.test', SELLER_STABLECOINS.base);
+    stubAlchemy(page(1));
+    const fast = await recipients('0xS');
+    expect(fast.addresses).toBe(7);
+    expect(fast.days).toBeCloseTo(999 / 1440);
+    stubAlchemy(page(60));
+    expect((await recipients('0xS')).days).toBeCloseTo(999 / 24);
+    stubAlchemy(page(1, 999));
+    expect((await recipients('0xS')).days).toBeNull();
+  });
+
+  it('fails rather than call a full page without times slow', async () => {
+    stubAlchemy(page(1).map(({ metadata: _, ...t }) => t));
+    await expect(alchemyRecipientsSource('https://x.test', SELLER_STABLECOINS.base)('0xS')).rejects.toThrow(/without their times/);
   });
 });

@@ -13,13 +13,14 @@
  * SELLER_DEMAND_BSC_RPC_URL; the URL is never printed. Alchemy calls are capped
  * by --max-calls and paced to --rate per second, because production shares the
  * key: wallets left when the cap is reached are reported as not traced. Nonce
- * and code reads use the chain's public RPC. Writes payout-screen.md (one page),
- * payout-screen.csv (every wallet with its group, "no group" or "not traced",
- * and why) and payout-screen.json to --out (default: the list's folder).
+ * and code reads, and the receipt of a batch, use the chain's public RPC. Writes
+ * payout-screen.md (one page), payout-screen.csv (every wallet with its group,
+ * "not grouped", "no link found" or "not traced", and why) and
+ * payout-screen.json to --out (default: the list's folder).
  *
- * Exit code 2, with the files written, when one funder ties a tenth of the list or
- * 20 wallets together: ask the customer whether it is their own wallet or a
- * service before anyone uses the result.
+ * Exit code 2, with the files written, when one funder ties a tenth of the list
+ * (and at least 5 wallets) or 20 wallets together: ask the customer whether it is
+ * their own wallet or a service before anyone uses the result.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,7 +30,7 @@ import { riskChainRpcs } from '../packages/common/src/constants/riskChains.js';
 import { jsonRpcResult } from '../packages/decode/src/data-fetch.js';
 import { withRpcFallback } from '../packages/decode/src/hire-sources.js';
 import { ofacList, refreshOfacList } from '../packages/decode/src/ofac.js';
-import { buildPayoutScreen, parsePayoutList, renderPayoutCsv, renderPayoutScreen, traceWallets, SCREEN_MAX_HOPS } from '../packages/decode/src/payout-screen.js';
+import { batchesByHand, buildPayoutScreen, parsePayoutList, renderPayoutCsv, renderPayoutScreen, traceWallets, SCREEN_MAX_HOPS } from '../packages/decode/src/payout-screen.js';
 import { payoutScreenSource } from '../packages/decode/src/payout-screen-sources.js';
 import { sellerDemandRpcUrl, type SellerChain } from '../packages/decode/src/seller-demand.js';
 import type { RpcCall } from '../packages/decode/src/rpc-fixtures.js';
@@ -117,7 +118,8 @@ async function main(): Promise<void> {
     },
   });
 
-  const report = buildPayoutScreen({ chain, list, trails, generatedAt: new Date().toISOString(), maxHops: hops });
+  const byHand = await batchesByHand(trails, source);
+  const report = buildPayoutScreen({ chain, list, trails, byHand, generatedAt: new Date().toISOString(), maxHops: hops });
   mkdirSync(outDir, { recursive: true });
   const run = { list: listPath, head_block: head, alchemy_calls: cap.calls(), max_calls: maxCalls, ofac: ofacList() };
   writeFileSync(join(outDir, 'payout-screen.json'), JSON.stringify({ ...report, run }, null, 2) + '\n');
