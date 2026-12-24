@@ -43,7 +43,7 @@ FOOT = """
 <a href="%s/decodes/termix-on-chain">chainward.ai/decodes/termix-on-chain</a>. A link between wallets is a reason to
 look, not proof that one person holds them.<br>
 <b>Paying a list of wallets?</b> Send it to ChainWard first: <a href="%s/screen">chainward.ai/screen</a> or
-<a href="mailto:hello@chainward.ai">hello@chainward.ai</a>. The first check is free, and we don\u2019t publish or share your list.
+<a href="mailto:hello@chainward.ai">hello@chainward.ai</a>. The first check is free, and we don\u2019t publish or sell your list.
 """ % (SITE, SITE)
 
 

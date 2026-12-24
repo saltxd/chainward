@@ -41,8 +41,9 @@ export default function ScreenPage() {
             <p className="da-sub">
               Paying rewards, cashback or an airdrop to a list of wallets? Send us the list first. We run a
               sybil check: which wallets are linked, the transactions that tie each group together, and
-              which are on the US sanctions list (OFAC). We don&apos;t publish or share your list, your
-              project&apos;s name or what we find.
+              which are on the US sanctions list (OFAC). We don&apos;t publish or sell your list, your
+              project&apos;s name or what we find. The companies whose tools we use are on the{' '}
+              <Link href="/privacy">privacy page</Link>.
             </p>
             <AskForm placement="screen" />
           </header>
@@ -120,6 +121,13 @@ export default function ScreenPage() {
           font-size: clamp(19px, 2.2vw, 22px);
           line-height: 1.45;
           color: var(--ink-soft);
+        }
+        .da-sub a {
+          color: var(--ink);
+          text-decoration: underline;
+          text-decoration-color: var(--thread);
+          text-decoration-thickness: 1px;
+          text-underline-offset: 4px;
         }
       `}</style>
     </PressShell>

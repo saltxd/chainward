@@ -10,7 +10,7 @@
 // form a group. Describes where money moved, never who controls a wallet or why.
 
 import { HUB_NONCE } from './hire-check.js';
-import { isSanctioned } from './ofac.js';
+import { isSanctioned, ofacList } from './ofac.js';
 import { HUB_INFLOWS, mapLimit, type FirstFunding, type FundingKind, type SellerChain } from './seller-demand.js';
 
 /** Funders followed back from each wallet, per kind. Each hop is one transfer lookup. */
@@ -222,6 +222,8 @@ export interface PayoutScreenReport {
   /** How each trail ended, over every wallet and both kinds. */
   trail_stops: Record<TrailStop, number>;
   invalid_lines: string[];
+  /** YYYY-MM-DD of the copy of the sanctions list the wallets were compared with. */
+  ofac_list_date: string;
   method: string;
   limits: string[];
 }
@@ -243,7 +245,7 @@ export const SCREEN_LIMITS: string[] = [
   'Trails stop at exchange hot wallets, faucets and other hubs, at contracts, and at mints and bridges: money that passed through one is not followed further, so wallets funded from the same exchange are not grouped, even minutes apart.',
   'Native coin moved by contract-internal calls is not visible (top-level transfers only).',
   'A batch payout by a program or a service can fund many wallets in one transaction. same_tx links name the sender so you can judge.',
-  'OFAC hits are listed wallets and funders in their trails on the sanctions list in use when the screen ran.',
+  'OFAC hits are listed wallets, and funders in their trails, whose exact address is in a public copy of the US sanctions list. The summary gives the date of that copy. No hit is not a clearance.',
   'Counts are addresses, not people. Use the result as a list to review, not an automatic ban list. This is on-chain analysis, not compliance advice.',
 ];
 
@@ -410,6 +412,7 @@ export function buildPayoutScreen(input: {
     groups,
     trail_stops: trailStops,
     invalid_lines: list.invalid,
+    ofac_list_date: ofacList().fetched_at,
     method: screenMethod(input.maxHops),
     limits: SCREEN_LIMITS,
   };
@@ -445,8 +448,8 @@ export function renderPayoutScreen(r: PayoutScreenReport): string {
   }
   out.push(
     s.sanctioned.length > 0
-      ? `- **OFAC: ${s.sanctioned.length} listed wallet${s.sanctioned.length === 1 ? ' is' : 's are'} on the sanctions list:** ${s.sanctioned.map(addr).join(', ')}.`
-      : '- OFAC: no listed wallet is on the sanctions list.',
+      ? `- **OFAC: ${s.sanctioned.length} listed wallet${s.sanctioned.length === 1 ? ' is' : 's are'} on the sanctions list:** ${s.sanctioned.map(addr).join(', ')}. We used the copy of the list from ${r.ofac_list_date}.`
+      : `- OFAC: no listed wallet is on the sanctions list, in the copy we downloaded on ${r.ofac_list_date}. Only exact addresses count.`,
   );
   if (s.sanctioned_funders.length > 0) {
     out.push(`- **OFAC: ${s.sanctioned_funders.length} funder${s.sanctioned_funders.length === 1 ? '' : 's'} in the trails ${s.sanctioned_funders.length === 1 ? 'is' : 'are'} on the sanctions list** (${s.sanctioned_funders.map((f) => `${addr(f.address)}, ${f.wallets.length} wallet${f.wallets.length === 1 ? '' : 's'}`).join('; ')}).`);

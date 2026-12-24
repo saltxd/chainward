@@ -5,7 +5,7 @@
 ## Check a payout list (first check free)
 
 - Send the name of the project, or the payout list (one wallet per line), at https://chainward.ai/#ask or to hello@chainward.ai. Base and BNB Chain.
-- Free first check, within 48 hours of the list: one page with how many wallets on it are linked, the clearest groups, and what you could do about them. The list is not published or shared.
+- Free first check, within 48 hours of the list: one page with how many wallets on it are linked, the clearest groups, and what you could do about them. The list is not published or sold; the companies whose tools we use are named at https://chainward.ai/privacy.
 - Full check, if you want it: a file with every wallet and its group, the transactions behind each link, and any wallet on the US OFAC sanctions list. One fixed price, agreed before we start and paid when it is delivered, never a cut of the payout. Details: https://chainward.ai/screen
 - A shared funder is a sign, not proof, that one person runs the wallets: teams, families and services fund wallets too. The result is a list to review, not a ban list.
 
