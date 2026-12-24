@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -46,6 +46,21 @@ describe('/screen', () => {
     expect(text).toContain("We don't publish or sell your list, your project's name or what we find.");
     expect(html).toContain('href="/privacy"');
     expect(text).not.toMatch(/stays private|privately|publish or share/i);
+  });
+
+  // The sample is a whole investigation. A list always gets the first-funder check; the rest depends on the record.
+  it('promises a page like the sample, not the sample itself', () => {
+    expect(text).toContain('a page like the one above, made from your list');
+    expect(text).toContain('We always check which wallets were first funded by the same wallet.');
+    expect(text).toContain('only there when the blockchain record shows them');
+    expect(text).not.toMatch(/the page above|same tracing|The page you get back/);
+  });
+
+  it('says that real users can be tied together, with the limit the checker uses', () => {
+    expect(text).toContain('Could you tie two real users together?');
+    const checker = readFileSync(join(process.cwd(), '../../packages/decode/src/payout-screen.ts'), 'utf8');
+    const limit = checker.match(/export const CHECK_RECIPIENTS = (\d+);/)![1];
+    expect(text).toContain(`has paid ${limit} or more wallets`);
   });
 
   it('states the limits', () => {

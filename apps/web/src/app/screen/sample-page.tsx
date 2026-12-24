@@ -55,7 +55,7 @@ export function SamplePage() {
   return (
     <section id="sample" className="sample" aria-labelledby="sample-title">
       <h2 id="sample-title" className="press-display">
-        The page you get back
+        A page like this comes back
       </h2>
       <p className="sample-lead">
         This one is made from a list anyone can check: the wallets in our{' '}
@@ -72,7 +72,8 @@ export function SamplePage() {
           <strong>18,862</strong> of 19,900 wallets were paying each other.
         </p>
         <p className="paper-note">
-          99.11% of the fees came from them. 488 wallets looked like ordinary users.
+          They bought jobs from each other. The table shows what else links them. 99.11% of the fees came from them. 488
+          wallets looked like ordinary users.
         </p>
 
         <h3>The whole list</h3>
@@ -131,7 +132,7 @@ export function SamplePage() {
         </div>
       </div>
       <p className="sample-after">
-        This page is free the first time. The full check adds a file with every wallet, its group, and the
+        A page like this is free the first time. The full check adds a file with every wallet, its group, and the
         transactions behind each link.
       </p>
       <p className="sample-after">

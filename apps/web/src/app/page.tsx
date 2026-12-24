@@ -258,7 +258,9 @@ export default function HomePage() {
           <Thread knots={T_GIVE} narrow={T_GIVE_NARROW} />
           <div className="press-wrap give-grid">
             <div className="give-copy">
-              <h2 className="press-display">Send the list. Get this page back.</h2>
+              <h2 className="press-display">
+                <span>Send the list.</span> <span>Get a page like this.</span>
+              </h2>
               <dl>
                 <dt>You send</dt>
                 <dd>Your project&apos;s name, or the payout list: one wallet per line.</dd>
