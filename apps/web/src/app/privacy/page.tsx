@@ -1,7 +1,7 @@
 /**
  * Who runs ChainWard and what it keeps. Every line describes what the code does
- * today, so a change to the form, the analytics proxy (app/a), sign-in or the
- * payment routes has to change this page too.
+ * today, so a change to the form, the analytics proxy (app/a), sign-in, the
+ * payment routes or the companies behind the list check has to change this page too.
  */
 
 import type { Metadata } from 'next';
@@ -42,17 +42,17 @@ export default function PrivacyPage() {
                   keeps no other copy.
                 </li>
                 <li>
-                  We use your list to check it for you. We don&apos;t publish it, sell it or pass it on, and the results
-                  go only to you.
+                  We use your list to check it for you. We don&apos;t publish it or sell it, and the results go only to
+                  you. The companies whose tools we use are named below.
                 </li>
                 <li>
-                  To check a wallet we look it up on public blockchain servers. They see the address, not your name or
-                  your project.
+                  To check a wallet we look it up on blockchain servers, some public, some from a company called Alchemy.
+                  They see the address, not your name or your project.
                 </li>
                 <li>
                   Some companies handle this because we work with their tools: Apple for email, Discord for the form, X
-                  or Telegram if you write to us there, and Anthropic, whose AI model Claude helps with the analysis and
-                  the writing.
+                  or Telegram if you write to us there, Alchemy for looking up wallets, and Anthropic, whose AI model
+                  Claude helps with the analysis and the writing.
                 </li>
               </ul>
 
@@ -94,11 +94,11 @@ export default function PrivacyPage() {
 
               <h2>Getting it deleted</h2>
               <p>
-                Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a> and we will delete what we hold about you. A copy can
-                stay in our backups for a while after that. What is on a blockchain is public, and nobody can delete it.
+                Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a> and we will delete what we hold about you. A copy
+                stays in our own backup. What is on a blockchain is public, and nobody can delete it.
               </p>
 
-              <p>Last changed December 22, 2026.</p>
+              <p>Last changed December 24, 2026.</p>
             </div>
           </div>
         </article>

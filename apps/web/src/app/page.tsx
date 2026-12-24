@@ -123,7 +123,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Will you write about us?',
-    a: "No. We don't publish or share your project's name, your list or what we find. The results go only to you. The investigations on this site are separate: we picked those projects ourselves, from public data.",
+    a: "No. We don't publish or sell your project's name, your list or what we find. The results go only to you. The companies whose tools we use are on the privacy page, linked at the bottom. The investigations on this site are separate: we picked those projects ourselves, from public data.",
   },
   {
     q: 'Who runs this?',
@@ -131,7 +131,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Is this a sybil check?',
-    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We look for the links between them: the same funder, the same moments, the same place the money ends up.',
+    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We check who first funded each wallet. Where the record allows it, we also look for the same moments and the same place the money ends up.',
   },
   {
     q: 'Does a link prove it is one person?',
@@ -139,7 +139,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Which chains?',
-    a: 'Base and BNB Chain. On another one? Put it in the form, and we will tell you if we can read it.',
+    a: "Base and BNB Chain. On another one? Write it next to the project's name, and we will tell you if we can read it.",
   },
 ];
 
@@ -329,7 +329,7 @@ export default function HomePage() {
               </p>
               <p>
                 <b>{STRAIGHT}</b> <strong>came back with nothing.</strong>{' '}
-                <span>We ran the same tests, and found nothing we would stand behind.</span>
+                <span>We tested those too, and found nothing we would stand behind.</span>
               </p>
               <p className="often-note">
                 We picked them ourselves, so this is not a survey. We don&apos;t name them.

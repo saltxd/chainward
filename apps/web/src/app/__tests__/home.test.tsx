@@ -106,6 +106,8 @@ describe('home page', () => {
     expect(JSON.stringify(metadata.title)).toMatch(/^\{"absolute":"Sybil check for airdrops/);
     expect(HOME_DESCRIPTION).toMatch(/sybil/);
     expect(text).toContain('Is this a sybil check? Yes. A sybil is one person using many wallets');
+    // Every list gets the first; the other two depend on what the record shows.
+    expect(text).toContain('We check who first funded each wallet. Where the record allows it, we also look for the same moments');
   });
 
   // The proof on this page is an investigation of a named project. Someone about to type
@@ -113,7 +115,10 @@ describe('home page', () => {
   it('says that a project that asks is never written about, before and after the form', () => {
     const { hero, text } = render();
     expect(plain(hero)).toContain("We don't publish your project's name, your list or what we find.");
-    expect(text).toContain("Will you write about us? No. We don't publish or share your project's name, your list or what we find.");
+    expect(text).toContain("Will you write about us? No. We don't publish or sell your project's name, your list or what we find.");
+    // Tools of other companies see the list while we work, so "never shared" would be wrong.
+    expect(text).toContain('The companies whose tools we use are on the privacy page');
+    expect(text).not.toMatch(/don't publish or share/);
   });
 
   // The free part and the paid part, in the same words here and on /screen.
@@ -174,7 +179,8 @@ describe('home page', () => {
   it('does not turn away programs on other chains in the hero', () => {
     const { hero, text } = render();
     expect(hero).not.toMatch(/Base|BNB/);
-    expect(text).toContain('On another one? Put it in the form');
+    // The form has no field for a chain, so the answer says where to write it.
+    expect(text).toContain("On another one? Write it next to the project's name");
   });
 
   it('names no price for the payout check', async () => {

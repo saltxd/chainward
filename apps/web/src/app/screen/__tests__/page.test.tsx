@@ -39,11 +39,13 @@ describe('/screen', () => {
     expect(text).toMatch(/OFAC/);
   });
 
-  // Fulfilment reads each address from public blockchain nodes, so the page can
-  // promise not to publish or share the list, not that it stays private.
+  // Fulfilment looks up each address at blockchain nodes and works with other companies'
+  // tools, so the page can promise not to publish or sell the list, not that nobody else
+  // handles it. The privacy page names them.
   it('promises only what fulfilment can keep', () => {
-    expect(text).toContain("We don't publish or share your list, your project's name or what we find.");
-    expect(text).not.toMatch(/stays private|privately/i);
+    expect(text).toContain("We don't publish or sell your list, your project's name or what we find.");
+    expect(html).toContain('href="/privacy"');
+    expect(text).not.toMatch(/stays private|privately|publish or share/i);
   });
 
   it('states the limits', () => {

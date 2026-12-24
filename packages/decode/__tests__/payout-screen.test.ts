@@ -235,10 +235,18 @@ describe('renderPayoutScreen', () => {
     expect(md.indexOf('## Summary')).toBeLessThan(md.indexOf('## Look at these first'));
     expect(md).toContain('**2 of 3 wallets (66.7%) fall into 1 group that share a funder.**');
     expect(md).toContain('Grouped wallets would receive 10 of 20 (50.0%).');
-    expect(md).toContain('OFAC: no listed wallet is on the sanctions list.');
+    // A copy of the list has a date, and only exact addresses are compared.
+    expect(md).toContain(`OFAC: no listed wallet is on the sanctions list, in the copy we downloaded on ${OFAC_SNAPSHOT.fetched_at}. Only exact addresses count.`);
     expect(md).toContain(`(https://basescan.org/address/${F})`);
     expect(md).toContain('(https://basescan.org/tx/0xabc)');
     for (const l of SCREEN_LIMITS) expect(md).toContain(l);
+  });
+
+  it('dates the copy of the sanctions list when there is a hit, too', async () => {
+    const sanctioned = OFAC_SNAPSHOT.addresses[0]!;
+    const md = renderPayoutScreen(await screen([[a(1), null], [sanctioned, null]], source({})));
+    expect(md).toContain('**OFAC: 1 listed wallet is on the sanctions list:**');
+    expect(md).toContain(`We used the copy of the list from ${OFAC_SNAPSHOT.fetched_at}.`);
   });
 
   it('drops the amount column when the list has no amounts', async () => {
