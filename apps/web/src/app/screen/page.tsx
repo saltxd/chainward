@@ -92,6 +92,10 @@ export default function ScreenPage() {
                   A shared funder is not proof that one person controls the wallets. Teams, families and
                   services fund wallets too.
                 </li>
+                <li>
+                  ETH or BNB that reached a wallet inside a contract call doesn&apos;t show up in this check, so we
+                  can miss a link.
+                </li>
                 <li>Use the result as a list to review, not an automatic ban list.</li>
                 <li>This is on-chain analysis, not compliance advice.</li>
               </ul>

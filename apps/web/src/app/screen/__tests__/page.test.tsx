@@ -65,6 +65,8 @@ describe('/screen', () => {
 
   it('states the limits', () => {
     expect(text).toContain('A shared funder is not proof');
+    // The checker looks up direct transfers of the native coin only. Stablecoins show up either way.
+    expect(text).toContain("ETH or BNB that reached a wallet inside a contract call doesn't show up in this check, so we can miss a link.");
     expect(text).toMatch(/not compliance advice/);
   });
 
