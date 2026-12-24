@@ -27,7 +27,7 @@ import {
   OnTheRecord,
   type MastLink,
 } from '@/components/press';
-import { HOME_DESCRIPTION, HOME_OG_IMAGE, HOME_SEARCH_TITLE, HOME_TITLE, SITE_DESCRIPTION, SITE_URL } from '@/lib/siteCopy';
+import { HOME_DESCRIPTION, HOME_OG_IMAGE, HOME_SEARCH_TITLE, HOME_TITLE, SITE_DESCRIPTION, SITE_URL, X_HANDLE } from '@/lib/siteCopy';
 import { AskForm } from './_home/ask-form';
 import { CONTACT_EMAIL } from './_home/ask';
 import { Cut } from './_home/cut';
@@ -127,11 +127,11 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Who runs this?',
-    a: `One person, Marley. Write to ${CONTACT_EMAIL} or to @chainwardai on X. The privacy page, linked at the bottom, says what is kept and who else handles it.`,
+    a: `One person, Marley. Write to ${CONTACT_EMAIL} or to @${X_HANDLE} on X. The privacy page, linked at the bottom, says what is kept and who else handles it.`,
   },
   {
     q: 'Is this a sybil check?',
-    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We check who first funded each wallet. Where the record allows it, we also look for the same moments and the same place the money ends up.',
+    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We check who first funded each wallet. We add links by timing, or by where the money ends up, when we can.',
   },
   {
     q: 'Does a link prove it is one person?',

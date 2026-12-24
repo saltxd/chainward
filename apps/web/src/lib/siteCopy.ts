@@ -6,6 +6,10 @@
 
 export const SITE_URL = 'https://chainward.ai';
 
+/** Our account on X. The footer links to it, and /screen tells people we wrote to that it is ours. */
+export const X_HANDLE = 'chainwardai';
+export const X_URL = `https://x.com/${X_HANDLE}`;
+
 export const SITE_TITLE = 'ChainWard: check any address before you pay it';
 
 export const SITE_DESCRIPTION =
