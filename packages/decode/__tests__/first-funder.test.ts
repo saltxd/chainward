@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HUB_INFLOWS, SELLER_STABLECOINS, alchemyFirstFunderSource } from '../src/seller-demand.js';
+import { HUB_INFLOWS, SELLER_STABLECOINS, alchemyFirstFunderSource, alchemyRecipientsSource } from '../src/seller-demand.js';
 
 // alchemy_getAssetTransfers, earliest inbound transfer first. No network: fetch is stubbed.
 function stubAlchemy(transfers: unknown[]) {
@@ -57,5 +57,65 @@ describe('alchemyFirstFunderSource', () => {
 
   it('shares the seller check hub threshold', () => {
     expect(HUB_INFLOWS).toBe(1000);
+  });
+});
+
+// The payout screen skips dust and welcome gifts; the hire check still takes the very first transfer.
+describe('alchemyFirstFunderSource with a minimum', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** One answer per call, in order. */
+  function stubPages(pages: Array<{ transfers: unknown[]; pageKey?: string }>) {
+    const calls: Array<Record<string, unknown>> = [];
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      calls.push(JSON.parse(init.body).params[0]);
+      return new Response(JSON.stringify({ result: pages[Math.min(calls.length, pages.length) - 1] }));
+    });
+    return calls;
+  }
+  const dust = { from: '0xD1', to: '0xw', hash: '0xd', blockNum: '0x1', value: 0.2 };
+  const real = { from: '0xF1', to: '0xw', hash: '0xf', blockNum: '0x2', value: 1 };
+  const first = alchemyFirstFunderSource('https://x.test', SELLER_STABLECOINS.base, undefined, { minStableUsd: 1 });
+
+  it('takes the first stablecoin transfer of at least that much', async () => {
+    const calls = stubPages([{ transfers: [dust, dust, real] }]);
+    expect(await first('stable', '0xw')).toEqual({ from: '0xf1', hash: '0xf', block: 2 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('reads on past a page of dust', async () => {
+    const calls = stubPages([{ transfers: [dust], pageKey: 'next' }, { transfers: [real] }]);
+    expect((await first('stable', '0xw'))!.from).toBe('0xf1');
+    expect(calls.map((c) => c.pageKey)).toEqual([undefined, 'next']);
+  });
+
+  it('says none only when it has seen every transfer, and fails when the dust does not end', async () => {
+    stubPages([{ transfers: [dust] }]);
+    expect(await first('stable', '0xw')).toBeNull();
+    const calls = stubPages([{ transfers: [dust], pageKey: 'more' }]);
+    await expect(first('stable', '0xw')).rejects.toThrow(/no stablecoin transfer of \$1 or more/);
+    expect(calls).toHaveLength(5);
+  });
+
+  it('has no minimum for the native coin', async () => {
+    const calls = stubPages([{ transfers: [{ ...dust, value: 0.0001 }] }]);
+    expect((await first('native', '0xw'))!.from).toBe('0xd1');
+    expect(calls[0]!.maxCount).toBe('0x1');
+  });
+});
+
+describe('alchemyRecipientsSource', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('counts different addresses, not transfers, in one lookup', async () => {
+    const calls = stubAlchemy([
+      { from: '0xs', to: '0xAA', value: 1 },
+      { from: '0xs', to: '0xaa', value: 2 },
+      { from: '0xs', to: '0xbb', value: 1 },
+      { from: '0xs', to: null, value: 1 },
+    ]);
+    expect(await alchemyRecipientsSource('https://x.test', SELLER_STABLECOINS.base)('0xS')).toEqual({ addresses: 2, more: false });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ category: ['external', 'erc20'], contractAddresses: SELLER_STABLECOINS.base, fromAddress: '0xs', maxCount: '0x3e8', excludeZeroValue: true });
   });
 });
