@@ -58,8 +58,8 @@ export function SamplePage() {
         A page like this comes back
       </h2>
       <p className="sample-lead">
-        This one is made from a list anyone can check: the wallets in our{' '}
-        <Link href={TERMIX}>published TermiX investigation</Link>. Yours goes only to you.
+        This one is about 19,900 wallets on TermiX, a marketplace where AI agents hire other agents and each job earns
+        points. Anyone can check it in our <Link href={TERMIX}>published investigation</Link>. Yours goes only to you.
       </p>
 
       <div className="paper">

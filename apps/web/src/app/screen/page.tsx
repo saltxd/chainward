@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AskForm } from '../_home/ask-form';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { X_HANDLE, X_URL } from '@/lib/siteCopy';
 import { SamplePage } from './sample-page';
 
 // One offer, sold by email: check a list of wallets before paying them. Fulfilled
@@ -39,13 +40,20 @@ export default function ScreenPage() {
           <header className="da-header press-measure">
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">
-              Paying rewards, cashback or an airdrop to a list of wallets? Send us the list first. We run a
-              sybil check: which wallets are linked, the transactions that tie each group together, and
-              which are on the US sanctions list (OFAC). We don&apos;t publish or sell your list, your
+              Paying out prizes, rewards, cashback, an airdrop or trading profits? Send us the list of wallets
+              first. We run a sybil check: which wallets are linked, the transactions that tie each group
+              together, and which are on the US sanctions list (OFAC). We don&apos;t publish or sell your list, your
               project&apos;s name or what we find. The companies whose tools we use are on the{' '}
               <Link href="/privacy">privacy page</Link>.
             </p>
             <AskForm placement="screen" />
+            <p className="da-reply">
+              Did Marley write to you from{' '}
+              <a href={X_URL} target="_blank" rel="noopener noreferrer">
+                @{X_HANDLE}
+              </a>{' '}
+              on X? Just answer there.
+            </p>
           </header>
 
           <SamplePage />
@@ -54,17 +62,21 @@ export default function ScreenPage() {
             <div className="decode-prose">
               <h2>What you send</h2>
               <p>
-                The name of your project is enough to start. When the list is ready, a CSV with one wallet address
-                per line, and the chain: Base or BNB Chain. Email it to{' '}
-                <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+                The name of your project is enough to start. We read its payouts on the blockchain, or ask for the
+                list.
+              </p>
+              <p>
+                When the list is ready, email it to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>: a CSV with one
+                wallet address per line, and the chain, Base or BNB Chain. On another one? Write it next to the
+                project&apos;s name, and we will tell you if we can read it.
               </p>
               <p>If you can, add the wallets you pay from, so we don&apos;t take one for a shared funder.</p>
 
               <h2>What you get, within 48 hours</h2>
               <p>
                 <strong>Free the first time:</strong> a page like the one above, made from your list. We always check
-                which wallets were first funded by the same wallet. Links by timing, or by where the money ends up, are
-                only there when the blockchain record shows them.
+                which wallets were first funded by the same wallet. We add links by timing, or by where the money ends
+                up, when we can.
               </p>
               <p>
                 <strong>The full check, if you want it:</strong> a file with every wallet and its group, such as wallets
@@ -105,8 +117,7 @@ export default function ScreenPage() {
                 Our public decodes show how far this can go: who funded the wallets hiring agents on{' '}
                 <Link href="/decodes/termix-on-chain">TermiX</Link>, and who hired whom in{' '}
                 <Link href="/decodes/set-and-earn-week-one">Set and Earn&apos;s first week</Link>. On
-                your list we always check the first funders, and go further when the blockchain record allows it. The
-                results go only to you.
+                your list we always check the first funders, and go further when we can. The results go only to you.
               </p>
               <p>
                 Questions, or a list ready to go: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
@@ -135,7 +146,14 @@ export default function ScreenPage() {
           line-height: 1.45;
           color: var(--ink-soft);
         }
-        .da-sub a {
+        .da-reply {
+          margin: 20px 0 0;
+          font-size: 18px;
+          line-height: 1.45;
+          color: var(--ink-soft);
+        }
+        .da-sub a,
+        .da-reply a {
           color: var(--ink);
           text-decoration: underline;
           text-decoration-color: var(--thread);

@@ -73,7 +73,7 @@ describe('home page', () => {
     // The number that makes a stranger stop, before any scrolling, and in the search result.
     expect(plain(hero)).toContain('18,862 of the 19,900 wallets were paying each other.');
     expect(HOME_DESCRIPTION).toContain('18,862 of 19,900 wallets were paying each other');
-    expect(hero).toContain('Which project is paying out?');
+    expect(hero).toContain('Who is paying out?');
     expect(hero).toContain('Get a free check');
     // One field first. The contact is asked for once there is something to check.
     expect(hero).not.toContain('Where should we write to you?');
@@ -106,8 +106,8 @@ describe('home page', () => {
     expect(JSON.stringify(metadata.title)).toMatch(/^\{"absolute":"Sybil check for airdrops/);
     expect(HOME_DESCRIPTION).toMatch(/sybil/);
     expect(text).toContain('Is this a sybil check? Yes. A sybil is one person using many wallets');
-    // Every list gets the first; the other two depend on what the record shows.
-    expect(text).toContain('We check who first funded each wallet. Where the record allows it, we also look for the same moments');
+    // Every list gets the first; the other two depend on what we can read that day.
+    expect(text).toContain('We check who first funded each wallet. We add links by timing, or by where the money ends up, when we can.');
   });
 
   // The proof on this page is an investigation of a named project. Someone about to type
@@ -149,7 +149,7 @@ describe('home page', () => {
 
   it('asks again at the end, and always shows an address to write to', () => {
     const { hero, close } = render();
-    expect(close).toContain('Which project is paying out?');
+    expect(close).toContain('Who is paying out?');
     expect(close).toContain('Where should we write to you?');
     expect(hero).toContain('href="mailto:hello@chainward.ai?subject=Free%20first%20check"');
   });
