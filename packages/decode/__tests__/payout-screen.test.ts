@@ -397,7 +397,7 @@ describe('renderPayoutScreen', () => {
     const [S, T, U, K] = [a(0x9a), a(0x9b), a(0x9c), a(0x9d)];
     const native = Object.fromEntries([S, S, S, T, T, U, U, K].map((from, i) => [a(i + 1), { from }]));
     const md = renderPayoutScreen(await screen(nobodyTwice(8), source({ native, contracts: [U], sent: { [K]: 50_000 }, paid: { [S]: { addresses: 661, more: true, days: 44 }, [T]: { addresses: 90, more: true, days: 3 } } })));
-    expect(md).toContain('The first funds of 7 wallets lead to 3 funders we don\'t group on');
+    expect(md).toContain('The first funds we can see for 7 wallets lead to 3 funders we don\'t group on');
     expect(md).toContain(`(https://basescan.org/address/${S}) | It has paid at least 661 addresses. | 3 |`);
     expect(md).toContain(`(https://basescan.org/address/${T}) | It made its newest 1,000 payments within 30 days. | 2 |`);
     expect(md).toContain(`(https://basescan.org/address/${U}) | It is a contract. | 2 |`);
@@ -470,8 +470,8 @@ describe('renderPayoutCsv', () => {
     const rows = await csv([a(3), a(2), a(1), a(4)], src);
     expect(rows.map(([w, g]) => [w, g])).toEqual([[a(3), '1'], [a(2), 'no link found'], [a(1), '1'], [a(4), 'no link found']]);
     expect(rows[0]![2]).toBe(`first stablecoin payment of $1 or more came from ${F}, like that of 1 other wallet on the list: 0xt3`);
-    expect(rows[1]![2]).toBe(`no link found to another wallet on the list; native coin: stops at a wallet that took in 1,000 or more payments in 30 days, ${HUB}; stablecoin: none of $1 or more seen coming in`);
-    expect(rows[3]![2]).toContain('native coin: none seen coming in; stablecoin: none of $1 or more seen coming in');
+    expect(rows[1]![2]).toBe(`no link found to another wallet on the list; native coin (direct transfers only): stops at a wallet that took in 1,000 or more payments in 30 days, ${HUB}; stablecoin: none of $1 or more seen coming in`);
+    expect(rows[3]![2]).toContain('native coin (direct transfers only): none seen coming in; stablecoin: none of $1 or more seen coming in');
   });
 
   it("names each kind of link from the wallet's side, with its own transactions", async () => {
@@ -483,10 +483,10 @@ describe('renderPayoutCsv', () => {
     });
     const why = new Map((await csv([1, 2, 3, 4, 5, 6].map(a), src)).map(([w, , y]) => [w, y]));
     expect(why.get(a(1))).toBe('funded 1 other wallet on the list (native coin)');
-    expect(why.get(a(2))).toBe(`first native coin came from ${a(1)}, which is on the list too: 0xgas`);
+    expect(why.get(a(2))).toBe(`first direct transfer of the native coin came from ${a(1)}, which is on the list too: 0xgas`);
     expect(why.get(a(3))).toBe(`first stablecoin payment of $1 or more goes back 2 steps to ${R}, like that of 1 other wallet on the list: 0x3 0x33`);
     expect(why.get(a(4))).toBe(`first stablecoin payment of $1 or more came from ${R}, like that of 1 other wallet on the list: 0x4`);
-    expect(why.get(a(5))).toBe(`first native coin came in one transaction with 1 other wallet on the list: 0xbatch, sent by ${a(0xd0)}`);
+    expect(why.get(a(5))).toBe(`first direct transfer of the native coin came in one transaction with 1 other wallet on the list: 0xbatch, sent by ${a(0xd0)}`);
   });
 
   // "No link found" reads as clean, and these are not.
@@ -499,7 +499,7 @@ describe('renderPayoutCsv', () => {
     expect(rows[1]![2]).toBe(`leads to ${S}, which has paid 742 addresses, like 2 other wallets on the list (native coin); stablecoin: none of $1 or more seen coming in`);
     // Alone behind a service: nobody to be linked to.
     const [one] = await csv([a(1), a(4)], source({ native, paid: { [S]: 742 } }));
-    expect(one!.slice(1)).toEqual(['no link found', `no link found to another wallet on the list; native coin: stops at a wallet that has paid 742 addresses, ${S}; stablecoin: none of $1 or more seen coming in`]);
+    expect(one!.slice(1)).toEqual(['no link found', `no link found to another wallet on the list; native coin (direct transfers only): stops at a wallet that has paid 742 addresses, ${S}; stablecoin: none of $1 or more seen coming in`]);
   });
 
   it('says so on the line of a listed wallet that pays like a service', async () => {
@@ -519,7 +519,22 @@ describe('renderPayoutCsv', () => {
   it('carries the note on the line of a grouped wallet', async () => {
     const S = a(0x9a);
     const rows = await csv([a(1), a(2)], source({ native: { [a(1)]: { from: S, tx: '0x1' }, [a(2)]: { from: S, tx: '0x2' } }, paid: { [S]: 142 } }));
-    expect(rows[0]!.slice(1)).toEqual(['1', `first native coin came from ${S}, like that of 1 other wallet on the list: 0x1; ${S} has paid 142 other addresses, so check that it isn't a service`]);
+    expect(rows[0]!.slice(1)).toEqual(['1', `first direct transfer of the native coin came from ${S}, like that of 1 other wallet on the list: 0x1; ${S} has paid 142 other addresses, so check that it isn't a service`]);
+  });
+
+  // The lookup shows direct transfers only. A wallet can have got its first coins inside a contract call long before.
+  it('never calls a direct transfer the first funding, and gives "no link found" and "none" the same limit', async () => {
+    const wallets = [a(1), a(2), a(3), a(4)];
+    const src = source({ native: { [a(1)]: { from: F }, [a(2)]: { from: F }, [a(3)]: { from: a(0x33) } } });
+    const rows = await csv(wallets, src);
+    const md = renderPayoutScreen(await screen(wallets.map((w) => [w, null]), src));
+    for (const text of [...rows.map((r) => r[2]), md]) expect(text).not.toMatch(/first (incoming )?native coin|first funding|first funds of/i);
+    for (const [, group, why] of rows.slice(2)) {
+      expect(group).toBe('no link found');
+      expect(why).toContain('native coin (direct transfers only): ');
+    }
+    expect(md).toContain("arrived inside a contract call don't show up here, so a wallet can have been funded earlier");
+    expect(md).toContain('1 have no direct transfer of the native coin and no stablecoin payment of $1 or more coming in');
   });
 
   // The one thing this file must never do: call a wallet unlinked that nobody looked at.
