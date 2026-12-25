@@ -52,6 +52,8 @@ spec:
           volumeMounts:
             - name: pgdata
               mountPath: /home/postgres/pgdata
+            - name: shm
+              mountPath: /dev/shm
           readinessProbe:
             exec:
               command: ["pg_isready", "-U", "{{ .Values.postgres.user }}"]
@@ -94,7 +96,16 @@ spec:
               # (observability/container-oomkill) now pages if it ever hits the new ceiling.
               # 2026-09-23: 1Gi -> 1280Mi. Working set peaked at 1013Mi (7d max), 99% of the
               # old ceiling; limit kept >= 1.5x the request.
-              memory: 1280Mi
+              # 2026-12-22: 1280Mi -> 1536Mi, because what queries put into /dev/shm counts here.
+              memory: 1536Mi
+      volumes:
+        # A container gets 64 MB of shared memory. Queries that run in parallel share their work there, and a few at once
+        # on the transactions of one wallet did not fit: "could not resize shared memory segment ... No space left on
+        # device", 17 failed requests between 2026-12-11 and 12-18.
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi
   volumeClaimTemplates:
     - metadata:
         name: pgdata
