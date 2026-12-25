@@ -69,6 +69,12 @@ spec:
             - name: SENTINEL_RPC
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.api.tracing.endpoint }}
+            - name: TRACING_ENDPOINT
+              value: {{ . | quote }}
+            - name: TRACING_SAMPLE
+              value: {{ $.Values.api.tracing.sample | quote }}
+            {{- end }}
             {{- with .Values.canaryAllowIps }}
             - name: CANARY_ALLOW_IPS
               value: {{ . | quote }}
