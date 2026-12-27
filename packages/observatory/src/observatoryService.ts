@@ -2,7 +2,8 @@ import { sql } from 'drizzle-orm';
 import type { Database } from '@chainward/db';
 import { isCurrentAcpRow, joinAcpObservatoryPage } from './acpLink.js';
 import type IORedis from 'ioredis';
-import { publicRowsSql as publicRows } from './spamFilter.js';
+import { agentPages } from './limit.js';
+import { airdropDustTokensSql, publicRowsSql as publicRows, walletPublicRows } from './spamFilter.js';
 import { walletRows } from './walletRows.js';
 import { movedValueSql as movedValue } from './contractCalls.js';
 import { diversifyFeed, type FeedItem } from './feed.js';
@@ -16,6 +17,9 @@ export class ObservatoryService {
 
   // ── Cache helper ──────────────────────────────────────────────────────
 
+  /** What is being computed right now, by cache key: a second request for it waits for the first's answer. */
+  private readonly computing = new Map<string, Promise<unknown>>();
+
   private async cached<T>(
     key: string,
     ttlSeconds: number,
@@ -25,10 +29,28 @@ export class ObservatoryService {
     if (!force) {
       const hit = await this.redis.get(key);
       if (hit) return JSON.parse(hit);
+      const running = this.computing.get(key);
+      if (running) return running as Promise<T>;
     }
-    const data = await fn();
-    await this.redis.setex(key, ttlSeconds, JSON.stringify(data));
-    return data;
+    const run = (async () => {
+      const data = await fn();
+      await this.redis.setex(key, ttlSeconds, JSON.stringify(data));
+      return data;
+    })();
+    this.computing.set(key, run);
+    try {
+      return await run;
+    } finally {
+      if (this.computing.get(key) === run) this.computing.delete(key);
+    }
+  }
+
+  /** Tokens whose unsolicited arrivals are airdrop dust, for walletPublicRows. Kept warm by refreshAll. */
+  async getDustTokens(opts: { force?: boolean } = {}): Promise<string[]> {
+    return this.cached('obs:dust-tokens:v1', 900, async () => {
+      const rows = await this.db.execute(airdropDustTokensSql);
+      return (rows as unknown as Array<{ token_address: string }>).map((r) => r.token_address);
+    }, opts.force);
   }
 
   // ── Private: the wallets the public pages count and list ──────────────
@@ -456,7 +478,7 @@ export class ObservatoryService {
   // ── 6. Agent detail ───────────────────────────────────────────────────
 
   async getAgentDetail(slug: string, opts: { force?: boolean } = {}) {
-    return this.cached(`obs:agent:${slug}`, 120, async () => {
+    return this.cached(`obs:agent:${slug}`, 120, () => agentPages(async () => {
       // 1. Resolve slug → agent
       const agentRows = await this.db.execute(sql`
         SELECT id, wallet_address, slug, agent_name, agent_framework,
@@ -472,6 +494,8 @@ export class ObservatoryService {
       const agentId = Number(agent.id);
       // A constant, not NOW(): the planner then skips the older chunks (about 300) instead of opening each.
       const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+      const dustTokens = await this.getDustTokens();
 
       // 2-5. Once the agent is resolved, the four downstream queries are
       // independent — run them concurrently to cut detail-page latency.
@@ -506,11 +530,12 @@ export class ObservatoryService {
 
         // 4. Last 50 transactions, spam and airdrop dust left out like every other public list
         this.db.execute(sql`
+          WITH ${walletPublicRows(wallet, dustTokens, {
+            columns: ['token_symbol', 'gas_cost_usd', 'tx_type', 'status'],
+          })}
           SELECT timestamp, direction, token_symbol, amount_usd, gas_cost_usd,
                  tx_hash, tx_type, status
-          FROM transactions
-          WHERE ${walletRows(wallet)}
-            ${publicRows('transactions')}
+          FROM shown
           ORDER BY timestamp DESC
           LIMIT 50
         `),
@@ -579,7 +604,7 @@ export class ObservatoryService {
           uniqueBuyers: Number(acp.unique_buyer_count ?? 0),
         } : null,
       };
-    }, opts.force);
+    }), opts.force);
   }
 
   // ── 7. ACP economics ──────────────────────────────────────────────────
@@ -786,6 +811,7 @@ export class ObservatoryService {
     // 30-48s every cycle, which starves /api/health's SELECT 1 and trips the
     // external prober. Serial execution holds at most 1 connection at a time,
     // leaving 9 for live request traffic.
+    await this.getDustTokens({ force: true });
     await this.getOverview({ force: true });
     await this.getFeed({ force: true });
     await this.getLeaderboard({ force: true });
