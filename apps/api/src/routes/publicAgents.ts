@@ -1,11 +1,12 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { eq, and, gte, count, sum, sql } from 'drizzle-orm';
-import { agentRegistry, transactions } from '@chainward/db';
+import { eq, and, sql } from 'drizzle-orm';
+import { agentRegistry } from '@chainward/db';
 import { getDb } from '../lib/db.js';
+import { getObservatory } from '../lib/observatory.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { spamFilter, notAirdropDust, publicRowsSql, walletRows } from '@chainward/observatory';
+import { agentPages, walletPublicRows, walletRows } from '@chainward/observatory';
 import { findDecodesForAddress } from '../lib/decodeManifest.js';
 import { SYSTEM_USER_ID } from '../lib/systemUser.js';
 
@@ -56,102 +57,77 @@ publicAgents.get('/:wallet', async (c) => {
     throw new AppError(404, 'NOT_FOUND', 'Agent not found or is not public');
   }
 
-  const now = new Date();
-  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-
+  const now = Date.now();
   // ISO strings for raw SQL (postgres driver can't serialize Date objects in sql``)
-  const weekAgoIso = weekAgo.toISOString();
-  const thirtyDaysAgoIso = thirtyDaysAgo.toISOString();
+  const daysAgo = (days: number) => new Date(now - days * 24 * 60 * 60 * 1000).toISOString();
+  const weekAgo = daysAgo(7);
 
-  // The rows every public observatory page counts: no spam, no airdrop dust.
-  const spam = and(spamFilter(), notAirdropDust('transactions'));
+  // The rows every public observatory page counts (no spam, no airdrop dust), one pass over
+  // this wallet's rows per query. Taking turns with the /base agent pages: see agentPages.
+  const [statsRows, balanceHistory, gasHistory, recentTxs] = await agentPages(async () => {
+    const dustTokens = await getObservatory().getDustTokens();
 
-  // 2-6. All five queries depend only on `wallet` — run them concurrently.
-  const [
-    [txStats24h],
-    [txStats7d],
-    balanceHistory,
-    gasHistory,
-    recentTxs,
-  ] = await Promise.all([
-    // 2. Stats — 24h tx count, gas spend, volume
-    db
-      .select({
-        txCount: count(),
-        totalGas: sum(transactions.gasCostUsd),
-        totalVolume: sum(transactions.amountUsd),
-      })
-      .from(transactions)
-      .where(
-        and(
-          walletRows(wallet, transactions.walletAddress),
-          gte(transactions.timestamp, dayAgo),
-          spam,
-        ),
-      ),
+    return Promise.all([
+      // 2. Stats — tx count, gas spend and volume over 24h, tx count and gas spend over 7d
+      db.execute(sql`
+        WITH ${walletPublicRows(wallet, dustTokens, { columns: ['gas_cost_usd'], since: weekAgo })}
+        SELECT
+          count(*) FILTER (WHERE timestamp >= ${daysAgo(1)}::timestamptz) AS tx_24h,
+          sum(gas_cost_usd) FILTER (WHERE timestamp >= ${daysAgo(1)}::timestamptz) AS gas_24h,
+          sum(amount_usd) FILTER (WHERE timestamp >= ${daysAgo(1)}::timestamptz) AS volume_24h,
+          count(*) AS tx_7d,
+          sum(gas_cost_usd) AS gas_7d
+        FROM shown
+      `),
 
-    // 3. Stats — 7d tx count, gas spend
-    db
-      .select({
-        txCount: count(),
-        totalGas: sum(transactions.gasCostUsd),
-      })
-      .from(transactions)
-      .where(
-        and(
-          walletRows(wallet, transactions.walletAddress),
-          gte(transactions.timestamp, weekAgo),
-          spam,
-        ),
-      ),
+      // 3. Balance history (7d, 1h buckets) via TimescaleDB
+      db.execute(sql`
+        SELECT time_bucket('1 hour', timestamp) AS bucket,
+          token_symbol, token_address,
+          last(balance_usd, timestamp) AS balance_usd,
+          last(balance_raw, timestamp) AS balance_raw
+        FROM balance_snapshots
+        WHERE ${walletRows(wallet)} AND timestamp >= ${weekAgo}::timestamptz
+        GROUP BY bucket, token_symbol, token_address
+        ORDER BY bucket ASC
+      `),
 
-    // 4. Balance history (7d, 1h buckets) via TimescaleDB
-    db.execute(sql`
-      SELECT time_bucket('1 hour', timestamp) AS bucket,
-        token_symbol, token_address,
-        last(balance_usd, timestamp) AS balance_usd,
-        last(balance_raw, timestamp) AS balance_raw
-      FROM balance_snapshots
-      WHERE ${walletRows(wallet)} AND timestamp >= ${weekAgoIso}::timestamptz
-      GROUP BY bucket, token_symbol, token_address
-      ORDER BY bucket ASC
-    `),
+      // 4. Gas history (30d, 1d buckets) via TimescaleDB
+      db.execute(sql`
+        WITH ${walletPublicRows(wallet, dustTokens, { columns: ['gas_cost_usd'], since: daysAgo(30) })}
+        SELECT time_bucket('1 day', timestamp) AS bucket,
+          count(*) AS tx_count,
+          coalesce(sum(gas_cost_usd), 0) AS total_gas_usd,
+          coalesce(avg(gas_cost_usd), 0) AS avg_gas_usd
+        FROM shown
+        GROUP BY bucket ORDER BY bucket ASC
+      `),
 
-    // 5. Gas history (30d, 1d buckets) via TimescaleDB
-    db.execute(sql`
-      SELECT time_bucket('1 day', timestamp) AS bucket,
-        count(*) AS tx_count,
-        coalesce(sum(gas_cost_usd), 0) AS total_gas_usd,
-        coalesce(avg(gas_cost_usd), 0) AS avg_gas_usd
-      FROM transactions
-      WHERE ${walletRows(wallet)} AND timestamp >= ${thirtyDaysAgoIso}::timestamptz
-        ${publicRowsSql('transactions')}
-      GROUP BY bucket ORDER BY bucket ASC
-    `),
-
-    // 6. Recent 20 transactions
-    db.execute(sql`
-      SELECT timestamp, chain, tx_hash, block_number, wallet_address, direction,
-        counterparty, token_symbol, amount_usd, gas_cost_usd, tx_type,
-        method_name, status
-      FROM transactions WHERE ${walletRows(wallet)}
-        ${publicRowsSql('transactions')}
-      ORDER BY timestamp DESC LIMIT 20
-    `),
-  ]);
+      // 5. Recent 20 transactions
+      db.execute(sql`
+        WITH ${walletPublicRows(wallet, dustTokens, {
+          columns: ['chain', 'block_number', 'wallet_address', 'counterparty', 'token_symbol', 'gas_cost_usd', 'tx_type', 'method_name', 'status'],
+        })}
+        SELECT timestamp, chain, tx_hash, block_number, wallet_address, direction,
+          counterparty, token_symbol, amount_usd, gas_cost_usd, tx_type,
+          method_name, status
+        FROM shown
+        ORDER BY timestamp DESC LIMIT 20
+      `),
+    ]);
+  });
+  const stats = (statsRows as unknown as Array<Record<string, string | null>>)[0];
 
   return c.json({
     success: true,
     data: {
       agent,
       stats: {
-        txCount24h: txStats24h?.txCount ?? 0,
-        gasSpend24h: parseFloat(txStats24h?.totalGas ?? '0'),
-        volume24h: parseFloat(txStats24h?.totalVolume ?? '0'),
-        txCount7d: txStats7d?.txCount ?? 0,
-        gasSpend7d: parseFloat(txStats7d?.totalGas ?? '0'),
+        txCount24h: Number(stats?.tx_24h ?? 0),
+        gasSpend24h: parseFloat(stats?.gas_24h ?? '0'),
+        volume24h: parseFloat(stats?.volume_24h ?? '0'),
+        txCount7d: Number(stats?.tx_7d ?? 0),
+        gasSpend7d: parseFloat(stats?.gas_7d ?? '0'),
       },
       balanceHistory,
       gasHistory,

@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { sql } from 'drizzle-orm';
-import { ObservatoryService, walletRows } from '@chainward/observatory';
+import { walletRows } from '@chainward/observatory';
 import { getDb } from '../lib/db.js';
-import { getRedis } from '../lib/redis.js';
+import { getObservatory } from '../lib/observatory.js';
 import { readJson } from '../lib/readJson.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { rateLimit } from '../middleware/rateLimit.js';
@@ -11,39 +11,33 @@ import { findDecodesForAddress } from '../lib/decodeManifest.js';
 import { SYSTEM_USER_ID } from '../lib/systemUser.js';
 import type { AppVariables } from '../types.js';
 
-let _service: ObservatoryService | null = null;
-function getService(): ObservatoryService {
-  if (!_service) _service = new ObservatoryService(getDb(), getRedis());
-  return _service;
-}
-
 const observatory = new Hono<{ Variables: AppVariables }>();
 
 // Public endpoints — 60 req/min per IP, no auth required
 observatory.use('*', rateLimit({ max: 60, windowSec: 60, prefix: 'rl:observatory' }));
 
 observatory.get('/', async (c) => {
-  const data = await getService().getOverview();
+  const data = await getObservatory().getOverview();
   return c.json({ success: true, data });
 });
 
 observatory.get('/feed', async (c) => {
-  const data = await getService().getFeed();
+  const data = await getObservatory().getFeed();
   return c.json({ success: true, data });
 });
 
 observatory.get('/leaderboard', async (c) => {
-  const data = await getService().getLeaderboard();
+  const data = await getObservatory().getLeaderboard();
   return c.json({ success: true, data });
 });
 
 observatory.get('/trends', async (c) => {
-  const data = await getService().getTrends();
+  const data = await getObservatory().getTrends();
   return c.json({ success: true, data });
 });
 
 observatory.get('/alerts', async (c) => {
-  const data = await getService().getAlertActivity();
+  const data = await getObservatory().getAlertActivity();
   return c.json({ success: true, data });
 });
 
@@ -52,7 +46,7 @@ observatory.get('/alerts', async (c) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 observatory.get('/economics', async (c) => {
-  const data = await getService().getEconomics();
+  const data = await getObservatory().getEconomics();
   return c.json({ success: true, data });
 });
 
@@ -201,13 +195,13 @@ observatory.get('/lookup/:wallet', async (c) => {
 });
 
 observatory.get('/report', async (c) => {
-  const data = await getService().getReport();
+  const data = await getObservatory().getReport();
   return c.json({ success: true, data });
 });
 
 // Slugs for the web sitemap: named agents that moved money in 30 days (see getSitemapAgents).
 observatory.get('/sitemap', async (c) => {
-  const data = await getService().getSitemapAgents();
+  const data = await getObservatory().getSitemapAgents();
   return c.json({ success: true, data });
 });
 
@@ -218,10 +212,10 @@ observatory.get('/agent/:slug', async (c) => {
     throw new AppError(400, 'INVALID_SLUG', 'Invalid agent slug');
   }
 
-  const data = await getService().getAgentDetail(slug);
+  const data = await getObservatory().getAgentDetail(slug);
   if (!data) {
     // An old slug (e.g. a mangled one fixed by migration 0025) moves permanently.
-    const movedTo = await getService().getSlugRedirect(slug);
+    const movedTo = await getObservatory().getSlugRedirect(slug);
     if (movedTo) {
       c.header('Location', `/api/observatory/agent/${movedTo}`);
       return c.json({ success: false, error: { code: 'AGENT_MOVED', message: `This agent is now ${movedTo}` }, movedTo }, 301);

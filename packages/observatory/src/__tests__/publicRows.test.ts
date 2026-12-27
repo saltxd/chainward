@@ -3,7 +3,7 @@ import { and, count, eq, sql } from 'drizzle-orm';
 import type IORedis from 'ioredis';
 import { createDb, transactions, type Database } from '@chainward/db';
 import { ObservatoryService } from '../observatoryService.js';
-import { AIRDROP_DUST_MIN_WALLETS, notAirdropDust, spamFilter } from '../spamFilter.js';
+import { AIRDROP_DUST_MIN_WALLETS, notAirdropDust, publicRowsSql, spamFilter, walletPublicRows } from '../spamFilter.js';
 
 // Every public observatory number and list counts the same rows: no spam (a
 // listed contract, a non-ASCII symbol, or an ASCII lookalike of a major asset)
@@ -232,6 +232,26 @@ describe.skipIf(!TEST_DB_URL)('public observatory numbers leave spam and airdrop
     expect(await rowsOf(A2)).toBe(1);
     expect(await rowsOf(POISONED)).toBe(1);
     expect(await rowsOf(A6)).toBe(4);
+  });
+
+  it('gives one wallet’s page the same rows as the rule over all wallets', async () => {
+    const dustTokens = await service.getDustTokens();
+    expect(dustTokens).toEqual([DUST]);
+    for (const wallet of [A1, A2, A3, A4, A5, A6, POISONED, A8, UNNAMED, OUTSIDER]) {
+      const hashes = async (q: ReturnType<typeof sql>) =>
+        ((await db.execute(q)) as unknown as Array<{ tx_hash: string; token_address: string | null }>).map((r) => [r.tx_hash, r.token_address]);
+      const order = sql`ORDER BY timestamp, tx_hash, token_address`;
+      expect(await hashes(sql`WITH ${walletPublicRows(wallet, dustTokens, { columns: ['status'] })} SELECT tx_hash, token_address FROM shown ${order}`))
+        .toEqual(await hashes(sql`SELECT tx_hash, token_address FROM transactions WHERE wallet_address = ${wallet} ${publicRowsSql('transactions')} ${order}`));
+    }
+  });
+
+  it('keeps the dust a wallet got when the token is not on the list, and rows before `since` out', async () => {
+    const rows = async (tokens: string[], since?: string) =>
+      (await db.execute(sql`WITH ${walletPublicRows(A2, tokens, { columns: [], since })} SELECT 1 FROM shown`)).length;
+    expect(await rows([DUST])).toBe(1);
+    expect(await rows([])).toBe(2);
+    expect(await rows([], minutesAgo(0))).toBe(0);
   });
 
   it('leaves an agent with nothing public out of the sitemap', async () => {

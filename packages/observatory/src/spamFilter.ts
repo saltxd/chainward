@@ -1,6 +1,7 @@
 import { sql, or, isNull, notInArray, and, type SQL } from 'drizzle-orm';
 import { transactions } from '@chainward/db';
 import { CANONICAL_BASE_TOKENS, SPAM_TOKENS, isLookalikeToken } from '@chainward/common';
+import { walletRows } from './walletRows.js';
 
 const spamList = [...SPAM_TOKENS];
 const lookalikeKeys = Object.keys(CANONICAL_BASE_TOKENS);
@@ -87,27 +88,34 @@ export const AIRDROP_DUST_WINDOW = '30 days';
  * True for a row of `rows` (a table alias) when its wallet also sent something
  * in the same transaction: an outbound or self row that is not spam. Such a row
  * is part of something the wallet did (a swap, a claim it sent), so it is never dust.
+ *
+ * `since`: the start of the window `rows` are read from, when it has one. The rows of a
+ * transaction share its time, so this drops none, and Postgres then opens only that window's
+ * daily chunks (31 of 91): the dust-token query took 90 MB without it and takes 35 MB with it.
  */
-function walletSentInTx(rows: SQL): SQL {
+function walletSentInTx(rows: SQL, since?: SQL): SQL {
   // spamExclusionSql inside this subquery resolves to sent.*, its nearest FROM.
   return sql`EXISTS (
     SELECT 1 FROM transactions sent
     WHERE sent.tx_hash = ${rows}.tx_hash
       AND sent.wallet_address = ${rows}.wallet_address
       AND sent.direction <> 'in'
+      ${since ? sql`AND sent.timestamp >= ${since}` : sql``}
       ${spamExclusionSql}
   )`;
 }
 
+const dustWindowStart = sql`NOW() - ${sql.raw(`INTERVAL '${AIRDROP_DUST_WINDOW}'`)}`;
+
 /** Tokens that arrived unpriced and unsolicited at AIRDROP_DUST_MIN_WALLETS or more wallets in the window. */
-const airdropDustTokensSql = sql`
+export const airdropDustTokensSql = sql`
   SELECT dust.token_address
   FROM transactions dust
-  WHERE dust.timestamp >= NOW() - ${sql.raw(`INTERVAL '${AIRDROP_DUST_WINDOW}'`)}
+  WHERE dust.timestamp >= ${dustWindowStart}
     AND dust.direction = 'in'
     AND dust.amount_usd IS NULL
     AND dust.token_address IS NOT NULL
-    AND NOT ${walletSentInTx(sql.raw('dust'))}
+    AND NOT ${walletSentInTx(sql.raw('dust'), dustWindowStart)}
   GROUP BY dust.token_address
   HAVING COUNT(DISTINCT lower(dust.wallet_address)) >= ${sql.raw(String(AIRDROP_DUST_MIN_WALLETS))}
 `;
@@ -152,4 +160,44 @@ export function notAirdropDust(rows: string): SQL {
  */
 export function publicRowsSql(rows: string): SQL {
   return sql`${spamExclusionSql} ${airdropDustExclusionSql(rows)}`;
+}
+
+/** Columns the public-row rule itself reads. */
+const RULE_COLUMNS = ['timestamp', 'tx_hash', 'direction', 'token_address', 'amount_usd'] as const;
+
+/**
+ * One wallet's public rows (the publicRowsSql rule) for `WITH ${walletPublicRows(…)} SELECT … FROM shown`.
+ *
+ * publicRowsSql searches `transactions` again for the token list and for what the wallet sent.
+ * That is fine for one query over all wallets, but on a page about one wallet it was nearly the
+ * whole cost: 132 MB and 1.5 s to list 50 rows. Here the wallet's rows are read once and
+ * compared with each other, and the token list is passed in (ObservatoryService.getDustTokens).
+ *
+ * `columns` are the ones the query needs besides RULE_COLUMNS: constants, never user input.
+ */
+export function walletPublicRows(
+  wallet: string,
+  dustTokens: readonly string[],
+  opts: { columns: readonly string[]; since?: string },
+): SQL {
+  const columns = sql.raw([...new Set([...RULE_COLUMNS, ...opts.columns])].join(', '));
+  return sql`mine AS MATERIALIZED (
+      SELECT ${columns}
+      FROM transactions
+      WHERE ${walletRows(wallet)}
+        ${opts.since ? sql`AND timestamp >= ${opts.since}::timestamptz` : sql``}
+        ${spamExclusionSql}
+    ),
+    shown AS (
+      SELECT * FROM mine
+      WHERE NOT (
+        direction = 'in'
+        AND amount_usd IS NULL
+        AND token_address IS NOT NULL
+        AND token_address = ANY(${`{${dustTokens.join(',')}}`}::text[])
+        AND NOT EXISTS (
+          SELECT 1 FROM mine sent WHERE sent.tx_hash = mine.tx_hash AND sent.direction <> 'in'
+        )
+      )
+    )`;
 }
