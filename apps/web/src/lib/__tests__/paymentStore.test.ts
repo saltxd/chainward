@@ -3,8 +3,10 @@ import {
   clearPendingPayment,
   listPendingPayments,
   paymentKey,
+  readClaimProof,
   readDownload,
   readPendingPayment,
+  saveClaimProof,
   saveDownload,
   savePendingPayment,
   type StorageLike,
@@ -135,5 +137,22 @@ describe('saved downloads', () => {
   it('never throws when storage is unavailable', () => {
     expect(() => saveDownload(brokenStorage, 'x', URL, 0)).not.toThrow();
     expect(readDownload(brokenStorage, 'x', 0)).toBeNull();
+  });
+});
+
+describe('claim proof', () => {
+  it('keeps one signature per file', () => {
+    const s = memoryStorage();
+    saveClaimProof(s, 'termix-wallets', '0xabcd');
+    expect(readClaimProof(s, 'termix-wallets')).toBe('0xabcd');
+    expect(readClaimProof(s, 'set-and-earn-week-one')).toBeNull();
+  });
+
+  it('ignores a stored value that is not a signature, and survives blocked storage', () => {
+    const s = memoryStorage();
+    s.map.set('cw:proof:termix-wallets', '<script>');
+    expect(readClaimProof(s, 'termix-wallets')).toBeNull();
+    expect(() => saveClaimProof(brokenStorage, 'termix-wallets', '0xabcd')).not.toThrow();
+    expect(readClaimProof(brokenStorage, 'termix-wallets')).toBeNull();
   });
 });

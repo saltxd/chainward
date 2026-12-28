@@ -39,7 +39,7 @@ Send paid requests to https://api.chainward.ai directly. The first request answe
 - The full data behind a decode, as CSV, 10 USDC each. What's for sale: GET https://api.chainward.ai/api/paid
 - Free single-wallet lookup in a dataset: GET https://api.chainward.ai/api/paid/termix-wallets/lookup/<address>
 - Dataset check over x402, 0.05 USDC: is one wallet in a dataset, and at what tier. GET https://api.chainward.ai/api/paid/<slug>/check?address=<address>
-- Buy from any wallet on the web: https://chainward.ai/paid/termix-wallets, or over x402: GET https://api.chainward.ai/api/paid/termix-wallets/file
+- Buy with your own wallet on the web (you sign a free message first): https://chainward.ai/paid/termix-wallets, or over x402: GET https://api.chainward.ai/api/paid/termix-wallets/file
 
 ## Boards (free)
 

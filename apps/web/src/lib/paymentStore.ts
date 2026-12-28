@@ -127,3 +127,28 @@ export function readDownload(storage: StorageLike | null, slug: string, now: num
     return null;
   }
 }
+
+// ── The buyer's signature for a dataset ──────────────────────────────────────
+// Signed before paying (or before checking a pasted hash) and kept so a reload
+// can finish the claim without asking the wallet again.
+
+function proofKey(slug: string): string {
+  return `cw:proof:${slug}`;
+}
+
+export function saveClaimProof(storage: StorageLike | null, slug: string, signature: string): void {
+  try {
+    storage?.setItem(proofKey(slug), signature);
+  } catch {
+    // Blocked storage: the page still holds it in memory for this visit.
+  }
+}
+
+export function readClaimProof(storage: StorageLike | null, slug: string): string | null {
+  try {
+    const v = storage?.getItem(proofKey(slug)) ?? null;
+    return v && /^0x[0-9a-fA-F]+$/.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}

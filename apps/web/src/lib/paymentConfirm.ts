@@ -70,6 +70,14 @@ const FINAL_MESSAGES: Record<string, Record<PaymentProduct, string>> = {
     dataset: `This transaction has already been used to unlock a file. If you paid and don't have your download, email ${CONTACT} with this transaction hash.`,
     brief: `This transaction already paid for a different order. If that's a mistake, email ${CONTACT} with this transaction hash.`,
   },
+  SIGNATURE_REQUIRED: {
+    dataset: 'We need to know this payment is yours. Connect the wallet that paid, then paste the transaction hash below and sign. Signing is free.',
+    brief: `We couldn't confirm this payment is yours. Email ${CONTACT} with this transaction hash.`,
+  },
+  SIGNATURE_MISMATCH: {
+    dataset: `This payment came from a different wallet than the one that signed. Connect the wallet that paid and paste the transaction hash below. If you paid from an exchange, email ${CONTACT} with this transaction hash.`,
+    brief: `This payment came from a different wallet. Email ${CONTACT} with this transaction hash.`,
+  },
   ORDER_NOT_FOUND: {
     dataset: `We couldn't find this order. Email ${CONTACT} with this transaction hash.`,
     brief: "We couldn't find this order under the wallet you're signed in with. Sign in with the wallet that placed it.",
