@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { eq, and, desc } from 'drizzle-orm';
 import { briefOrders } from '@chainward/db';
 import type { AppVariables } from '../types.js';
 import { getDb } from '../lib/db.js';
@@ -8,6 +8,7 @@ import { requireApiKeyOrSession } from '../middleware/apiKeyAuth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { requireOpsKey } from '../middleware/opsKey.js';
 import { logger } from '../lib/logger.js';
+import { isPaymentUsed } from '../lib/paymentUsed.js';
 import { verifyUsdcPayment } from '../lib/verifyUsdcPayment.js';
 import { buildFulfillmentUpdate } from '../lib/briefFulfillment.js';
 import { paidOrderPayload, privateDeliveredPayload } from '../lib/briefNotify.js';
@@ -105,14 +106,9 @@ brief.post('/orders/:id/pay', requireApiKeyOrSession('write'), async (c) => {
     throw new AppError(409, 'ORDER_NOT_PAYABLE', `Order is ${order.status}`);
   }
 
-  // Guard against reusing the same on-chain tx for a different order.
-  const [dupe] = await db
-    .select({ id: briefOrders.id })
-    .from(briefOrders)
-    .where(sql`lower(${briefOrders.txHash}) = ${txHash}`)
-    .limit(1);
-  if (dupe && dupe.id !== order.id) {
-    throw new AppError(409, 'PAYMENT_ALREADY_USED', 'This transaction is already attached to another order');
+  // One transfer pays for one thing: another order, or a file, plan or x402 call.
+  if (await isPaymentUsed(txHash)) {
+    throw new AppError(409, 'PAYMENT_ALREADY_USED', 'This transaction already paid for something else');
   }
 
   const result = await verifyUsdcPayment({

@@ -283,3 +283,11 @@ describe('walletErrorMessage', () => {
     expect(msg).not.toContain('—');
   });
 });
+
+describe('a claim without the right signature', () => {
+  it.each(['SIGNATURE_REQUIRED', 'SIGNATURE_MISMATCH'])('%s stops the loop and says to connect the wallet that paid', (code) => {
+    const outcome = classifyDataset(new ApiError('no', code));
+    expect(outcome.kind).toBe('final');
+    expect(outcome.kind === 'final' && outcome.message).toContain('Connect the wallet that paid'.slice(1));
+  });
+});

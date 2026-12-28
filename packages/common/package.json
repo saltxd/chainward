@@ -11,6 +11,7 @@
     "./constants": "./src/constants/index.ts",
     "./utils": "./src/utils/index.ts",
     "./brief-input": "./src/briefInput.ts",
+    "./paid-file-claim": "./src/paidFileClaim.ts",
     "./acp-week-status": "./src/acpWeekStatus.ts"
   },
   "scripts": {

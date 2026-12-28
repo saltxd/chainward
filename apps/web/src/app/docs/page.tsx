@@ -407,7 +407,7 @@ export default function DocsPage() {
       <h2>Datasets</h2>
       <CodeBlock>{datasetCurl}</CodeBlock>
       <p>
-        People can buy a dataset from any wallet at{' '}
+        People can buy a dataset with their own wallet (it signs a free message first) at{' '}
         <a href="/paid/termix-wallets">chainward.ai/paid/&lt;slug&gt;</a>: send the
         price in USDC on Base, and the page checks the transfer and gives you a download
         link that works for 24 hours. No account.

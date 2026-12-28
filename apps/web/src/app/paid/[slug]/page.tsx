@@ -8,6 +8,7 @@ import { useAccount } from 'wagmi';
 import { api, ApiError, type PaidFileMeta, type PaidFileLookup } from '@/lib/api';
 import { track } from '@/lib/track';
 import { Masthead, Colophon } from '@/components/press';
+import { useClaimProof } from '@/components/payment/useClaimProof';
 import { PayButton } from '@/components/payment/pay-button';
 import { PaymentStatus } from '@/components/payment/PaymentStatus';
 import { ClaimByHash } from '@/components/payment/ClaimByHash';
@@ -20,13 +21,16 @@ const WITHDRAWN_DECODE: Record<string, string> = {
   'x402-sellers-base': '/decodes/x402-on-base-two-weeks-later',
 };
 
-// Buy the full dataset behind a decode: pay the price in USDC on Base from any
-// wallet, the API verifies the transfer and hands back a 24h download link.
+// Buy the full dataset behind a decode: sign a free message, pay the price in
+// USDC on Base from the same wallet, and the API verifies both and hands back a
+// 24h download link. The signature is there because payments are public: without
+// it anyone could claim someone else's.
 // No account needed. x402 clients can pay GET /api/paid/<slug>/file instead.
 //
 // Once the wallet returns a hash it is saved in this browser and confirmed in
 // the background until the claim succeeds; a reload resumes it. Anyone who
-// paid some other way pastes the hash into the claim box.
+// paid some other way pastes the hash into the claim box and signs with the
+// wallet that paid.
 
 function formatBytes(n: number): string {
   if (n >= 1e6) return `${(n / 1e6).toFixed(1)} MB`;
@@ -46,10 +50,12 @@ export default function PaidFilePage() {
   const { isConnected } = useAccount();
   const { openConnectModal } = useConnectModal();
 
+  const proof = useClaimProof(slug);
+
   const confirmation = usePaymentConfirmation({
     storageKey: slug ? paymentKey('dataset', slug) : null,
     product: 'dataset',
-    confirm: async (txHash) => (await api.claimPaidFile(slug, txHash)).data.downloadUrl,
+    confirm: async (txHash) => (await api.claimPaidFile(slug, txHash, proof.signature())).data.downloadUrl,
     onConfirmed: (url) => {
       setDownloadUrl(url);
       saveDownload(browserStorage(), slug, url);
@@ -101,7 +107,7 @@ export default function PaidFilePage() {
                 {file.filename} · {formatBytes(file.sizeBytes)} · one-time · USDC on Base
               </p>
               <ul className="brf-offer-list">
-                <li>Pay from any wallet; no account, no sign-in.</li>
+                <li>Pay from your own wallet, no account needed. You sign a free message first, so only you can claim the file.</li>
                 <li>Download link valid for 24 hours after payment.</li>
                 <li>
                   Agents: pay per request over x402 (a way for one program to pay another in USDC,
@@ -193,6 +199,7 @@ export default function PaidFilePage() {
                     amountUsdc={file.priceUsdc}
                     treasuryAddress={treasury}
                     disabled={!treasury || !isConnected}
+                    beforeSend={proof.sign}
                     onSent={confirmation.start}
                   />
                 </div>
@@ -213,12 +220,29 @@ export default function PaidFilePage() {
                   summary="Already paid? Paste your transaction hash"
                   hint={
                     <>
-                      Paid from another wallet or app, or lost this page after paying? Paste the transaction hash and
-                      we&apos;ll check it on Base. It counts if it sent at least {priceLabel} on Base to{' '}
-                      {treasury ? <span className="brf-hash">{treasury}</span> : 'the ChainWard treasury'}.
+                      Lost this page after paying? Connect the wallet that paid, paste the transaction hash and sign a
+                      free message. It counts if that wallet sent at least {priceLabel} on Base to{' '}
+                      {treasury ? <span className="brf-hash">{treasury}</span> : 'the ChainWard treasury'}. Paid from an
+                      exchange? Email hello@chainward.ai with the hash.
+                      {!isConnected && (
+                        <>
+                          {' '}
+                          <button className="brf-link-btn" type="button" onClick={() => openConnectModal?.()}>
+                            Connect wallet
+                          </button>
+                        </>
+                      )}
                     </>
                   }
-                  onSubmit={confirmation.start}
+                  disabled={!isConnected}
+                  onSubmit={async (txHash) => {
+                    try {
+                      await proof.sign();
+                    } catch {
+                      throw new Error('Your wallet did not sign, so we could not check this payment. Nothing was sent.');
+                    }
+                    confirmation.start(txHash);
+                  }}
                 />
               )}
 

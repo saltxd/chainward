@@ -1095,7 +1095,7 @@ function paywallExtras(routeKey: string): PaywallExtras {
     }
     const page = `https://chainward.ai/paid/${slug}`;
     return kind === 'file'
-      ? { unit: 'for one download', buyInBrowser: true, links: [{ label: 'Buy this dataset in your browser from any wallet (one download)', href: page }] }
+      ? { unit: 'for one download', buyInBrowser: true, links: [{ label: 'Buy this dataset in your browser with your own wallet (one download)', href: page }] }
       : { links: [{ label: 'Check one wallet against this list, free (tier only)', href: page }] };
   }
   if (routeKey === HIRES_ROUTE) {

@@ -2,12 +2,16 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { and, eq, sql } from 'drizzle-orm';
+import type { Address } from 'viem';
 import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
 import { paidFiles, paidFileClaims, datasetLookup } from '@chainward/db';
+import { paidFileClaimMessage } from '@chainward/common';
 import { getDb } from '../lib/db.js';
 import { getEnv } from '../config.js';
 import { logger } from '../lib/logger.js';
+import { isPaymentUsed } from '../lib/paymentUsed.js';
 import { verifyUsdcPayment } from '../lib/verifyUsdcPayment.js';
+import { isSignedBy } from '../lib/walletSignature.js';
 import { parseDatasetAddress } from '../lib/paidInput.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { withdrawnReason } from '../lib/withdrawnDatasets.js';
@@ -18,8 +22,10 @@ import { rateLimit } from '../middleware/rateLimit.js';
 // One-off datasets sold for USDC on Base (e.g. the full wallet list behind a
 // decode). Two ways in:
 //   - x402 clients: GET /api/paid/:slug/file, paid per request (middleware in index.ts).
-//   - people: send the price in USDC to the treasury from any wallet, then
-//     POST /api/paid/:slug/claim { txHash } for a 24h download token.
+//   - people: send the price in USDC to the treasury from a wallet they control, then
+//     POST /api/paid/:slug/claim { txHash, signature } for a 24h download token. The
+//     signature is the paying wallet's, over paidFileClaimMessage(): treasury payments
+//     are public, so the hash alone would let anyone claim someone else's purchase.
 // Content lives in the DB row (a few MB). Nothing here needs a login.
 
 const paid = new Hono();
@@ -176,7 +182,11 @@ paid.get('/:slug/lookup/:address', rateLimit({ max: 30, windowSec: 60, prefix: '
   return c.json({ success: true, data: { address, found: matches.length > 0, matches } });
 });
 
-const claimSchema = z.object({ txHash: z.string().regex(/^0x[a-fA-F0-9]{64}$/) });
+const claimSchema = z.object({
+  txHash: z.string().regex(/^0x[a-fA-F0-9]{64}$/),
+  // Smart-account signatures run long; 8 KB is far above any real one.
+  signature: z.string().regex(/^0x[a-fA-F0-9]+$/).max(8_192).optional(),
+});
 
 // A person paid the treasury directly: verify the transfer, record the claim,
 // hand back a short-lived download token.
@@ -185,19 +195,20 @@ paid.post('/:slug/claim', rateLimit({ max: 10, windowSec: 60, prefix: 'rl:paid-c
   refuseWithdrawn(slug);
   const row = await fileMeta(slug);
   const body = await c.req.json().catch(() => ({}));
-  const txHash = claimSchema.parse(body).txHash.toLowerCase();
-  const db = getDb();
+  const parsed = claimSchema.parse(body);
+  const txHash = parsed.txHash.toLowerCase();
+  if (!parsed.signature) {
+    throw new AppError(400, 'SIGNATURE_REQUIRED', 'Sign the claim message with the wallet that paid');
+  }
 
-  const [dupe] = await db
-    .select({ id: paidFileClaims.id })
-    .from(paidFileClaims)
-    .where(sql`lower(${paidFileClaims.txHash}) = ${txHash}`)
-    .limit(1);
-  if (dupe) throw new AppError(409, 'PAYMENT_ALREADY_USED', 'This transaction has already been used');
+  const alreadyUsed = () => new AppError(409, 'PAYMENT_ALREADY_USED', 'This transaction has already been used');
+  if (await isPaymentUsed(txHash)) throw alreadyUsed();
+
+  const treasuryAddress = treasury();
 
   const result = await verifyUsdcPayment({
     txHash,
-    toTreasury: treasury(),
+    toTreasury: treasuryAddress,
     minAmount: BigInt(row.priceUsdc),
     // The file existed before the payment; older transfers were for something else.
     notBefore: new Date(row.createdAt.getTime() - 60_000),
@@ -213,12 +224,21 @@ paid.post('/:slug/claim', rateLimit({ max: 10, windowSec: 60, prefix: 'rl:paid-c
     throw new AppError(400, code, message);
   }
 
-  await db.insert(paidFileClaims).values({
-    slug,
-    txHash,
-    payerWallet: result.from,
-    amountUsdc: Number(result.value),
-  });
+  // The treasury paying itself is one of our own tests, never a sale.
+  if (result.from === treasuryAddress) {
+    throw new AppError(400, 'INVALID_PAYMENT', 'This transaction is not a purchase');
+  }
+  if (!(await isSignedBy(result.from as Address, paidFileClaimMessage(slug, result.from), parsed.signature))) {
+    throw new AppError(403, 'SIGNATURE_MISMATCH', 'The signature is not from the wallet that paid');
+  }
+
+  // The unique index on lower(tx_hash) refuses a concurrent claim of the same transaction.
+  const recorded = await getDb()
+    .insert(paidFileClaims)
+    .values({ slug, txHash, payerWallet: result.from, amountUsdc: Number(result.value) })
+    .onConflictDoNothing()
+    .returning({ id: paidFileClaims.id });
+  if (recorded.length === 0) throw alreadyUsed();
 
   const token = await new SignJWT({ slug, tx: txHash })
     .setProtectedHeader({ alg: 'HS256' })
