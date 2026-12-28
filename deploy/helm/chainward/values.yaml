@@ -54,6 +54,11 @@ redis:
 api:
   replicas: 2
   port: 8000
+  # Where a request spends its time, for the maintainer (apps/api/src/lib/tracing.ts). Off while endpoint is empty. It sends
+  # route patterns, table names and hosts, never an address, a parameter or a URL.
+  tracing:
+    endpoint: ""  # e.g. http://tempo.observability.svc.cluster.local:4318/v1/traces
+    sample: 0.2
   # Set per install; quote it, it is longer than a YAML number can hold exactly.
   leadDiscordUserId: ""
   resources:
