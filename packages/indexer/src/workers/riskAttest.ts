@@ -4,6 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import {
   createPublicClient,
   createWalletClient,
+  formatEther,
   http,
   parseEventLogs,
   zeroAddress,
@@ -29,6 +30,7 @@ import { riskReports } from '@chainward/db';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
 import { logger } from '../lib/logger.js';
+import { clearOpsAlert, sendOpsAlert } from '../lib/opsAlert.js';
 
 // ─── ChainWard Attest ─────────────────────────────────────────────────────────
 //
@@ -42,6 +44,9 @@ const BATCH = parseInt(process.env.ATTEST_BATCH ?? '5', 10);
 const DAILY_CAP = parseInt(process.env.ATTEST_DAILY_CAP ?? '50', 10);
 // 0.0002 ETH — below this the run is skipped rather than failing mid-batch.
 const MIN_BALANCE_WEI = BigInt(process.env.ATTEST_MIN_BALANCE_WEI ?? '200000000000000');
+// 0.0005 ETH: about 60 attestations (0.000005 ETH each) before the run stops. Ask for a top-up here.
+const WARN_BALANCE_WEI = BigInt(process.env.ATTEST_WARN_BALANCE_WEI ?? '500000000000000');
+const DAY = 86_400;
 const RECEIPT_TIMEOUT_MS = 120_000;
 // A pending tx with no receipt after this long is assumed dropped and retried.
 const PENDING_RETRY_MS = 30 * 60_000;
@@ -108,7 +113,12 @@ async function previousUid(address: string): Promise<Hex> {
   return (uid as Hex | undefined) ?? zeroHash;
 }
 
-async function attestOne(c: ReturnType<typeof clients>, r: PendingReport): Promise<Hex> {
+/**
+ * `seq.nonce` is counted here instead of asked for on every send: the public RPC
+ * can still answer with the old count right after a transaction, which failed the
+ * next one with "nonce too low".
+ */
+async function attestOne(c: ReturnType<typeof clients>, r: PendingReport, seq: { nonce: number }): Promise<Hex> {
   const data = encodeAttestationData({
     address: r.wallet_address,
     chain: r.chain,
@@ -135,7 +145,8 @@ async function attestOne(c: ReturnType<typeof clients>, r: PendingReport): Promi
       },
     ],
   });
-  const hash = await c.wallet.writeContract(request);
+  const hash = await c.wallet.writeContract({ ...request, nonce: seq.nonce });
+  seq.nonce++;
   // Persist the pending tx before waiting: if the receipt wait fails, the next
   // sweep reconciles this hash instead of sending a second attestation.
   await getDb()
@@ -204,7 +215,22 @@ export async function runAttestSweep(): Promise<Record<string, unknown>> {
   const balance = await c.pub.getBalance({ address: c.account.address });
   if (balance < MIN_BALANCE_WEI) {
     logger.warn({ signer: c.account.address, balance: balance.toString() }, 'riskAttest: signer balance too low, skipping');
+    await sendOpsAlert(
+      'attest-empty',
+      `🚨 **ChainWard stopped posting findings on Base.** The wallet that pays the fees has ${formatEther(balance)} ETH left and needs at least ${formatEther(MIN_BALANCE_WEI)}. Send it a few dollars of ETH on Base: \`${c.account.address}\``,
+      3 * DAY,
+    );
     return { skipped: 'low_balance', signer: c.account.address };
+  }
+  await clearOpsAlert('attest-empty');
+  if (balance < WARN_BALANCE_WEI) {
+    await sendOpsAlert(
+      'attest-low',
+      `⚠️ **ChainWard's fee wallet is running low.** ${formatEther(balance)} ETH left; posting findings on Base stops at ${formatEther(MIN_BALANCE_WEI)}. Send it a few dollars of ETH on Base: \`${c.account.address}\``,
+      7 * DAY,
+    );
+  } else {
+    await clearOpsAlert('attest-low');
   }
 
   await ensureSchema(c);
@@ -245,9 +271,13 @@ export async function runAttestSweep(): Promise<Record<string, unknown>> {
     .slice(0, Math.min(BATCH, DAILY_CAP - used));
 
   let attested = 0;
+  const seq = { nonce: 0 };
+  if (pending.length > 0) {
+    seq.nonce = await c.pub.getTransactionCount({ address: c.account.address, blockTag: 'pending' });
+  }
   for (const r of pending) {
     try {
-      const uid = await attestOne(c, r);
+      const uid = await attestOne(c, r, seq);
       attested++;
       await redis.incr(dayKey);
       await redis.expire(dayKey, 2 * 86_400);

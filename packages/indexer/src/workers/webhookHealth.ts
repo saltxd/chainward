@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
 import { logger } from '../lib/logger.js';
+import { clearOpsAlert, sendOpsAlert } from '../lib/opsAlert.js';
 
 // ─── Background ───────────────────────────────────────────────────────────────
 //
@@ -13,7 +14,7 @@ import { logger } from '../lib/logger.js';
 //
 // This worker polls Alchemy's webhook status and:
 //   1. If the webhook is deactivated → PATCH it back to active.
-//   2. Either way → log + (optionally) alert via Discord.
+//   2. Either way → log + (optionally) alert via Discord (lib/opsAlert.ts).
 //   3. As a secondary signal: if the latest tx in the DB is older than a
 //      threshold while the webhook reports active, fire a "stalled" alert
 //      so silent failures of a different kind don't slip through either.
@@ -22,7 +23,9 @@ import { logger } from '../lib/logger.js';
 // OPS_DISCORD_WEBHOOK in the indexer env to enable.
 
 const ALCHEMY_API = 'https://dashboard.alchemy.com/api';
-const STALE_TX_MINUTES = 30;
+// The longest quiet spell in the 30 days to 2026-12-28 was 192 minutes; 393 passed 30 minutes.
+const STALE_TX_MINUTES = 6 * 60;
+const HOUR = 3600;
 
 interface AlchemyWebhook {
   id: string;
@@ -56,24 +59,6 @@ async function reactivateWebhook(authToken: string, webhookId: string): Promise<
   }
 }
 
-async function notifyDiscord(webhookUrl: string, content: string): Promise<void> {
-  try {
-    const res = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content }),
-    });
-    if (!res.ok) {
-      logger.warn(
-        { status: res.status, body: await res.text() },
-        'webhookHealth: Discord notify failed',
-      );
-    }
-  } catch (err) {
-    logger.warn({ err }, 'webhookHealth: Discord notify threw');
-  }
-}
-
 async function getMinutesSinceLatestTx(): Promise<number | null> {
   const db = getDb();
   const rows = await db.execute(sql`
@@ -92,7 +77,6 @@ export function createWebhookHealthWorker() {
     async (_job: Job) => {
       const authToken = process.env.ALCHEMY_AUTH_TOKEN;
       const webhookId = process.env.ALCHEMY_WEBHOOK_ID;
-      const discordUrl = process.env.OPS_DISCORD_WEBHOOK;
 
       if (!authToken || !webhookId) {
         logger.debug('webhookHealth: ALCHEMY_AUTH_TOKEN or ALCHEMY_WEBHOOK_ID not set, skipping');
@@ -110,12 +94,11 @@ export function createWebhookHealthWorker() {
       const ours = webhooks.find((w) => w.id === webhookId);
       if (!ours) {
         logger.error({ webhookId }, 'webhookHealth: configured webhook id not found in team-webhooks');
-        if (discordUrl) {
-          await notifyDiscord(
-            discordUrl,
-            `🚨 **ChainWard webhook missing** — \`${webhookId}\` no longer present in Alchemy team-webhooks. Manual investigation required.`,
-          );
-        }
+        await sendOpsAlert(
+          'webhook-missing',
+          `🚨 **ChainWard webhook missing** — \`${webhookId}\` no longer present in Alchemy team-webhooks. Manual investigation required.`,
+          6 * HOUR,
+        );
         return { error: 'webhook_missing' };
       }
 
@@ -129,21 +112,19 @@ export function createWebhookHealthWorker() {
         try {
           await reactivateWebhook(authToken, webhookId);
           logger.info({ webhookId, reason }, 'webhookHealth: reactivated webhook');
-          if (discordUrl) {
-            await notifyDiscord(
-              discordUrl,
-              `⚠️ **ChainWard Alchemy webhook auto-recovered** — \`${webhookId}\` was \`${reason}\`, reactivated. Watch for repeat deactivations; they signal a real handler issue.`,
-            );
-          }
+          await sendOpsAlert(
+            'webhook-recovered',
+            `⚠️ **ChainWard Alchemy webhook auto-recovered** — \`${webhookId}\` was \`${reason}\`, reactivated. Watch for repeat deactivations; they signal a real handler issue.`,
+            HOUR,
+          );
           return { action: 'reactivated', reason };
         } catch (err) {
           logger.error({ err, webhookId }, 'webhookHealth: reactivation failed');
-          if (discordUrl) {
-            await notifyDiscord(
-              discordUrl,
-              `🚨 **ChainWard webhook reactivation FAILED** — \`${webhookId}\` (\`${reason}\`). Manual fix needed.`,
-            );
-          }
+          await sendOpsAlert(
+            'webhook-reactivation-failed',
+            `🚨 **ChainWard webhook reactivation FAILED** — \`${webhookId}\` (\`${reason}\`). Manual fix needed.`,
+            6 * HOUR,
+          );
           return { error: 'reactivation_failed' };
         }
       }
@@ -155,15 +136,15 @@ export function createWebhookHealthWorker() {
           { minutesSince, threshold: STALE_TX_MINUTES },
           'webhookHealth: webhook active but tx ingestion stalled',
         );
-        if (discordUrl) {
-          await notifyDiscord(
-            discordUrl,
-            `⚠️ **ChainWard tx ingestion stalled** — Alchemy webhook is active but no transactions ingested for ${Math.round(minutesSince)} minutes (threshold ${STALE_TX_MINUTES}). Possible network issue, signing-key drift, or bug in the webhook handler.`,
-          );
-        }
+        await sendOpsAlert(
+          'ingestion-stalled',
+          `⚠️ **ChainWard tx ingestion stalled** — Alchemy webhook is active but no transactions ingested for ${Math.round(minutesSince)} minutes (threshold ${STALE_TX_MINUTES}). Possible network issue, signing-key drift, or bug in the webhook handler.`,
+          24 * HOUR,
+        );
         return { warning: 'stalled', minutesSince };
       }
 
+      await clearOpsAlert('ingestion-stalled');
       logger.debug({ minutesSince }, 'webhookHealth: ok');
       return { ok: true, minutesSince };
     },
