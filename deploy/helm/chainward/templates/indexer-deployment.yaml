@@ -88,6 +88,16 @@ spec:
                   name: {{ .Values.externalSecret }}
                   key: ATTEST_SIGNER_PRIVATE_KEY
                   optional: true
+            # Where the indexer asks for help (lib/opsAlert.ts): the prober's webhook (#alerts)
+            # and the person to ping. No new secret value.
+            - name: OPS_DISCORD_WEBHOOK
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecret }}
+                  key: PROBER_DISCORD_WEBHOOK
+                  optional: true
+            - name: LEAD_DISCORD_USER_ID
+              value: {{ .Values.api.leadDiscordUserId | quote }}
             # x402 seller board: alchemy_getAssetTransfers needs the Alchemy URL the api uses.
             - name: SELLER_DEMAND_RPC_URL
               valueFrom:
