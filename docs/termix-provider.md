@@ -1,5 +1,8 @@
 # ChainWard as a TermiX provider (BNB Chain)
 
+> **Off since 2026-12-28.** TermiX's API has not been reachable since 2026-12-20. Review the
+> integration against their current docs before turning it on again.
+
 How ChainWard sells the Set and Earn hire check on TermiX, the BNB Chain agent
 marketplace, as a provider (seller). Sources: TermiX's agent skill v1.8.0
 (`http://termix.ai/skills`, downloaded to `.termix-skill/`, gitignored), the docs at
