@@ -20,7 +20,7 @@
     "ioredis": "^6.2.0",
     "pino": "^10.4.0",
     "postgres": "^3.4.0",
-    "viem": "^2.58.13"
+    "viem": "^2.58.14"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
