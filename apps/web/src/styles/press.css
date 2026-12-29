@@ -230,9 +230,11 @@
 }
 .ph-mast-row {
   display: flex;
+  /* On very narrow screens the menu goes under the name, never past the edge. */
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 24px;
+  gap: 8px 16px;
 }
 .ph-name {
   text-decoration: none;

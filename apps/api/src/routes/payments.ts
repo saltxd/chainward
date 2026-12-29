@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { tierPayments, users } from '@chainward/db';
 import type { AppVariables } from '../types.js';
 import { getDb } from '../lib/db.js';
@@ -8,6 +8,7 @@ import { requireApiKeyOrSession } from '../middleware/apiKeyAuth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { readJson } from '../lib/readJson.js';
 import { logger } from '../lib/logger.js';
+import { isPaymentUsed } from '../lib/paymentUsed.js';
 import { verifyUsdcPayment } from '../lib/verifyUsdcPayment.js';
 
 const PLAN_PRICES: Record<string, bigint> = {
@@ -48,12 +49,7 @@ payments.post('/verify', requireApiKeyOrSession('write'), async (c) => {
   const alreadyUsed = () => new AppError(409, 'PAYMENT_ALREADY_USED', 'This transaction has already been used');
 
   // Each transfer counts once.
-  const [dupe] = await db
-    .select({ id: tierPayments.id })
-    .from(tierPayments)
-    .where(sql`lower(${tierPayments.txHash}) = ${txHash}`)
-    .limit(1);
-  if (dupe) throw alreadyUsed();
+  if (await isPaymentUsed(txHash)) throw alreadyUsed();
 
   // Only a transfer made after the account existed, and recently, pays for this request.
   const [account] = await db.select({ createdAt: users.createdAt }).from(users).where(eq(users.id, user.id)).limit(1);

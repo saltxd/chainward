@@ -16,7 +16,7 @@ const erc20Abi = [{
   outputs: [{ name: '', type: 'bool' }],
 }] as const;
 
-type Step = 'idle' | 'switching-chain' | 'confirming';
+type Step = 'idle' | 'switching-chain' | 'signing' | 'confirming';
 
 interface PayButtonProps {
   /** Amount in whole USDC (e.g. 10). */
@@ -29,6 +29,8 @@ interface PayButtonProps {
    * swaps this button out for the payment status from here on.
    */
   onSent: (txHash: string) => void;
+  /** Runs on Base before the transfer, e.g. a free signature. If it throws, nothing is sent. */
+  beforeSend?: () => Promise<void>;
   /** Disable the button (e.g. while the order form is incomplete). */
   disabled?: boolean;
 }
@@ -37,7 +39,7 @@ interface PayButtonProps {
  * Sends one USDC transfer from the connected wallet. That transfer is the only
  * thing in the checkout that moves money; confirming it is the caller's job.
  */
-export function PayButton({ amountUsdc, treasuryAddress, onSent, disabled }: PayButtonProps) {
+export function PayButton({ amountUsdc, treasuryAddress, onSent, beforeSend, disabled }: PayButtonProps) {
   const [step, setStep] = useState<Step>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   // A second click while the wallet prompt is open must not open a second transfer.
@@ -67,6 +69,11 @@ export function PayButton({ amountUsdc, treasuryAddress, onSent, disabled }: Pay
         await switchChainAsync({ chainId: base.id });
       }
 
+      if (beforeSend) {
+        setStep('signing');
+        await beforeSend();
+      }
+
       setStep('confirming');
       const hash = await writeContractAsync({
         address: USDC_ADDRESS,
@@ -86,7 +93,13 @@ export function PayButton({ amountUsdc, treasuryAddress, onSent, disabled }: Pay
 
   const busy = step !== 'idle';
   const label =
-    step === 'switching-chain' ? 'Switching to Base…' : step === 'confirming' ? 'Confirm in your wallet…' : `Pay ${amountUsdc} USDC`;
+    step === 'switching-chain'
+      ? 'Switching to Base…'
+      : step === 'signing'
+        ? 'Sign in your wallet (free)…'
+        : step === 'confirming'
+          ? 'Confirm in your wallet…'
+          : `Pay ${amountUsdc} USDC`;
 
   return (
     <div className="brf-paybtn">

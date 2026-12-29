@@ -25,6 +25,13 @@ describe('sample page', () => {
     expect(0.27 + 0.31 + 0.19).toBeCloseTo(0.77);
   });
 
+  // "Paid or funded each other" on one row read as if the other rows had not.
+  it('says how the 18,862 paid each other, and what the table adds', () => {
+    expect(text).toContain('They bought jobs from each other. The table shows what else links them.');
+    expect(text).toContain('5,384 Also linked by a direct transfer');
+    expect(decode).toContain('18,862 wallets that hire each other');
+  });
+
   it('links only transactions the decode cites', () => {
     const txs = [...html.matchAll(/\/tx\/(0x[0-9a-f]{64})/g)].map((m) => m[1]!);
     expect(txs).toHaveLength(4);

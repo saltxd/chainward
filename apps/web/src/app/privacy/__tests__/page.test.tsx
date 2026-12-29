@@ -34,7 +34,13 @@ describe('privacy page', () => {
   // The two things a visitor would not expect, so they must not go missing.
   it('says that single address checks are public and names who else handles a list', () => {
     expect(text).toContain('The result is public.');
-    for (const name of ['Apple', 'Discord', 'Anthropic', 'Cloudflare', 'Umami']) expect(text).toContain(name);
+    for (const name of ['Apple', 'Discord', 'Alchemy', 'Anthropic', 'Cloudflare', 'Umami']) expect(text).toContain(name);
+  });
+
+  // Backups are not cleaned when something is deleted, so the page must not say a copy goes away.
+  it('says that a copy stays in the backup', () => {
+    expect(text).toContain('A copy stays in our own backup.');
+    expect(text).not.toMatch(/for a while/);
   });
 
   it('has no unfilled placeholder', () => {

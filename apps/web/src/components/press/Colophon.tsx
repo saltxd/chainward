@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { X_URL } from '@/lib/siteCopy';
 import { NodeClaim, NodeSyncNote } from './NodeClaim';
 import { PressDateline } from './PressDateline';
 
@@ -31,7 +32,7 @@ export function Colophon() {
           <Link href="/docs">Docs</Link>
           <Link href="/mcp">For AI agents</Link>
           <Link href="/attest">Attest</Link>
-          <a href="https://x.com/chainwardai" target="_blank" rel="noopener noreferrer">
+          <a href={X_URL} target="_blank" rel="noopener noreferrer">
             X
           </a>
           <a href="mailto:hello@chainward.ai">Email</a>

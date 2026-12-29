@@ -136,10 +136,10 @@ export const api = {
     fetchApi<{ success: true; data: PaidFileMeta; treasuryAddress: string | null }>(`/api/paid/${encodeURIComponent(slug)}`),
   lookupPaidFile: (slug: string, address: string) =>
     fetchApi<{ success: true; data: PaidFileLookup }>(`/api/paid/${encodeURIComponent(slug)}/lookup/${encodeURIComponent(address)}`),
-  claimPaidFile: (slug: string, txHash: string) =>
+  claimPaidFile: (slug: string, txHash: string, signature?: string) =>
     fetchApi<{ success: true; data: { token: string; downloadUrl: string } }>(`/api/paid/${encodeURIComponent(slug)}/claim`, {
       method: 'POST',
-      body: JSON.stringify({ txHash }),
+      body: JSON.stringify({ txHash, signature }),
     }),
 
   // Intel Brief (paid investigation): treasury + price come from /config at

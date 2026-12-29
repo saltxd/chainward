@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AskForm } from '../_home/ask-form';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { X_HANDLE, X_URL } from '@/lib/siteCopy';
 import { SamplePage } from './sample-page';
 
 // One offer, sold by email: check a list of wallets before paying them. Fulfilled
@@ -14,7 +15,7 @@ const CARD = {
   url: '/story/og-screen.png',
   width: 1200,
   height: 630,
-  alt: 'Send the list. Get this back. A page that reads: 18,862 of 19,900 wallets were paying each other.',
+  alt: 'Send the list. Get your page. A page that reads: 18,862 of 19,900 wallets were paying each other.',
 };
 const DESCRIPTION =
   'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We find the linked (sybil) wallets, with the transactions behind each group, and any OFAC sanctions hits. The first check is free.';
@@ -39,12 +40,20 @@ export default function ScreenPage() {
           <header className="da-header press-measure">
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">
-              Paying rewards, cashback or an airdrop to a list of wallets? Send us the list first. We run a
-              sybil check: which wallets are linked, the transactions that tie each group together, and
-              which are on the US sanctions list (OFAC). We don&apos;t publish or share your list, your
-              project&apos;s name or what we find.
+              Paying out prizes, rewards, cashback, an airdrop or trading profits? Send us the list of wallets
+              first. We run a sybil check: which wallets are linked, the transactions that tie each group
+              together, and which are on the US sanctions list (OFAC). We don&apos;t publish or sell your list, your
+              project&apos;s name or what we find. The companies whose tools we use are on the{' '}
+              <Link href="/privacy">privacy page</Link>.
             </p>
             <AskForm placement="screen" />
+            <p className="da-reply">
+              Did Marley write to you from{' '}
+              <a href={X_URL} target="_blank" rel="noopener noreferrer">
+                @{X_HANDLE}
+              </a>{' '}
+              on X? Just answer there.
+            </p>
           </header>
 
           <SamplePage />
@@ -53,15 +62,21 @@ export default function ScreenPage() {
             <div className="decode-prose">
               <h2>What you send</h2>
               <p>
-                The name of your project is enough to start. When the list is ready, a CSV with one wallet address
-                per line, and the chain: Base or BNB Chain. Email it to{' '}
-                <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+                The name of your project is enough to start. We read its payouts on the blockchain, or ask for the
+                list.
               </p>
+              <p>
+                When the list is ready, email it to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>: a CSV with one
+                wallet address per line, and the chain, Base or BNB Chain. On another one? Write it next to the
+                project&apos;s name, and we will tell you if we can read it.
+              </p>
+              <p>If you can, add the wallets you pay from, so we don&apos;t take one for a shared funder.</p>
 
               <h2>What you get, within 48 hours</h2>
               <p>
-                <strong>Free the first time:</strong> the page above, made from your list. How many wallets are linked,
-                the clearest groups, and what you could do about them.
+                <strong>Free the first time:</strong> a page like the one above, made from your list. We always check
+                which wallets were first funded by the same wallet. We add links by timing, or by where the money ends
+                up, when we can.
               </p>
               <p>
                 <strong>The full check, if you want it:</strong> a file with every wallet and its group, such as wallets
@@ -76,23 +91,33 @@ export default function ScreenPage() {
                 payout. No account, no subscription.
               </p>
 
+              <h2>Could you tie two real users together?</h2>
+              <p>
+                It can happen, for example when a small service funded both. Wallets that pay very many others, like
+                exchanges and faucets, don&apos;t count as a link. We name them instead. If a group&apos;s funder has
+                paid 60 or more wallets, the result tells you to look at it first.
+              </p>
+
               <h2>Limits</h2>
               <ul>
                 <li>
                   A shared funder is not proof that one person controls the wallets. Teams, families and
                   services fund wallets too.
                 </li>
-                <li>Exchange hot wallets and faucets stop the trace: money that passed through one is not followed further.</li>
+                <li>
+                  ETH or BNB that reached a wallet inside a contract call doesn&apos;t show up in this check, so we
+                  can miss a link.
+                </li>
                 <li>Use the result as a list to review, not an automatic ban list.</li>
                 <li>This is on-chain analysis, not compliance advice.</li>
               </ul>
 
               <h2>How we work</h2>
               <p>
-                The same tracing is behind our public decodes: who funded the wallets hiring agents on{' '}
+                Our public decodes show how far this can go: who funded the wallets hiring agents on{' '}
                 <Link href="/decodes/termix-on-chain">TermiX</Link>, and who hired whom in{' '}
-                <Link href="/decodes/set-and-earn-week-one">Set and Earn&apos;s first week</Link>. Your list
-                gets the same tracing, and the results go only to you.
+                <Link href="/decodes/set-and-earn-week-one">Set and Earn&apos;s first week</Link>. On
+                your list we always check the first funders, and go further when we can. The results go only to you.
               </p>
               <p>
                 Questions, or a list ready to go: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
@@ -120,6 +145,20 @@ export default function ScreenPage() {
           font-size: clamp(19px, 2.2vw, 22px);
           line-height: 1.45;
           color: var(--ink-soft);
+        }
+        .da-reply {
+          margin: 20px 0 0;
+          font-size: 18px;
+          line-height: 1.45;
+          color: var(--ink-soft);
+        }
+        .da-sub a,
+        .da-reply a {
+          color: var(--ink);
+          text-decoration: underline;
+          text-decoration-color: var(--thread);
+          text-decoration-thickness: 1px;
+          text-underline-offset: 4px;
         }
       `}</style>
     </PressShell>

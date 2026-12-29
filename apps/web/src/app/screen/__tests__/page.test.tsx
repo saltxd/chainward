@@ -1,9 +1,11 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ScreenPage, { metadata } from '../page';
 import DocsPage from '../../docs/page';
+import HomePage from '../../page';
+import { Colophon } from '@/components/press';
 
 // /screen sells one thing: check a list of wallets before paying them. The page
 // states the price, what comes back and its limits in plain words, and never
@@ -39,15 +41,63 @@ describe('/screen', () => {
     expect(text).toMatch(/OFAC/);
   });
 
-  // Fulfilment reads each address from public blockchain nodes, so the page can
-  // promise not to publish or share the list, not that it stays private.
+  // Fulfilment looks up each address at blockchain nodes and works with other companies'
+  // tools, so the page can promise not to publish or sell the list, not that nobody else
+  // handles it. The privacy page names them.
   it('promises only what fulfilment can keep', () => {
-    expect(text).toContain("We don't publish or share your list, your project's name or what we find.");
-    expect(text).not.toMatch(/stays private|privately/i);
+    expect(text).toContain("We don't publish or sell your list, your project's name or what we find.");
+    expect(html).toContain('href="/privacy"');
+    expect(text).not.toMatch(/stays private|privately|publish or share/i);
+  });
+
+  // The sample is a whole investigation. A list always gets the first-funder check; the rest depends on what we can read.
+  it('promises a page like the sample, not the sample itself', () => {
+    expect(text).toContain('a page like the one above, made from your list');
+    expect(text).toContain('We always check which wallets were first funded by the same wallet.');
+    expect(text).toContain('We add links by timing, or by where the money ends up, when we can.');
+    expect(text).not.toMatch(/record (shows|allows)/);
+    expect(text).not.toMatch(/the page above|same tracing|The page you get back/);
+  });
+
+  // Someone we wrote to comes here to see whether the message is real, and how to answer it.
+  it('names the account we write from, the one the footer links to', () => {
+    expect(text).toMatch(/Did Marley write to you from @chainwardai on X\? Just answer there\./);
+    const footer = renderToStaticMarkup(<Colophon />);
+    const account = footer.match(/href="https:\/\/x\.com\/(\w+)"/)![1];
+    expect(html).toContain(`<a href="https://x.com/${account}" target="_blank" rel="noopener noreferrer">@${account}</a>`);
+  });
+
+  // A contest that already paid, a firm that pays traders, a payout on another chain: none of them should stop here.
+  it('says who it is for and what happens on another chain, in the same words as the home page', () => {
+    expect(text).toContain('Paying out prizes, rewards, cashback, an airdrop or trading profits? Send us the list of wallets first.');
+    expect(text).toContain('Who is paying out?');
+    const home = renderToStaticMarkup(<HomePage />).replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
+    for (const line of [
+      'We read its payouts on the blockchain, or ask for the list.',
+      "On another one? Write it next to the project's name, and we will tell you if we can read it.",
+    ]) {
+      expect(text).toContain(line);
+      expect(home).toContain(line);
+    }
+  });
+
+  it('names no price in its own words', () => {
+    const own = html.slice(html.indexOf('<article class="da">'), html.indexOf('</article>')).replace(/<div class="paper">[\s\S]*?<p class="sample-after">/, '');
+    expect(own).toContain('What you send');
+    expect(own).not.toContain('$');
+  });
+
+  it('says that real users can be tied together, with the limit the checker uses', () => {
+    expect(text).toContain('Could you tie two real users together?');
+    const checker = readFileSync(join(process.cwd(), '../../packages/decode/src/payout-screen.ts'), 'utf8');
+    const limit = checker.match(/export const CHECK_RECIPIENTS = (\d+);/)![1];
+    expect(text).toContain(`has paid ${limit} or more wallets`);
   });
 
   it('states the limits', () => {
     expect(text).toContain('A shared funder is not proof');
+    // The checker looks up direct transfers of the native coin only. Stablecoins show up either way.
+    expect(text).toContain("ETH or BNB that reached a wallet inside a contract call doesn't show up in this check, so we can miss a link.");
     expect(text).toMatch(/not compliance advice/);
   });
 

@@ -27,7 +27,7 @@ import {
   OnTheRecord,
   type MastLink,
 } from '@/components/press';
-import { HOME_DESCRIPTION, HOME_OG_IMAGE, HOME_SEARCH_TITLE, HOME_TITLE, SITE_DESCRIPTION, SITE_URL } from '@/lib/siteCopy';
+import { HOME_DESCRIPTION, HOME_OG_IMAGE, HOME_SEARCH_TITLE, HOME_TITLE, SITE_DESCRIPTION, SITE_URL, X_HANDLE } from '@/lib/siteCopy';
 import { AskForm } from './_home/ask-form';
 import { CONTACT_EMAIL } from './_home/ask';
 import { Cut } from './_home/cut';
@@ -123,15 +123,15 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Will you write about us?',
-    a: "No. We don't publish or share your project's name, your list or what we find. The results go only to you. The investigations on this site are separate: we picked those projects ourselves, from public data.",
+    a: "No. We don't publish or sell your project's name, your list or what we find. The results go only to you. The companies whose tools we use are on the privacy page, linked at the bottom. The investigations on this site are separate: we picked those projects ourselves, from public data.",
   },
   {
     q: 'Who runs this?',
-    a: `One person, Marley. Write to ${CONTACT_EMAIL} or to @chainwardai on X. The privacy page, linked at the bottom, says what is kept and who else handles it.`,
+    a: `One person, Marley. Write to ${CONTACT_EMAIL} or to @${X_HANDLE} on X. The privacy page, linked at the bottom, says what is kept and who else handles it.`,
   },
   {
     q: 'Is this a sybil check?',
-    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We look for the links between them: the same funder, the same moments, the same place the money ends up.',
+    a: 'Yes. A sybil is one person using many wallets to collect more than one share. We check who first funded each wallet. We add links by timing, or by where the money ends up, when we can.',
   },
   {
     q: 'Does a link prove it is one person?',
@@ -139,7 +139,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Which chains?',
-    a: 'Base and BNB Chain. On another one? Put it in the form, and we will tell you if we can read it.',
+    a: "Base and BNB Chain. On another one? Write it next to the project's name, and we will tell you if we can read it.",
   },
 ];
 
@@ -258,7 +258,9 @@ export default function HomePage() {
           <Thread knots={T_GIVE} narrow={T_GIVE_NARROW} />
           <div className="press-wrap give-grid">
             <div className="give-copy">
-              <h2 className="press-display">Send the list. Get this page back.</h2>
+              <h2 className="press-display">
+                <span>Send the list.</span> <span>Get a page like this.</span>
+              </h2>
               <dl>
                 <dt>You send</dt>
                 <dd>Your project&apos;s name, or the payout list: one wallet per line.</dd>
@@ -329,7 +331,7 @@ export default function HomePage() {
               </p>
               <p>
                 <b>{STRAIGHT}</b> <strong>came back with nothing.</strong>{' '}
-                <span>We ran the same tests, and found nothing we would stand behind.</span>
+                <span>We tested those too, and found nothing we would stand behind.</span>
               </p>
               <p className="often-note">
                 We picked them ourselves, so this is not a survey. We don&apos;t name them.

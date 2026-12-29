@@ -12,10 +12,11 @@ import './ask.css';
 export type AskStage = 0 | 1 | 2 | 3;
 
 /**
- * The one ask: which project is paying out, and where to answer. It opens with a single
+ * The one ask: who is paying out, and where to answer. It opens with a single
  * field and asks for the contact once there is a project to check; at the end of the
- * home page both fields show. The words say "project", because "program" reads as a
- * smart contract to many people in crypto; the field keeps its old name in the API.
+ * home page both fields show. The label says "who", because a firm that pays traders isn't
+ * a project, and "program" reads as a smart contract to many people in crypto; the field
+ * keeps its old name in the API.
  */
 export function AskForm({
   placement,
@@ -86,7 +87,7 @@ export function AskForm({
     e.preventDefault();
     if (state === 'sending') return;
     if (!named) {
-      setError({ field: 'program', text: 'Which project is it? Its name or website is enough.' });
+      setError({ field: 'program', text: 'Who is it? A name or website is enough.' });
       programRef.current?.focus();
       return;
     }
@@ -155,7 +156,7 @@ export function AskForm({
       </noscript>
       <div className="ask-fields">
         <div className="ask-field">
-          <label htmlFor={`${id}-program`}>Which project is paying out?</label>
+          <label htmlFor={`${id}-program`}>Who is paying out?</label>
           <input
             ref={programRef}
             id={`${id}-program`}

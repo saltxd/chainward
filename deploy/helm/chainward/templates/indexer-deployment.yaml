@@ -88,6 +88,16 @@ spec:
                   name: {{ .Values.externalSecret }}
                   key: ATTEST_SIGNER_PRIVATE_KEY
                   optional: true
+            # Where the indexer asks for help (lib/opsAlert.ts): the prober's webhook (#alerts)
+            # and the person to ping. No new secret value.
+            - name: OPS_DISCORD_WEBHOOK
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecret }}
+                  key: PROBER_DISCORD_WEBHOOK
+                  optional: true
+            - name: LEAD_DISCORD_USER_ID
+              value: {{ .Values.api.leadDiscordUserId | quote }}
             # x402 seller board: alchemy_getAssetTransfers needs the Alchemy URL the api uses.
             - name: SELLER_DEMAND_RPC_URL
               valueFrom:
@@ -98,11 +108,14 @@ spec:
             # TermiX provider (workers/termixProvider.ts, docs/termix-provider.md). Runs only
             # with the flag on AND the key present; the key must own ERC-8004 agent 365669
             # on BSC (today the treasury EOA) and pays the gas for accept / deliver / claim.
+            # The key is mounted only while the provider is on.
+            {{- if .Values.termixProvider.enabled }}
             - name: TERMIX_PROVIDER_PRIVATE_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.externalSecret }}
                   key: TERMIX_PROVIDER_PRIVATE_KEY
+            {{- end }}
             - name: TERMIX_PROVIDER_ENABLED
               value: {{ .Values.termixProvider.enabled | quote }}
             - name: TERMIX_MAX_JOBS_PER_RUN

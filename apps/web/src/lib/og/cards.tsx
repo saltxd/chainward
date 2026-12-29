@@ -236,7 +236,7 @@ export function ScreenCard({ rows }: { rows: { wallets: string; found: string; t
         Send the list.
       </span>
       <span style={{ ...HEADLINE, position: 'absolute', left: 58, top: 352, fontSize: 70, lineHeight: 1.02, letterSpacing: -1.8 }}>
-        Get this back.
+        Get your page.
       </span>
       <span style={{ fontFamily: OG_FONT.text, position: 'absolute', left: 60, top: 540, fontSize: 30, color: INK_SOFT }}>
         The first one is free.

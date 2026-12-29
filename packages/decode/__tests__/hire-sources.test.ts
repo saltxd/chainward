@@ -106,8 +106,8 @@ describe('scanHireLogs', () => {
         return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: [log] }), { status: 200 });
       }),
     );
+    const timers = vi.spyOn(globalThis, 'setTimeout');
     try {
-      const started = Date.now();
       const logs = await scanHireLogs({
         rpcs: [{ url: 'https://a.test', logChunkBlocks: 10_000 }],
         // The production caller: the shared JSON-RPC client, with its rate-limit retries.
@@ -120,9 +120,11 @@ describe('scanHireLogs', () => {
       // 4,000 and 2 x 2,000 are refused once each, then four 1,000-block reads cover the range once.
       expect(spans.filter((n) => n > 1_000)).toEqual([4_000, 2_000, 2_000]);
       expect(logs.map((l) => Number(l.blockNumber)).sort((a, b) => a - b)).toEqual([1, 1_001, 2_001, 3_001]);
-      // No rate-limit backoff (600 ms and more per refused call) and no per-endpoint retry wait.
-      expect(Date.now() - started).toBeLessThan(300);
+      // No rate-limit backoff and no per-endpoint retry wait. Both sleep with setTimeout, so count
+      // those: elapsed time also depends on the machine running the test.
+      expect(timers).not.toHaveBeenCalled();
     } finally {
+      timers.mockRestore();
       vi.unstubAllGlobals();
     }
   });

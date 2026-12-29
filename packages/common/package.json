@@ -11,6 +11,7 @@
     "./constants": "./src/constants/index.ts",
     "./utils": "./src/utils/index.ts",
     "./brief-input": "./src/briefInput.ts",
+    "./paid-file-claim": "./src/paidFileClaim.ts",
     "./acp-week-status": "./src/acpWeekStatus.ts"
   },
   "scripts": {
@@ -20,7 +21,7 @@
   },
   "dependencies": {
     "zod": "^4.6.7",
-    "viem": "^2.58.13"
+    "viem": "^2.58.14"
   },
   "devDependencies": {
     "typescript": "^5.7.0",

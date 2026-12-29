@@ -53,7 +53,7 @@ async function renderHome(): Promise<void> {
 
 /** The table's three answers, cut to what fits a card: "Linked by a transfer", "Linked by timing", "Nothing found". */
 async function renderScreen(): Promise<void> {
-  const rows = [0, 1, 3].map((i) => SAMPLE_SPLIT[i]!).map((r) => ({ ...r, found: r.found.split(/[:.]/)[0]! }));
+  const rows = [0, 1, 3].map((i) => SAMPLE_SPLIT[i]!).map((r) => ({ ...r, found: r.short ?? r.found.split(/[:.]/)[0]! }));
   await renderTo(join(PUBLIC_DIR, 'story', 'og-screen.png'), <ScreenCard rows={rows} />, OG_SIZE.default);
 }
 
