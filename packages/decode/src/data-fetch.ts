@@ -538,7 +538,7 @@ export async function jsonRpcResult<T>(
     const body: any = resp.ok ? await resp.json() : null;
     // A range cap is thrown at once in the provider's words, whatever status carried it:
     // the log scanners split the range on this message.
-    const said = resp.ok ? String(body?.error?.message ?? '') : failText;
+    const said = resp.ok ? rpcErrorText(body?.error) : failText;
     if (isBlockRangeCapMessage(said)) throw new Error(`${method}: ${said.slice(0, PROVIDER_ERROR_MAX_CHARS)}`);
     const rateLimited = resp.status === 429 || body?.error?.code === 429;
     if (rateLimited && attempt < RPC_RATE_LIMIT_RETRIES) {
@@ -549,9 +549,20 @@ export async function jsonRpcResult<T>(
     // so callers can tell "source busy" (not charged, retry) from a real failure.
     if (rateLimited) throw new Error(`${method}: 429`);
     if (!resp.ok) throw new Error(`${method}: ${resp.status}`);
-    if (body?.error) throw new Error(`${method}: ${body.error.message ?? 'rpc error'}`);
+    if (body?.error) throw new Error(`${method}: ${said || 'rpc error'}`);
     return body.result as T;
   }
+}
+
+/**
+ * A JSON-RPC error's message, with its `data` when that is words: Tenderly's Base node
+ * says only "invalid params" and puts the cap ("Query returned more than 20000 results.
+ * Try with this block range …") in `data`. Revert data is hex, and left out.
+ */
+function rpcErrorText(error: any): string {
+  const message = String(error?.message ?? '');
+  const data = typeof error?.data === 'string' && !error.data.startsWith('0x') ? error.data.slice(0, PROVIDER_ERROR_MAX_CHARS) : '';
+  return [message, data].filter(Boolean).join(': ');
 }
 
 const RPC_RATE_LIMIT_RETRIES = 2;

@@ -1,0 +1,284 @@
+// ─── Payout watch: live sources ───────────────────────────────────────────────
+//
+// Plain eth_getLogs with the listed wallets as the sender filter, from keyless
+// public nodes: the live site's Alchemy key is not used. Free nodes give out, so
+// calls are paced, a node that refuses is left alone for a while, and the next
+// one carries on in its own steps.
+
+import { TRANSFER_TOPIC, addressTopic, isBlockRangeCapMessage, type RpcLog } from './data-fetch.js';
+import type { Destination, Gathering, WatchToken, WatchTransfer } from './payout-watch.js';
+import { planLogChunks, type LogChunk, type RpcCall } from './rpc-fixtures.js';
+
+export interface WatchNode {
+  url: string;
+  /** The widest range it answers. */
+  logChunkBlocks: number;
+  /** The most senders it takes in one filter. */
+  senders: number;
+  /** The least time between two calls it puts up with, when that is more than QUICK_GAP_MS. */
+  gapMs?: number;
+}
+
+/** Read this far behind the newest block, in seconds: a block that young can still be replaced. */
+export const TIP_LAG_SEC = 120;
+/** A node whose newest block is older than this has stopped following the chain. */
+export const STALE_HEAD_SEC = 300;
+/** Blocks the current block time is measured over. */
+const RATE_SAMPLE_BLOCKS = 600;
+
+/** Gap between calls to one node: short at first, longer once a catch-up has asked it this often in ten minutes. Tenderly refused after 1,883 calls at 6 a second (2026-12-29). */
+export const QUICK_GAP_MS = 200;
+export const SLOW_GAP_MS = 600;
+export const QUICK_CALLS = 60;
+const RECENT_MS = 600_000;
+/** A node that says "too many requests" is left alone this long, twice as long each time it says so again. */
+const REST_MS = 60_000;
+const REST_MAX_MS = 600_000;
+/** All nodes are tried this often before a read counts as failed. */
+const ROUNDS = 4;
+
+const RPC_TIMEOUT_MS = 20_000;
+/** Block ranges read at the same time. */
+const READ_AT_ONCE = 3;
+const MIN_SPAN = 50;
+/** A timeout on a range wider than this may be the range's fault. */
+const TIMEOUT_SPAN = 1_000;
+/** The start of a delegated wallet's code (EIP-7702): still a person's wallet, not a contract. */
+const DELEGATED = '0xef0100';
+
+type WatchLog = RpcLog & { data: string; blockTimestamp?: string };
+
+interface Filter {
+  tokens: string[];
+  /** Paid by one of these. */
+  senders?: string[];
+  /** Paid to this address. */
+  to?: string;
+}
+
+const hex = (n: number): string => `0x${n.toString(16)}`;
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+/** The node refused the size of the question, not the question. */
+const tooWide = (err: unknown): boolean => isBlockRangeCapMessage(messageOf(err)) || /response size|too (many (results|logs)|large)|more than \d+ results/i.test(messageOf(err));
+const timedOut = (err: unknown): boolean => /timed? ?out/i.test(messageOf(err));
+const refused = (err: unknown): boolean => !tooWide(err) && /\b429\b|rate.?limit|request limit|too many requests|capacity/i.test(messageOf(err));
+const fromTopic = (topic: string): string => `0x${topic.slice(-40).toLowerCase()}`;
+
+/** A small range first, then wider ones: a busy address shows that it is one in the first few hundred blocks. */
+export function growing(from: number, to: number, widest: number): LogChunk[] {
+  const chunks: LogChunk[] = [];
+  for (let start = from, size = Math.min(200, widest); start <= to; ) {
+    chunks.push({ from: start, to: Math.min(to, start + size - 1) });
+    start += size;
+    size = Math.min(widest, size * 3);
+  }
+  return chunks;
+}
+
+export interface Tip {
+  /** The newest block old enough to read, and its time. */
+  block: number;
+  at: number;
+  /** Measured just now, never assumed: Base went from 2 seconds to 0.2 on 2026-11-05. */
+  secondsPerBlock: number;
+}
+
+export interface WatchSource {
+  tip(): Promise<Tip>;
+  timeOf(block: number): Promise<number>;
+  /** The first block at or after this moment (unix seconds). */
+  blockAt(at: number): Promise<number>;
+  token(address: string): Promise<WatchToken>;
+  /** What the listed wallets sent, oldest first. Throws rather than leave a hole. */
+  sentBy(wallets: string[], tokens: WatchToken[], from: number, to: number): Promise<WatchTransfer[]>;
+  /** Looks from a margin of seconds before the first payment to the same after the last, but not past `end`. */
+  destination(g: Gathering, listed: ReadonlySet<string>, tokens: WatchToken[], marginSec: number, end: number): Promise<Destination>;
+  /** Calls made so far, by node. */
+  calls(): Record<string, number>;
+}
+
+export interface WatchSourceOptions {
+  nodes: WatchNode[];
+  rpcCall: RpcCall;
+  pause?: (ms: number) => Promise<void>;
+  now?: () => number;
+  /** Called for every range of payments that was read. */
+  onRead?: () => void;
+}
+
+export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
+  const pause = opts.pause ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
+  const now = opts.now ?? Date.now;
+  const nodes = opts.nodes.map((n) => ({ ...n, recent: [] as number[], next: 0, restUntil: 0, restMs: REST_MS, calls: 0 }));
+  type Node = (typeof nodes)[number];
+
+  async function call<T>(node: Node, method: string, params: unknown[]): Promise<T> {
+    const at = now();
+    node.recent = node.recent.filter((t) => t > at - RECENT_MS);
+    const slot = Math.max(at, node.next);
+    node.next = slot + Math.max(node.gapMs ?? 0, node.recent.length < QUICK_CALLS ? QUICK_GAP_MS : SLOW_GAP_MS);
+    node.recent.push(slot);
+    node.calls += 1;
+    if (slot > at) await pause(slot - at);
+    try {
+      const res = await opts.rpcCall(node.url, method, params, RPC_TIMEOUT_MS);
+      if (res === null || res === undefined) throw new Error(`${method}: empty answer`);
+      node.restMs = REST_MS;
+      return res as T;
+    } catch (err) {
+      if (refused(err)) {
+        node.restUntil = now() + node.restMs;
+        node.restMs = Math.min(REST_MAX_MS, node.restMs * 2);
+      }
+      throw err;
+    }
+  }
+
+  /** One read, from the first node that manages it. A resting node is only asked when the others are resting too. */
+  async function read<T>(task: (node: Node) => Promise<T>): Promise<T> {
+    let last: unknown;
+    for (let round = 0; round < ROUNDS; round++) {
+      const awake = nodes.filter((n) => n.restUntil <= now());
+      for (const node of awake.length > 0 ? awake : nodes) {
+        try {
+          return await task(node);
+        } catch (err) {
+          last = err;
+        }
+      }
+      if (round < ROUNDS - 1) await pause(1_000 * 2 ** round * (refused(last) ? 8 : 1));
+    }
+    throw last instanceof Error ? last : new Error(String(last));
+  }
+
+  const ask = <T>(method: string, params: unknown[]): Promise<T> => read((node) => call<T>(node, method, params));
+
+  /** One range from one node, in halves when it finds the range too wide. */
+  async function range(node: Node, chunk: LogChunk, f: Filter): Promise<WatchLog[]> {
+    const topics = [TRANSFER_TOPIC, f.senders?.map(addressTopic) ?? null, ...(f.to ? [addressTopic(f.to)] : [])];
+    try {
+      const res = await call<WatchLog[]>(node, 'eth_getLogs', [{ fromBlock: hex(chunk.from), toBlock: hex(chunk.to), address: f.tokens, topics }]);
+      if (!Array.isArray(res)) throw new Error('eth_getLogs: not a list');
+      opts.onRead?.();
+      return res;
+    } catch (err) {
+      const span = chunk.to - chunk.from + 1;
+      if (span <= MIN_SPAN || !(tooWide(err) || (timedOut(err) && span > TIMEOUT_SPAN))) throw err;
+      const middle = chunk.from + Math.floor(span / 2) - 1;
+      return [...(await range(node, { from: chunk.from, to: middle }, f)), ...(await range(node, { from: middle + 1, to: chunk.to }, f))];
+    }
+  }
+
+  /** A range in the steps the answering node takes. Another node starts the range over, so nothing is read half from one and half from none. */
+  const logs = (chunk: LogChunk, f: Filter): Promise<WatchLog[]> =>
+    read(async (node) => {
+      const out: WatchLog[] = [];
+      const senders = f.senders ?? [];
+      for (const part of planLogChunks(chunk.from, chunk.to, node.logChunkBlocks).reverse()) {
+        for (let i = 0; i < Math.max(1, senders.length); i += node.senders) {
+          out.push(...(await range(node, part, f.senders ? { ...f, senders: senders.slice(i, i + node.senders) } : f)));
+        }
+      }
+      return out;
+    });
+
+  const times = new Map<number, Promise<number>>();
+  const timeOf = (block: number): Promise<number> => {
+    const known = times.get(block);
+    if (known) return known;
+    const time = ask<{ timestamp: string }>('eth_getBlockByNumber', [hex(block), false]).then((b) => Number(BigInt(b.timestamp)));
+    times.set(block, time);
+    time.catch(() => times.delete(block));
+    return time;
+  };
+  /** A node dates its logs, or the block does. */
+  const dateOf = (l: WatchLog): Promise<number> | number => Number(BigInt(l.blockTimestamp || '0x0')) || timeOf(Number(BigInt(l.blockNumber)));
+
+  const newest = (): Promise<{ block: number; at: number }> =>
+    read(async (node) => {
+      const b = await call<{ number: string; timestamp: string }>(node, 'eth_getBlockByNumber', ['latest', false]);
+      const at = Number(BigInt(b.timestamp));
+      const age = Math.round(now() / 1000) - at;
+      if (age > STALE_HEAD_SEC) throw new Error(`the node's newest block is ${Math.round(age / 60)} minutes old`);
+      return { block: Number(BigInt(b.number)), at };
+    });
+  const secondsPerBlock = async (block: number): Promise<number> => {
+    const back = Math.min(RATE_SAMPLE_BLOCKS, block - 1);
+    return (((await timeOf(block)) - (await timeOf(block - back))) / back) || 1;
+  };
+  const widest = nodes[0]!.logChunkBlocks;
+
+  return {
+    timeOf,
+    calls: () => Object.fromEntries(nodes.map((n) => [new URL(n.url).host, n.calls])),
+    async tip() {
+      const head = await newest();
+      const back = Math.min(RATE_SAMPLE_BLOCKS, head.block - 1);
+      const perBlock = ((head.at - (await timeOf(head.block - back))) / back) || 1;
+      let lag = Math.ceil(TIP_LAG_SEC / perBlock);
+      // The rate can have changed inside the lag, so the block's own time has the last word.
+      for (;;) {
+        const block = Math.max(1, head.block - lag);
+        const at = await timeOf(block);
+        if (block === 1 || head.at - at >= TIP_LAG_SEC) return { block, at, secondsPerBlock: perBlock };
+        lag = Math.ceil(lag * 1.5);
+      }
+    },
+    async blockAt(at) {
+      let [low, lowAt] = [1, await timeOf(1)];
+      const head = await newest();
+      let [high, highAt] = [head.block, head.at];
+      if (at <= lowAt) return low;
+      if (at > highAt) return high;
+      // Guess from the times at both ends, and halve every other time in case the block time changed in between.
+      for (let guess = true; high - low > 1; guess = !guess) {
+        const mid = guess ? low + Math.round(((at - lowAt) / (highAt - lowAt)) * (high - low)) : Math.floor((low + high) / 2);
+        const block = Math.min(high - 1, Math.max(low + 1, mid));
+        const time = await timeOf(block);
+        if (time < at) [low, lowAt] = [block, time];
+        else [high, highAt] = [block, time];
+      }
+      return high;
+    },
+    async token(address) {
+      const [symbol, decimals] = [await ask<string>('eth_call', [{ to: address, data: '0x95d89b41' }, 'latest']), await ask<string>('eth_call', [{ to: address, data: '0x313ce567' }, 'latest'])];
+      const text = Buffer.from(symbol.slice(2), 'hex').toString('utf8').replace(/[^\x21-\x7e]/g, '');
+      return { address: address.toLowerCase(), symbol: text || address.slice(0, 10), decimals: Number(BigInt(decimals)), usd: false };
+    },
+    async sentBy(wallets, tokens, from, to) {
+      const f: Filter = { tokens: tokens.map((t) => t.address), senders: wallets };
+      const chunks = planLogChunks(from, to, widest).reverse();
+      const out: WatchTransfer[] = [];
+      for (let i = 0; i < chunks.length; i += READ_AT_ONCE) {
+        for (const l of (await Promise.all(chunks.slice(i, i + READ_AT_ONCE).map((c) => logs(c, f)))).flat()) {
+          out.push({
+            from: fromTopic(l.topics[1]!),
+            to: fromTopic(l.topics[2]!),
+            token: l.address.toLowerCase(),
+            raw: BigInt(l.data).toString(),
+            tx: l.transactionHash.toLowerCase(),
+            logIndex: Number(BigInt(l.logIndex)),
+            block: Number(BigInt(l.blockNumber)),
+            at: await dateOf(l),
+          });
+        }
+      }
+      return out;
+    },
+    async destination(g, listed, tokens, marginSec, end) {
+      const others = new Set<string>();
+      const [first, last] = [g.transfers[0]!.block, g.transfers.at(-1)!.block];
+      const margin = Math.ceil(marginSec / (await secondsPerBlock(last)));
+      const [from, to] = [Math.max(1, first - margin), Math.min(end, last + margin)];
+      for (const chunk of [...growing(first, to, widest), ...growing(from, first - 1, widest)]) {
+        for (const l of await logs(chunk, { tokens: tokens.map((t) => t.address), to: g.to })) {
+          const sender = fromTopic(l.topics[1]!);
+          if (!listed.has(sender) && BigInt(l.data) > 0n) others.add(sender);
+        }
+        if (others.size >= g.wallets.length) break;
+      }
+      const code = await ask<string>('eth_getCode', [g.to, 'latest']);
+      return { isContract: code !== '0x' && !code.startsWith(DELEGATED), otherSenders: others.size };
+    },
+  };
+}

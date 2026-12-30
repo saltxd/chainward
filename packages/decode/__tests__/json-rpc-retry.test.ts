@@ -58,6 +58,20 @@ describe('jsonRpcResult on a rate limit', () => {
     expect(/rate|429|too many requests|capacity/i.test(err.message)).toBe(false);
   });
 
+  it('reads the cap a node puts in the error data, and leaves revert data out', async () => {
+    // Tenderly's Base node, 2026-12-29.
+    const answer = (error: object) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, error }), { status: 200 })));
+    const message = async () => ((await jsonRpcResult('https://rpc.test', 'eth_getLogs', [], 5_000).catch((e: Error) => e)) as Error).message;
+    answer({ code: -32602, message: 'invalid params', data: 'Query returned more than 20000 results. Try with this block range [0x49172e8, 0x491847b].' });
+    const said = await message();
+    expect(said).toContain('more than 20000 results');
+    expect(isRangeLimitError(said)).toBe(true);
+    answer({ code: 3, message: 'execution reverted', data: '0x08c379a0' });
+    expect(await message()).toBe('eth_getLogs: execution reverted');
+    answer({ code: -32000, message: 'odd', data: { nested: true } });
+    expect(await message()).toBe('eth_getLogs: odd');
+  });
+
   it('does the same for a JSON-RPC 429 whose message names a range cap', async () => {
     const capped = () =>
       new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { code: 429, message: 'eth_getLogs is limited to 0 - 50 blocks range' } }), { status: 200 });

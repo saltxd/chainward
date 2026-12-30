@@ -16,6 +16,7 @@
     "db:studio": "pnpm --filter @chainward/db studio",
     "decode:candidates": "tsx scripts/decode-candidates.ts",
     "payout:screen": "tsx scripts/payout-screen.ts",
+    "payout:watch": "tsx scripts/payout-watch.ts",
     "risk:seed": "tsx scripts/risk-seed.ts",
     "ofac:update": "tsx scripts/update-ofac-list.ts",
     "labels:import-csv": "tsx apps/api/scripts/labels/import-csv.mts",
