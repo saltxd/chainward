@@ -6,7 +6,7 @@
 // for a while. Old blocks come from a copy of your own, where there is one.
 
 import { TRANSFER_TOPIC, addressTopic, isBlockRangeCapMessage, type RpcLog } from './data-fetch.js';
-import type { Destination, Gathering, WatchToken, WatchTransfer } from './payout-watch.js';
+import { countable, type Destination, type Gathering, type WatchToken, type WatchTransfer } from './payout-watch.js';
 import { planLogChunks, type LogChunk, type RpcCall } from './rpc-fixtures.js';
 
 export interface WatchNode {
@@ -350,10 +350,9 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
       const [from, to] = [Math.max(1, first - margin), Math.min(end, last + margin)];
       const held = await heldUntil();
       for (const chunk of [...steps(first, to, held, growing), ...steps(from, first - 1, held, growing)]) {
-        for (const l of await logs(chunk, { tokens: tokens.map((t) => t.address), to: g.to }, held)) {
-          const sender = fromTopic(l.topics[1]!);
-          if (!listed.has(sender) && BigInt(l.data) > 0n) others.add(sender);
-        }
+        const paid = (await logs(chunk, { tokens: tokens.map((t) => t.address), to: g.to }, held)).map((l) => ({ from: fromTopic(l.topics[1]!), token: l.address.toLowerCase(), raw: BigInt(l.data).toString() }));
+        // Scammers send dust to any address that was just paid: no sign that other people use it.
+        for (const { from: sender } of countable(paid, tokens)) if (!listed.has(sender)) others.add(sender);
         if (others.size >= g.wallets.length) break;
       }
       const code = await ask<string>('eth_getCode', [g.to, 'latest']);

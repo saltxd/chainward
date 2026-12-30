@@ -7,7 +7,7 @@ const a = (n: number) => `0x${n.toString(16).padStart(40, '0')}`;
 const USDC: WatchToken = { address: a(0xd1), symbol: 'USDC', decimals: 6, usd: true };
 const hex = (n: number) => `0x${n.toString(16)}`;
 type Filter = { fromBlock: string; toBlock: string; address: string[]; topics: (string | string[] | null)[] };
-type Pay = { from: string; to: string; block: number; token?: string };
+type Pay = { from: string; to: string; block: number; token?: string; raw?: number };
 
 interface ChainOptions {
   /** The most blocks it answers at once. */
@@ -58,7 +58,7 @@ function chain(pays: Pay[], opts: ChainOptions = {}) {
       .map((p, i) => ({
         address: p.token ?? USDC.address,
         topics: [TRANSFER_TOPIC, addressTopic(p.from), addressTopic(p.to)],
-        data: hex(5_000_000),
+        data: hex(p.raw ?? 5_000_000),
         blockNumber: hex(p.block),
         transactionHash: `0x${p.block}${i}`,
         logIndex: hex(i),
@@ -292,6 +292,13 @@ it('counts the others who paid an address, each once, and leaves the listed wall
   expect((await ask('0x6080')).isContract).toBe(true);
   // A wallet that delegates to code (EIP-7702) is still a person's wallet.
   expect((await ask(`0xef0100${'11'.repeat(20)}`)).isContract).toBe(false);
+});
+
+it('does not take the dust scammers send to a wallet that was just paid for other people using it', async () => {
+  // AX1, 2026-12-24: 12 of the 13 "others" who paid the wallet that six winners had emptied into sent $0.00001 to $0.00009.
+  const dust = Array.from({ length: 12 }, (_, i) => ({ from: a(100 + i), to: a(9), block: 5_000 + i, raw: 10 + i }));
+  const { source } = chain([...dust, { from: a(200), to: a(9), block: 5_001 }]);
+  expect((await source.destination(gathering(5_000, 5_010), new Set(), [USDC], 3_600, 90_000)).otherSenders).toBe(1);
 });
 
 it('looks an hour to each side of the payments, not past the end, and not at other hours', async () => {
