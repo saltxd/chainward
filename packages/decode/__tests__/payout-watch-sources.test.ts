@@ -7,7 +7,7 @@ const a = (n: number) => `0x${n.toString(16).padStart(40, '0')}`;
 const USDC: WatchToken = { address: a(0xd1), symbol: 'USDC', decimals: 6, usd: true };
 const hex = (n: number) => `0x${n.toString(16)}`;
 type Filter = { fromBlock: string; toBlock: string; address: string[]; topics: (string | string[] | null)[] };
-type Pay = { from: string; to: string; block: number };
+type Pay = { from: string; to: string; block: number; token?: string; raw?: number };
 
 interface ChainOptions {
   /** The most blocks it answers at once. */
@@ -20,13 +20,20 @@ interface ChainOptions {
   /** Logs come without their time. */
   undated?: boolean;
   senders?: number;
+  /** How far a node has got; to the head when not given. */
+  reached?: (url: string) => number;
+  /** A copy of old blocks, up to this one. */
+  heldUntil?: number;
 }
+
+const OLD = 'http://copy.test';
 
 /** A chain with these payments, behind two nodes. Time only passes when something waits. */
 function chain(pays: Pay[], opts: ChainOptions = {}) {
   const time = opts.time ?? ((block) => 1_000_000 + 2 * block);
   const head = opts.head ?? 100_000;
   const asked: { url: string; method: string; from: number; to: number; at: number }[] = [];
+  const lost: string[] = [];
   let calls = 0;
   let clock = time(head) * 1000;
   const rpcCall = async (url: string, method: string, params: unknown[]): Promise<unknown> => {
@@ -41,14 +48,17 @@ function chain(pays: Pay[], opts: ChainOptions = {}) {
       return { number: hex(block), timestamp: hex(Math.floor(time(block))) };
     }
     if (method === 'eth_getCode') return opts.code ?? '0x';
+    const reached = url === OLD ? opts.heldUntil! : (opts.reached?.(url) ?? head);
+    if (method === 'eth_blockNumber') return hex(reached);
+    if (url === OLD && (to > reached || f.address.some((t) => t !== USDC.address))) throw new Error('eth_getLogs: this copy does not have that');
     if (to - from + 1 > (opts.widest ?? 1e9)) throw new Error('eth_getLogs: limited to a range of fewer blocks');
     const match = (want: string | string[] | null | undefined, topic: string) => !want || [want].flat().includes(topic);
     return pays
-      .filter((p) => p.block >= from && p.block <= to && match(f.topics[1], addressTopic(p.from)) && match(f.topics[2], addressTopic(p.to)))
+      .filter((p) => p.block >= from && p.block <= Math.min(to, reached) && f.address.includes(p.token ?? USDC.address) && match(f.topics[1], addressTopic(p.from)) && match(f.topics[2], addressTopic(p.to)))
       .map((p, i) => ({
-        address: USDC.address,
+        address: p.token ?? USDC.address,
         topics: [TRANSFER_TOPIC, addressTopic(p.from), addressTopic(p.to)],
-        data: hex(5_000_000),
+        data: hex(p.raw ?? 5_000_000),
         blockNumber: hex(p.block),
         transactionHash: `0x${p.block}${i}`,
         logIndex: hex(i),
@@ -63,8 +73,10 @@ function chain(pays: Pay[], opts: ChainOptions = {}) {
     pause: async (ms) => {
       clock += ms;
     },
+    history: opts.heldUntil === undefined ? undefined : { url: OLD, logChunkBlocks: 50_000, senders: 10_000, tokens: [USDC.address] },
+    onHistoryLost: (why) => lost.push(why),
   });
-  return { asked, logs: () => asked.filter((x) => x.method === 'eth_getLogs'), source, clock: () => clock };
+  return { asked, lost, logs: () => asked.filter((x) => x.method === 'eth_getLogs'), source, clock: () => clock };
 }
 
 describe('sentBy', () => {
@@ -112,13 +124,35 @@ describe('free nodes that give out', () => {
     expect(logs().filter((x) => x.url.includes('one')).length).toBeLessThanOrEqual(3);
   });
 
-  it('asks slowly once a catch-up gets long, and quickly when it is short', async () => {
-    const { source, logs } = chain([]);
+  it('leaves a node alone that no longer has the blocks', async () => {
+    const { source, logs } = chain([], { down: (method, _call, url) => method === 'eth_getLogs' && url.includes('one') && 'archive requests need a paid plan' });
+    await source.sentBy([a(1)], [USDC], 1, 20_000);
+    expect(logs().filter((x) => x.url.includes('one')).length).toBeLessThanOrEqual(3);
+  });
+
+  it('shares a long catch-up, so that no node carries it alone', async () => {
+    const { source } = chain([], { head: 400_000 });
     await source.sentBy([a(1)], [USDC], 1, 400_000);
-    const at = logs().map((x) => x.at).sort((x, y) => x - y);
-    expect(at).toHaveLength(400);
-    const minutes = (at.at(-1)! - at[0]!) / 60_000;
-    expect(400 / minutes).toBeLessThan(120);
+    const calls = source.calls();
+    expect(Math.min(calls['one.test']!, calls['two.test']!)).toBeGreaterThan(150);
+  });
+
+  it('never takes "nothing" from a node that has not got that far', async () => {
+    const pays = [{ from: a(1), to: a(9), block: 9_500 }];
+    const { source, logs } = chain(pays, { reached: (url) => (url.includes('one') ? 9_000 : 100_000) });
+    expect(await source.sentBy([a(1)], [USDC], 9_001, 10_000)).toHaveLength(1);
+    expect(logs().every((x) => x.url.includes('two'))).toBe(true);
+    await expect(chain(pays, { reached: () => 9_000 }).source.sentBy([a(1)], [USDC], 9_001, 10_000)).rejects.toThrow('only at block 9000');
+  });
+
+  it('asks slowly once a catch-up gets long, and quickly when it is short', async () => {
+    const { source, logs } = chain([], { head: 400_000 });
+    await source.sentBy([a(1)], [USDC], 1, 400_000);
+    expect(logs()).toHaveLength(400);
+    for (const node of ['one', 'two']) {
+      const at = logs().filter((x) => x.url.includes(node)).map((x) => x.at).sort((x, y) => x - y);
+      expect(at.length / ((at.at(-1)! - at[0]!) / 60_000), node).toBeLessThan(150);
+    }
     const short = chain([]);
     const begin = short.clock();
     await short.source.sentBy([a(1)], [USDC], 1, 5_000);
@@ -131,7 +165,8 @@ describe('free nodes that give out', () => {
     let clock = 0;
     const source = payoutWatchSource({
       nodes: [{ url: 'https://slow.test', logChunkBlocks: 1_000, senders: 1_000, gapMs: 2_000 }],
-      rpcCall: async () => {
+      rpcCall: async (_url, method) => {
+        if (method === 'eth_blockNumber') return hex(10_000);
         at.push(clock);
         return [];
       },
@@ -150,6 +185,42 @@ describe('free nodes that give out', () => {
     const begin = dead.clock();
     await expect(dead.source.tip()).rejects.toThrow('429');
     expect(dead.clock() - begin).toBeLessThan(5 * 60_000);
+  });
+});
+
+describe('a copy of old blocks', () => {
+  const pays = [5, 59_999, 60_000, 60_001, 60_999, 90_000].map((block) => ({ from: a(1), to: a(9), block }));
+
+  it('answers up to its last block, and the live nodes only what came after', async () => {
+    const { source, logs, lost } = chain(pays, { heldUntil: 60_000 });
+    expect((await source.sentBy([a(1)], [USDC], 1, 95_000)).map((t) => t.block)).toEqual(pays.map((p) => p.block));
+    expect(logs().filter((x) => x.url === OLD).map((x) => [x.from, x.to])).toEqual([[1, 10_000], [10_001, 60_000]]);
+    expect(Math.min(...logs().filter((x) => x.url !== OLD).map((x) => x.from))).toBe(60_001);
+    expect(lost).toEqual([]);
+  });
+
+  it('is not asked for a token it does not have: the live nodes are', async () => {
+    const own: WatchToken = { address: a(0xaa), symbol: 'OWN', decimals: 18, usd: false };
+    const { source, lost } = chain([...pays, { from: a(1), to: a(9), block: 700, token: own.address }], { heldUntil: 60_000 });
+    const sent = await source.sentBy([a(1)], [USDC, own], 1, 10_000);
+    expect(sent.map((t) => [t.token, t.block]).sort()).toEqual([[own.address, 700], [USDC.address, 5]].sort());
+    expect(lost).toEqual([]);
+  });
+
+  it('is replaced by the live nodes when it fails, and says so once', async () => {
+    for (const dead of ['eth_getLogs', 'eth_blockNumber']) {
+      const { source, lost } = chain(pays, { heldUntil: 60_000, down: (method, _call, url) => url === OLD && method === dead && 'connection refused' });
+      expect((await source.sentBy([a(1)], [USDC], 1, 50_000)).map((t) => t.block), dead).toEqual([5]);
+      expect((await source.sentBy([a(1)], [USDC], 50_001, 95_000)).map((t) => t.block), dead).toEqual([59_999, 60_000, 60_001, 60_999, 90_000]);
+      expect(lost, dead).toHaveLength(1);
+    }
+  });
+
+  it('also says who else paid an address', async () => {
+    const others = [59_000, 59_500, 60_500].map((block, i) => ({ from: a(60 + i), to: a(9), block }));
+    const { source, logs } = chain(others, { heldUntil: 60_000 });
+    expect((await source.destination(gathering(59_800, 60_200), new Set(), [USDC], 3_600, 90_000)).otherSenders).toBe(3);
+    expect(logs().filter((x) => x.url !== OLD).every((x) => x.from > 60_000)).toBe(true);
   });
 });
 
@@ -221,6 +292,13 @@ it('counts the others who paid an address, each once, and leaves the listed wall
   expect((await ask('0x6080')).isContract).toBe(true);
   // A wallet that delegates to code (EIP-7702) is still a person's wallet.
   expect((await ask(`0xef0100${'11'.repeat(20)}`)).isContract).toBe(false);
+});
+
+it('does not take the dust scammers send to a wallet that was just paid for other people using it', async () => {
+  // AX1, 2026-12-24: 12 of the 13 "others" who paid the wallet that six winners had emptied into sent $0.00001 to $0.00009.
+  const dust = Array.from({ length: 12 }, (_, i) => ({ from: a(100 + i), to: a(9), block: 5_000 + i, raw: 10 + i }));
+  const { source } = chain([...dust, { from: a(200), to: a(9), block: 5_001 }]);
+  expect((await source.destination(gathering(5_000, 5_010), new Set(), [USDC], 3_600, 90_000)).otherSenders).toBe(1);
 });
 
 it('looks an hour to each side of the payments, not past the end, and not at other hours', async () => {

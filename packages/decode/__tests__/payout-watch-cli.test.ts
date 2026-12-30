@@ -42,6 +42,7 @@ beforeEach(async () => {
       const { method, params } = JSON.parse(body) as { method: string; params: [unknown] };
       const say = (result: unknown) => res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result }));
       if (method === 'eth_getCode') return say('0x');
+      if (method === 'eth_blockNumber') return say(hex(HEAD));
       if (method === 'eth_getBlockByNumber') {
         const block = params[0] === 'latest' ? HEAD : Number(params[0]);
         return say({ number: hex(block), timestamp: hex(timeOf(block)) });

@@ -50,7 +50,7 @@ export interface Gathering {
 /** What the chain says about the address they sent to. */
 export interface Destination {
   isContract: boolean;
-  /** Different addresses not on the list that paid it, from WATCH_OTHERS_HOURS before the first payment to as long after the last. The count stops once it is as high as the listed wallets. */
+  /** Different addresses not on the list that paid it an amount that counts, from WATCH_OTHERS_HOURS before the first payment to as long after the last. The count stops once it is as high as the listed wallets. */
   otherSenders: number;
 }
 
@@ -68,7 +68,7 @@ export interface WatchFinding extends Gathering {
 }
 
 /** Payments that count: a dollar token's from $1 (as in the list check and the published cases), any other token's unless it is nothing. */
-export function countable(transfers: WatchTransfer[], tokens: WatchToken[]): WatchTransfer[] {
+export function countable<T extends Pick<WatchTransfer, 'token' | 'raw'>>(transfers: T[], tokens: WatchToken[]): T[] {
   const least = new Map(tokens.map((t) => [t.address, t.usd ? BigInt(MIN_STABLE_USD) * 10n ** BigInt(t.decimals) : 1n]));
   return transfers.filter((t) => BigInt(t.raw) >= (least.get(t.token) ?? 1n));
 }
