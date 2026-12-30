@@ -154,6 +154,23 @@
   text-decoration-color: var(--thread);
   text-underline-offset: 4px;
 }
+.press .ask p.ask-wish {
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1.45;
+}
+.press .ask-wish button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
 .press .ask-trap {
   position: absolute;
   left: -9999px;
@@ -219,15 +236,6 @@
   /* The words fade out behind the button instead of running into it. */
   .press .follow--home {
     background: linear-gradient(#0a0a0a 45%, transparent);
-  }
-  /* In an article it stays off the lines being read. */
-  .press .follow--decode {
-    inset: auto 0 0;
-    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    transform: translateY(10px);
-  }
-  .press .follow--decode.follow--on {
-    transform: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

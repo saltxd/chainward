@@ -5,8 +5,13 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { track } from '@/lib/track';
 import { ADDRESS_RE, carryAddress } from '../_check/carry';
 import { CONTACT_EMAIL, invitedProgram, readContact, sendAsk, type Network } from './ask';
-import { getAsked, getInvited, onAsked, setAsked, setInvited } from './asked';
+import { getAsked, getInvited, getWish, onAsked, setAsked, setInvited, setWish, type Wish } from './asked';
 import './ask.css';
+
+const WISH_TEXT: Record<Wish, string> = {
+  full: 'the full check',
+  watch: 'watching the list after you pay',
+};
 
 /** How far along the request is; the closing scene's scissors follow it. */
 export type AskStage = 0 | 1 | 2 | 3;
@@ -36,6 +41,7 @@ export function AskForm({
   const [state, setState] = useState<'idle' | 'sending'>('idle');
   // Sent from either form on the page: the other one stops asking.
   const asked = useSyncExternalStore(onAsked, getAsked, () => null);
+  const wish = useSyncExternalStore(onAsked, getWish, () => null);
   const mine = useRef(false);
   const [ready, setReady] = useState(false);
   const programRef = useRef<HTMLInputElement>(null);
@@ -114,7 +120,7 @@ export function AskForm({
     }
     setError(null);
     setState('sending');
-    const result = await sendAsk({ program: program.trim(), contact: reply.to, website });
+    const result = await sendAsk({ program: program.trim(), contact: reply.to, website, ...(wish && { about: wish }) });
     track(result.ok ? 'ask_sent' : 'ask_failed', { placement });
     setState('idle');
     if (result.ok) {
@@ -237,6 +243,14 @@ export function AskForm({
           {state === 'sending' ? 'Sending…' : open ? 'Send it' : 'Get a free check'}
         </button>
       </div>
+      {wish && (
+        <p className="ask-wish">
+          We&apos;ll also write to you about {WISH_TEXT[wish]}.{' '}
+          <button type="button" onClick={() => setWish(null)}>
+            Leave that out
+          </button>
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="ask-error" role="alert">
           <Linked text={error.text} />

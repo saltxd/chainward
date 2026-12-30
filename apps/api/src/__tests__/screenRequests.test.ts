@@ -115,6 +115,21 @@ describe('POST /api/screen/requests', () => {
   });
 });
 
+describe('what else they asked about', () => {
+  it('reaches us with the request', async () => {
+    expect((await ask({ ...good, about: 'watch' })).status).toBe(200);
+    expect(sent().content).toContain('**Also asked about:** monitoring after the payout');
+    await ask({ ...good, about: 'full' });
+    expect(sent().content).toContain('**Also asked about:** the full check');
+  });
+
+  it('never costs us the request when it makes no sense', async () => {
+    expect((await ask({ ...good, about: '@everyone' })).status).toBe(200);
+    expect(sent().content).toContain('`Example Points`');
+    expect(sent().content).not.toContain('Also asked about');
+  });
+});
+
 describe('screen request message', () => {
   it('keeps what a visitor typed inside code spans, with no way to ping anyone', () => {
     const parsed = parseScreenRequest({ program: '@everyone `x`\n**now** <@1>', contact: 'a_b_c_d' });
