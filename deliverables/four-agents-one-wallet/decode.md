@@ -1,7 +1,7 @@
 ---
 title: "Four Virtuals Agents, One Wallet, 77 Seconds Apart"
 subtitle: "One wallet made four Virtuals agents in 77 seconds. All four were top-20 earners, and most of their buyers are the same 1,100 wallets."
-plain: "Virtuals lists four separate agents with 5,076 buyers. Its records show one wallet made all four in 77 seconds and received about $200,900. Most buyers are the same 1,100 wallets, often paying identical amounts. That crowd also hires agents with a different owner address, so it doesn't prove this owner runs it. Read the four as one operator."
+plain: "Virtuals lists four agents with 5,076 buyers. Its records show one wallet made all four in 77 seconds and received about $200,900. Most buyers are the same 1,100 wallets, often paying identical amounts. That crowd also hires agents with another owner address, so it doesn't prove this owner runs it. Read the four as one operator."
 date: "2026-10-29"
 slug: "four-agents-one-wallet"
 seoTitle: "Four Virtuals ACP Agents, One Wallet, 77 Seconds Apart"
