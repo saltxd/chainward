@@ -1,18 +1,21 @@
 import Link from 'next/link';
 import { AskForm } from '@/app/_home/ask-form';
+import { AskTerms, RecentFindings } from './Proof';
 
 /** The free first check, offered to a reader who has just seen what one finds. */
-export function ListAsk() {
+export function ListAsk({ slug, recent = true }: { slug?: string; recent?: boolean }) {
   return (
     <section id="list-ask" className="list-ask" aria-labelledby="list-ask-title">
       <h2 id="list-ask-title" className="press-display">
-        Paying out to a list of wallets?
+        Paying out a list? We check the first one free.
       </h2>
       <p>
-        Rewards, contests, airdrops, grants. Before the money goes out, we check which wallets on your list are linked.
-        The first check is free, and we never publish it.
+        Rewards, contests, airdrops, grants. Name the project, and before the money goes out you see which wallets on
+        the list are linked, and the transactions that tie them together.
       </p>
       <AskForm placement="decode" />
+      <AskTerms />
+      {recent && <RecentFindings except={slug} />}
       <p className="list-ask-else">
         One wallet instead?{' '}
         <Link href="/request-brief" prefetch={false}>
@@ -20,36 +23,6 @@ export function ListAsk() {
         </Link>
         .
       </p>
-      <style>{`
-        .list-ask {
-          padding: 40px 0 8px;
-          border-top: 1.5px solid var(--thread);
-        }
-        .list-ask h2 {
-          margin: 0;
-          font-size: clamp(30px, 4.4vw, 44px);
-        }
-        .list-ask > p {
-          margin: 16px 0 28px;
-          max-width: 34em;
-          color: var(--ink-soft);
-          font-size: 19px;
-          line-height: 1.5;
-        }
-        .list-ask > .list-ask-else {
-          margin: 24px 0 0;
-          color: var(--ink-faint);
-          font-size: 17px;
-        }
-        .list-ask-else a {
-          color: var(--ink-soft);
-          text-decoration-color: var(--rule-strong);
-          text-underline-offset: 3px;
-        }
-        .list-ask-else a:hover {
-          color: var(--oxblood);
-        }
-      `}</style>
     </section>
   );
 }

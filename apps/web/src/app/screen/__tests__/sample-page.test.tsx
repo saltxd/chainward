@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import data from '@/cases/termix-on-chain.data.json';
 import { SamplePage } from '../sample-page';
 import { SAMPLE_PDF } from '../sample-pdf-link';
 
@@ -11,7 +12,7 @@ const text = html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/
 
 // The sample is only worth showing if a reader can check it: nothing on it may be made up.
 describe('sample page', () => {
-  it('uses only figures the published decode carries', () => {
+  it('takes the totals from the published decode', () => {
     for (const n of ['18,862', '19,900', '5,384', '13,417', '488', '27.02%', '71.82%', '0.39%', '99.11%', '3,726', '720', '680', '$2,988.90', '98 seconds', '$28.68', '$26.94']) {
       expect(text, n).toContain(n);
       expect(decode, n).toContain(n);
@@ -27,15 +28,32 @@ describe('sample page', () => {
 
   // "Paid or funded each other" on one row read as if the other rows had not.
   it('says how the 18,862 paid each other, and what the table adds', () => {
-    expect(text).toContain('They bought jobs from each other. The table shows what else links them.');
+    expect(text).toContain('18,862 of 19,900 wallets bought jobs from each other');
+    expect(text).toContain('What we found, besides hiring each other');
     expect(text).toContain('5,384 Also linked by a direct transfer');
     expect(decode).toContain('18,862 wallets that hire each other');
   });
 
-  it('links only transactions the decode cites', () => {
+  it('links only transactions the decode cites or the case was built from', () => {
     const txs = [...html.matchAll(/\/tx\/(0x[0-9a-f]{64})/g)].map((m) => m[1]!);
-    expect(txs).toHaveLength(4);
-    for (const tx of txs) expect(decode).toContain(tx);
+    const known = decode + JSON.stringify(data);
+    expect(txs.length).toBeGreaterThan(3);
+    for (const tx of txs) expect(known).toContain(tx);
+  });
+
+  // The free page has to be worth having, and show plainly what is not on it.
+  it('shows a part of the full check and says how much is missing', () => {
+    expect(text).toContain('All 19,900 wallets, one row each');
+    expect(text).toContain('19,897 more rows in the file.');
+    expect(text).toContain('6 of 64 groups.');
+  });
+
+  it('ends with the two things to do next, both leading to the form', () => {
+    const offers = html.slice(html.indexOf('class="offers"'));
+    expect(offers).toMatch(/href="#ask">Ask for the full check</);
+    expect(offers).toMatch(/href="#ask">Turn on monitoring</);
+    expect(offers).toContain('by email, Telegram or Discord');
+    expect(offers).toContain('Sep 22, 21:39 UTC');
   });
 
   it('says what it cannot tell, and uses no em dashes', () => {

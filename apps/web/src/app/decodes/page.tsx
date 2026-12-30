@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { ListAsk } from '@/components/press/ListAsk';
 import { DECODES_DESCRIPTION, DECODES_FEED_TYPES, getAllDecodes } from '@/lib/decodes';
 import { HOME_OG_IMAGE } from '@/lib/siteCopy';
 
@@ -27,13 +28,17 @@ function formatIsoDate(dateStr: string): string {
   return new Date(dateStr).toISOString().slice(0, 10);
 }
 
+function formatDay(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
 export default function DecodesPage() {
   const decodes = getAllDecodes();
 
   return (
     <PressShell>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#list-ask" />
 
         <section className="dx-lead">
           <h1 className="dx-title press-display">
@@ -44,6 +49,11 @@ export default function DecodesPage() {
             shows, with the transactions. We pick these ourselves, from public data. A
             payout check we are asked for is never published.
           </p>
+          {decodes.length > 0 && (
+            <p className="dx-count">
+              <b>{decodes.length}</b> published, the latest on {formatDay(decodes[0]!.date)}.
+            </p>
+          )}
         </section>
 
         {decodes.length === 0 ? (
@@ -74,6 +84,10 @@ export default function DecodesPage() {
           </ol>
         )}
 
+        <div className="dx-ask press-measure">
+          <ListAsk recent={false} />
+        </div>
+
         <Colophon />
       </div>
 
@@ -95,6 +109,13 @@ export default function DecodesPage() {
           line-height: 1.55;
           color: var(--ink-soft);
         }
+        .dx-count {
+          margin: 18px 0 0;
+          color: var(--ink-faint);
+          font-size: 17px;
+        }
+        .dx-count b { color: var(--ink); font-weight: 600; }
+        .dx-ask { margin-top: 72px; }
         .dx-list {
           list-style: none;
           margin: 0;

@@ -7,7 +7,6 @@ vi.mock('@/components/press', async (importOriginal) => {
   return {
     ...actual,
     PressShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-    Masthead: () => null,
     Colophon: () => null,
     BriefOffer: () => null,
     FreeTools: () => null,
@@ -48,13 +47,31 @@ describe('decode page metadata', () => {
     const ld = JSON.parse(json!);
     expect(ld['@type']).toBe('Article');
     expect(ld.mainEntityOfPage).toBe(`https://chainward.ai/decodes/${slug}`);
-    expect(ld.image).toMatch(new RegExp(`^https://chainward\\.ai/(api/)?decodes/${slug}/og(\\.png)?$`));
+    expect(ld.image).toMatch(new RegExp(`^https://chainward\\.ai/(api/)?decodes/${slug}/(og(\\.png)?|linked-wallets\\.png)$`));
   });
 
   // Nearly every reader who comes from a search lands on an article, and the form is at its end.
-  it('keeps the free first check in reach, and out of the tab order until it shows', async () => {
+  it('keeps the free first check in reach, in the header and at the end', async () => {
     const html = renderToStaticMarkup(await DecodePage({ params }));
-    expect(html).toMatch(/<div class="follow follow--decode" aria-hidden="true"><a href="#list-ask" tabindex="-1">Check your payout list</);
+    expect(html).toMatch(/<header class="ph-mast ph-mast--ask">[\s\S]*<a class="ph-ask" href="#list-ask">Get a free check<\/a>[\s\S]*<\/header>/);
     expect(html).toContain('id="list-ask"');
+    expect(html).toContain('Paying out a list? We check the first one free.');
+  });
+
+  it('shares the drawing where a finding has one, and shows it before the text', async () => {
+    const drawn = Promise.resolve({ slug: 'termix-on-chain' });
+    const md = await generateMetadata({ params: drawn });
+    expect(md.twitter?.images).toEqual(['https://chainward.ai/decodes/termix-on-chain/linked-wallets.png']);
+    const html = renderToStaticMarkup(await DecodePage({ params: drawn }));
+    expect(html.indexOf('In plain English')).toBeLessThan(html.indexOf('id="linked-wallets"'));
+    expect(html.indexOf('id="linked-wallets"')).toBeLessThan(html.indexOf('class="decode-prose"'));
+  });
+
+  it('still renders every finding, with the plain English box where it has one', async () => {
+    for (const { slug: s, plain } of getAllDecodes()) {
+      const html = renderToStaticMarkup(await DecodePage({ params: Promise.resolve({ slug: s }) }));
+      expect(html, s).toContain('class="decode-prose"');
+      expect(html.includes('In plain English'), s).toBe(Boolean(plain?.trim()));
+    }
   });
 });

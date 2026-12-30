@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
+import { isExplorerChain } from './addressBook';
+import type { ExplorerChain } from './explorer';
 
 export interface DecodeMeta {
   title: string;
@@ -17,6 +19,8 @@ export interface DecodeMeta {
   /** Where that box sends the reader (a path on this site) and the link text. */
   plainHref?: string;
   plainCta?: string;
+  /** The chain its addresses are on, for an article that names many and links none. */
+  chain?: ExplorerChain;
 }
 
 export interface PlainCallout {
@@ -201,6 +205,7 @@ export function getDecodeBySlug(slug: string): DecodeContent | null {
           plain: data.plain,
           plainHref: data.plainHref,
           plainCta: data.plainCta,
+          ...(isExplorerChain(data.chain) && { chain: data.chain }),
         },
         content: stripLeadingTitle(content),
       };

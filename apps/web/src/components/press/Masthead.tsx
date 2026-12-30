@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AskButton } from '@/app/_home/follow';
 import { MastheadAccount } from './MastheadAccount';
 import { publicLinkPrefetch } from '@/lib/walletRoutes';
 
@@ -23,18 +24,20 @@ const DEFAULT_LINKS: MastLink[] = [
 interface MastheadProps {
   links?: MastLink[];
   brandHref?: string;
+  /** On a finding or a report the header stays in view and its main link is the ask: the form it leads to. */
+  ask?: string;
 }
 
 /** The name and the menu at the top of every public page. */
-export function Masthead({ links = DEFAULT_LINKS, brandHref = '/' }: MastheadProps) {
+export function Masthead({ links = DEFAULT_LINKS, brandHref = '/', ask }: MastheadProps) {
   return (
-    <header className="ph-mast">
+    <header className={ask ? 'ph-mast ph-mast--ask' : 'ph-mast'}>
       <div className="ph-mast-row">
         <Link href={brandHref} className="ph-name" aria-label="ChainWard.ai, home">
           ChainWard<span className="ph-name-tld">.ai</span>
         </Link>
         <nav className="ph-nav" aria-label="Primary">
-          {links.map((l) =>
+          {links.filter((l) => !(ask && l.main)).map((l) =>
             l.external ? (
               <a
                 key={l.href}
@@ -57,6 +60,7 @@ export function Masthead({ links = DEFAULT_LINKS, brandHref = '/' }: MastheadPro
             ),
           )}
           <MastheadAccount />
+          {ask && <AskButton placement="header" form={ask} className="ph-ask" />}
         </nav>
       </div>
     </header>
