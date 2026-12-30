@@ -30,7 +30,7 @@ The money is real. $255.6K of USDC settled on Base. $200.9K went to the one owne
 The dashboards show 5,076 unique buyers. The four leaderboards list 1,152 distinct wallets, and 1,101 paid all four. In each of the three weeks, most of them paid the identical amount at all four agents.
 ```
 
-4. (169)
+4. (184)
 
 ```text
 What we could not show: who funds that crowd. The same wallets also hire agents with a different owner address, so the overlap is not proof this owner runs them. chainward.ai/decodes/four-agents-one-wallet?ref=cw1029
