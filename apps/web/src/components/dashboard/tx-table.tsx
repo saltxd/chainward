@@ -30,9 +30,16 @@ interface TxTableProps {
   /** Names for the wallets, to show whose transaction each one is. */
   walletName?: (address: string) => string;
   onSelectTx?: (tx: Transaction) => void;
+  /** Said when the list is empty. */
+  empty?: string;
 }
 
-export function TxTable({ transactions, walletName, onSelectTx }: TxTableProps) {
+export function TxTable({
+  transactions,
+  walletName,
+  onSelectTx,
+  empty = 'Nothing yet. Transactions show up here as they happen.',
+}: TxTableProps) {
   const columns: Column<Transaction>[] = [
     {
       key: 'time',
@@ -113,7 +120,7 @@ export function TxTable({ transactions, walletName, onSelectTx }: TxTableProps) 
     <DataTable
       columns={columns}
       rows={transactions}
-      empty="Nothing yet. Transactions show up here as they happen."
+      empty={empty}
       onRowClick={onSelectTx}
       mobileCard
     />

@@ -237,7 +237,7 @@ function AgentsContent() {
             <AgentRow key={agent.id} agent={agent} />
           ))}
         </div>
-      ) : (
+      ) : agentsError ? null : (
         <div className="empty">
           <p>
             <strong>No agents yet.</strong> Add a wallet address and we start watching it right away. The

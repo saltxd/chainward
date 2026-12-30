@@ -128,11 +128,16 @@ export default function TransactionsPage() {
 
         {loading ? (
           <Skeleton className="h-96" />
-        ) : (
-          <TxTable transactions={transactions} walletName={walletName} onSelectTx={setSelectedTx} />
+        ) : error ? null : (
+          <TxTable
+            transactions={transactions}
+            walletName={walletName}
+            onSelectTx={setSelectedTx}
+            empty={filters.direction || filters.type || filters.search ? 'No transaction matches.' : undefined}
+          />
         )}
 
-        {pagination && pagination.total > 0 && (
+        {!error && pagination && pagination.total > 0 && (
           <div className="pager">
             <span>
               {rangeStart} to {rangeEnd} of {pagination.total.toLocaleString()}

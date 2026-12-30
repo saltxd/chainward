@@ -8,16 +8,19 @@ import { useRouter } from 'next/navigation';
 import { api, type Agent, type ApiKey } from '@/lib/api';
 import { useApi } from '@/hooks/use-api';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { Loaded } from '@/components/ui/loaded';
 import { SectionHead, Button, DataTable, type Column } from '@/components/v2';
 
 export default function SettingsPage() {
   const router = useRouter();
   const { data: session } = useSession();
   const { data: agents } = useApi<Agent[]>(() => api.getAgents(), []);
-  const { data: apiKeys, refetch: refetchKeys } = useApi<ApiKey[]>(
+  const keys = useApi<ApiKey[]>(
     () => api.getApiKeys(),
     [],
   );
+
+  const refetchKeys = keys.refetch;
 
   const { disconnect } = useDisconnect();
 
@@ -163,7 +166,7 @@ export default function SettingsPage() {
           <div>
             <dt>Agents watched</dt>
             <dd>
-              {agents?.length ?? 0} of {agentLimit}
+              {agents?.length ?? '–'} of {agentLimit}
             </dd>
           </div>
         </dl>
@@ -239,20 +242,23 @@ export default function SettingsPage() {
           </form>
         )}
 
-        {apiKeys && apiKeys.length > 0 ? (
-          <DataTable columns={keyColumns} rows={apiKeys} mobileCard />
-        ) : (
-          !showCreateKey && (
-            <div className="empty">
-              <p>
-                <strong>No keys yet.</strong> A key lets a script or an agent read your data.{' '}
-                <Link href="/docs" className="part-link">
-                  How to use one
-                </Link>
-              </p>
-            </div>
-          )
-        )}
+        <Loaded
+          from={keys}
+          empty={
+            !showCreateKey && (
+              <div className="empty">
+                <p>
+                  <strong>No keys yet.</strong> A key lets a script or an agent read your data.{' '}
+                  <Link href="/docs" className="part-link">
+                    How to use one
+                  </Link>
+                </p>
+              </div>
+            )
+          }
+        >
+          {(rows) => <DataTable columns={keyColumns} rows={rows} mobileCard />}
+        </Loaded>
       </section>
     </div>
   );

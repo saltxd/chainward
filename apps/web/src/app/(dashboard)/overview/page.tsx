@@ -18,6 +18,7 @@ import { VolumeChart } from '@/components/charts/volume-chart';
 import { BalanceChart } from '@/components/charts/balance-chart';
 import { GasChart } from '@/components/charts/gas-chart';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { Loaded } from '@/components/ui/loaded';
 import { OnboardingBanner } from '@/components/onboarding-banner';
 import { TxTable } from '@/components/dashboard/tx-table';
 import { PayoutOffer } from '@/components/dashboard/payout-offer';
@@ -31,27 +32,26 @@ export default function OverviewPage() {
     data: overview,
     loading: overviewLoading,
     error: overviewError,
+    refetch: refetchOverview,
   } = useApi<FleetOverview>(() => api.getOverview(), []);
   const { data: agents } = useApi<Agent[]>(() => api.getAgents(), []);
-  const { data: volumeData } = useApi<TxVolumeBucket[]>(
+  const volume = useApi<TxVolumeBucket[]>(
     () => api.getTxStats({ bucket: '1d', from: since(7) }),
     [],
   );
-  const { data: balanceData } = useApi<BalanceHistoryBucket[]>(
+  const balances = useApi<BalanceHistoryBucket[]>(
     () => api.getBalanceHistory({ bucket: '1d', from: since(30) }),
     [],
   );
-  const { data: gasData } = useApi<GasBucket[]>(
+  const gas = useApi<GasBucket[]>(
     () => api.getGasAnalytics({ bucket: '1d', from: since(7) }),
     [],
   );
-  const { data: recentTxs } = useApi<Transaction[]>(
+  const recentTxs = useApi<Transaction[]>(
     () => api.getTransactions({ limit: '5' }).then((r) => ({ data: r.data })),
     [],
   );
 
-  const hasVolumeData = volumeData?.some((d) => parseFloat(d.total_volume_usd ?? '0') > 0);
-  const hasGasData = gasData?.some((d) => parseFloat(d.total_gas_usd ?? '0') > 0);
   const isNew = overview?.agents.total === 0;
   const walletName = (address: string) =>
     agents?.find((a) => a.walletAddress === address)?.agentName ?? shortAddress(address);
@@ -71,7 +71,7 @@ export default function OverviewPage() {
       </div>
 
       {overviewError && (
-        <ErrorBanner message={overviewError} onRetry={() => window.location.reload()} />
+        <ErrorBanner message={overviewError} onRetry={refetchOverview} />
       )}
 
       {isNew && <OnboardingBanner />}
@@ -93,11 +93,13 @@ export default function OverviewPage() {
 
           <section className="part">
             <SectionHead level="small" title="What they hold, last 30 days" />
-            {balanceData && balanceData.length > 0 ? (
-              <BalanceChart data={balanceData} />
-            ) : (
-              <div className="empty">The first balance reading shows up within the hour.</div>
-            )}
+            <Loaded
+              from={balances}
+              wait="h-64"
+              empty={<div className="empty">The first balance reading shows up within the hour.</div>}
+            >
+              {(data) => <BalanceChart data={data} />}
+            </Loaded>
           </section>
 
           <section className="part">
@@ -107,25 +109,31 @@ export default function OverviewPage() {
                 See all
               </Link>
             </div>
-            <TxTable transactions={recentTxs ?? []} walletName={walletName} />
+            <Loaded from={recentTxs} empty={<TxTable transactions={[]} walletName={walletName} />}>
+              {(data) => <TxTable transactions={data} walletName={walletName} />}
+            </Loaded>
           </section>
 
           <div className="split">
             <section className="part">
               <SectionHead level="small" title="Moved per day" />
-              {hasVolumeData ? (
-                <VolumeChart data={volumeData!} bucket="1d" />
-              ) : (
-                <div className="empty">Nothing moved in the last seven days.</div>
-              )}
+              <Loaded
+                from={volume}
+                isEmpty={(data) => !data.some((d) => parseFloat(d.total_volume_usd ?? '0') > 0)}
+                empty={<div className="empty">Nothing moved in the last seven days.</div>}
+              >
+                {(data) => <VolumeChart data={data} bucket="1d" />}
+              </Loaded>
             </section>
             <section className="part">
               <SectionHead level="small" title="Gas per day" />
-              {hasGasData ? (
-                <GasChart data={gasData!} />
-              ) : (
-                <div className="empty">No gas spent in the last seven days.</div>
-              )}
+              <Loaded
+                from={gas}
+                isEmpty={(data) => !data.some((d) => parseFloat(d.total_gas_usd ?? '0') > 0)}
+                empty={<div className="empty">No gas spent in the last seven days.</div>}
+              >
+                {(data) => <GasChart data={data} />}
+              </Loaded>
             </section>
           </div>
         </>
