@@ -149,16 +149,16 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
   }
 
   /**
-   * One read, from the node that would be done with it first, so that no one of
-   * them carries a long catch-up alone. A resting node is only asked when the
-   * others are resting too.
+   * One read, from the node that has done the least for its pace in the last ten
+   * minutes, so that no one of them carries a long catch-up alone. A resting node
+   * is only asked when the others are resting too.
    */
   async function read<T>(task: (node: Node) => Promise<T>, callsAt: (node: Node) => number = () => 1): Promise<T> {
-    const doneAt = (n: Node): number => Math.max(now(), n.next) + callsAt(n) * gapOf(n);
+    const load = (n: Node): number => (n.recent.length + callsAt(n)) * gapOf(n);
     let last: unknown;
     for (let round = 0; round < ROUNDS; round++) {
       const awake = nodes.filter((n) => n.restUntil <= now());
-      for (const node of (awake.length > 0 ? awake : [...nodes]).sort((a, b) => doneAt(a) - doneAt(b))) {
+      for (const node of (awake.length > 0 ? awake : [...nodes]).sort((a, b) => load(a) - load(b))) {
         try {
           return await task(node);
         } catch (err) {
