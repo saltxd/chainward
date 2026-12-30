@@ -2,8 +2,8 @@
 //
 // Plain eth_getLogs with the listed wallets as the sender filter, from keyless
 // public nodes: the live site's Alchemy key is not used. Free nodes give out, so
-// calls are paced, a node that refuses is left alone for a while, and the next
-// one carries on in its own steps.
+// calls are paced and shared between them, and a node that refuses is left alone
+// for a while. Old blocks come from a copy of your own, where there is one.
 
 import { TRANSFER_TOPIC, addressTopic, isBlockRangeCapMessage, type RpcLog } from './data-fetch.js';
 import type { Destination, Gathering, WatchToken, WatchTransfer } from './payout-watch.js';
@@ -17,6 +17,12 @@ export interface WatchNode {
   senders: number;
   /** The least time between two calls it puts up with, when that is more than QUICK_GAP_MS. */
   gapMs?: number;
+}
+
+/** A copy of your own that ends some days back: eth_blockNumber is its last block, and it refuses what it doesn't hold. It may leave out transfers of nothing. */
+export interface WatchHistory extends WatchNode {
+  /** The tokens it has. */
+  tokens: string[];
 }
 
 /** Read this far behind the newest block, in seconds: a block that young can still be replaced. */
@@ -104,19 +110,26 @@ export interface WatchSourceOptions {
   now?: () => number;
   /** Called for every range of payments that was read. */
   onRead?: () => void;
+  history?: WatchHistory;
+  /** Told once when the history copy can't be used, and why. The live nodes read those blocks then. */
+  onHistoryLost?: (why: string) => void;
 }
 
 export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
   const pause = opts.pause ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
   const now = opts.now ?? Date.now;
-  const nodes = opts.nodes.map((n) => ({ ...n, recent: [] as number[], next: 0, restUntil: 0, restMs: REST_MS, calls: 0 }));
+  const started = (n: WatchNode, own = false) => ({ ...n, own, recent: [] as number[], next: 0, restUntil: 0, restMs: REST_MS, calls: 0, head: 0 });
+  const nodes = opts.nodes.map((n) => started(n));
+  const history = opts.history ? started(opts.history, true) : null;
   type Node = (typeof nodes)[number];
+
+  const gapOf = (n: Node): number => (n.own ? 0 : Math.max(n.gapMs ?? 0, n.recent.length < QUICK_CALLS ? QUICK_GAP_MS : SLOW_GAP_MS));
 
   async function call<T>(node: Node, method: string, params: unknown[]): Promise<T> {
     const at = now();
     node.recent = node.recent.filter((t) => t > at - RECENT_MS);
     const slot = Math.max(at, node.next);
-    node.next = slot + Math.max(node.gapMs ?? 0, node.recent.length < QUICK_CALLS ? QUICK_GAP_MS : SLOW_GAP_MS);
+    node.next = slot + gapOf(node);
     node.recent.push(slot);
     node.calls += 1;
     if (slot > at) await pause(slot - at);
@@ -126,7 +139,8 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
       node.restMs = REST_MS;
       return res as T;
     } catch (err) {
-      if (refused(err)) {
+      // Too many calls, or blocks it no longer has: either way the others are the ones to ask for now.
+      if (!tooWide(err) && !timedOut(err)) {
         node.restUntil = now() + node.restMs;
         node.restMs = Math.min(REST_MAX_MS, node.restMs * 2);
       }
@@ -134,12 +148,17 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
     }
   }
 
-  /** One read, from the first node that manages it. A resting node is only asked when the others are resting too. */
-  async function read<T>(task: (node: Node) => Promise<T>): Promise<T> {
+  /**
+   * One read, from the node that would be done with it first, so that no one of
+   * them carries a long catch-up alone. A resting node is only asked when the
+   * others are resting too.
+   */
+  async function read<T>(task: (node: Node) => Promise<T>, callsAt: (node: Node) => number = () => 1): Promise<T> {
+    const doneAt = (n: Node): number => Math.max(now(), n.next) + callsAt(n) * gapOf(n);
     let last: unknown;
     for (let round = 0; round < ROUNDS; round++) {
       const awake = nodes.filter((n) => n.restUntil <= now());
-      for (const node of awake.length > 0 ? awake : nodes) {
+      for (const node of (awake.length > 0 ? awake : [...nodes]).sort((a, b) => doneAt(a) - doneAt(b))) {
         try {
           return await task(node);
         } catch (err) {
@@ -169,18 +188,76 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
     }
   }
 
-  /** A range in the steps the answering node takes. Another node starts the range over, so nothing is read half from one and half from none. */
-  const logs = (chunk: LogChunk, f: Filter): Promise<WatchLog[]> =>
-    read(async (node) => {
-      const out: WatchLog[] = [];
-      const senders = f.senders ?? [];
-      for (const part of planLogChunks(chunk.from, chunk.to, node.logChunkBlocks).reverse()) {
-        for (let i = 0; i < Math.max(1, senders.length); i += node.senders) {
-          out.push(...(await range(node, part, f.senders ? { ...f, senders: senders.slice(i, i + node.senders) } : f)));
-        }
+  /** A node that has not got to a block yet answers "no payments" there, not "I don't know". */
+  async function reaches(node: Node, block: number): Promise<void> {
+    if (block <= node.head) return;
+    node.head = Number(BigInt(await call<string>(node, 'eth_blockNumber', [])));
+    if (block > node.head) throw new Error(`the node is only at block ${node.head}, not at ${block} yet`);
+  }
+
+  /** A whole range from one node, in the steps it takes. */
+  async function whole(node: Node, chunk: LogChunk, f: Filter): Promise<WatchLog[]> {
+    await reaches(node, chunk.to);
+    const out: WatchLog[] = [];
+    const senders = f.senders ?? [];
+    for (const part of planLogChunks(chunk.from, chunk.to, node.logChunkBlocks).reverse()) {
+      for (let i = 0; i < Math.max(1, senders.length); i += node.senders) {
+        out.push(...(await range(node, part, f.senders ? { ...f, senders: senders.slice(i, i + node.senders) } : f)));
       }
+    }
+    return out;
+  }
+
+  /** Another node starts the range over, so nothing is read half from one and half from none. */
+  const live = (chunk: LogChunk, f: Filter): Promise<WatchLog[]> =>
+    read((node) => whole(node, chunk, f), (n) => Math.ceil((chunk.to - chunk.from + 1) / n.logChunkBlocks) * Math.ceil((f.senders?.length ?? 1) / n.senders));
+
+  let lost = false;
+  function historyFailed(err: unknown): void {
+    if (!lost) opts.onHistoryLost?.(messageOf(err));
+    lost = true;
+  }
+
+  /** The last block the history copy has. 0 without one, or while it is resting after a failure. */
+  async function heldUntil(): Promise<number> {
+    if (!history || history.restUntil > now()) return 0;
+    try {
+      history.head = Number(BigInt(await call<string>(history, 'eth_blockNumber', [])));
+      return history.head;
+    } catch (err) {
+      historyFailed(err);
+      return 0;
+    }
+  }
+
+  /** From the history copy where it reaches (`held`), and from the live nodes for everything else. */
+  async function logs(chunk: LogChunk, f: Filter, held: number): Promise<WatchLog[]> {
+    const has = chunk.to <= held ? f.tokens.filter((t) => opts.history!.tokens.includes(t)) : [];
+    const rest = f.tokens.filter((t) => !has.includes(t));
+    const old = async (): Promise<WatchLog[]> => {
+      const kept = { ...f, tokens: has };
+      try {
+        const found = await whole(history!, chunk, kept);
+        lost = false;
+        return found;
+      } catch (err) {
+        historyFailed(err);
+        return inSteps(chunk, kept);
+      }
+    };
+    const inSteps = async (c: LogChunk, g: Filter): Promise<WatchLog[]> => {
+      const out: WatchLog[] = [];
+      for (const part of planLogChunks(c.from, c.to, widest).reverse()) out.push(...(await live(part, g)));
       return out;
-    });
+    };
+    return [...(has.length > 0 ? await old() : []), ...(rest.length > 0 ? await inSteps(chunk, { ...f, tokens: rest }) : [])];
+  }
+
+  /** Cuts a range where the history copy ends: wide steps before it, the live nodes' steps after. */
+  const steps = (from: number, to: number, held: number, cut: (from: number, to: number, size: number) => LogChunk[]): LogChunk[] => [
+    ...(from <= held ? cut(from, Math.min(to, held), history!.logChunkBlocks) : []),
+    ...(to > held ? cut(Math.max(from, held + 1), to, widest) : []),
+  ];
 
   const times = new Map<number, Promise<number>>();
   const timeOf = (block: number): Promise<number> => {
@@ -210,7 +287,7 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
 
   return {
     timeOf,
-    calls: () => Object.fromEntries(nodes.map((n) => [new URL(n.url).host, n.calls])),
+    calls: () => Object.fromEntries([...(history ? [history] : []), ...nodes].map((n) => [new URL(n.url).host, n.calls])),
     async tip() {
       const head = await newest();
       const back = Math.min(RATE_SAMPLE_BLOCKS, head.block - 1);
@@ -247,10 +324,11 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
     },
     async sentBy(wallets, tokens, from, to) {
       const f: Filter = { tokens: tokens.map((t) => t.address), senders: wallets };
-      const chunks = planLogChunks(from, to, widest).reverse();
+      const held = await heldUntil();
+      const chunks = steps(from, to, held, (a, b, size) => planLogChunks(a, b, size).reverse());
       const out: WatchTransfer[] = [];
       for (let i = 0; i < chunks.length; i += READ_AT_ONCE) {
-        for (const l of (await Promise.all(chunks.slice(i, i + READ_AT_ONCE).map((c) => logs(c, f)))).flat()) {
+        for (const l of (await Promise.all(chunks.slice(i, i + READ_AT_ONCE).map((c) => logs(c, f, held)))).flat()) {
           out.push({
             from: fromTopic(l.topics[1]!),
             to: fromTopic(l.topics[2]!),
@@ -270,8 +348,9 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
       const [first, last] = [g.transfers[0]!.block, g.transfers.at(-1)!.block];
       const margin = Math.ceil(marginSec / (await secondsPerBlock(last)));
       const [from, to] = [Math.max(1, first - margin), Math.min(end, last + margin)];
-      for (const chunk of [...growing(first, to, widest), ...growing(from, first - 1, widest)]) {
-        for (const l of await logs(chunk, { tokens: tokens.map((t) => t.address), to: g.to })) {
+      const held = await heldUntil();
+      for (const chunk of [...steps(first, to, held, growing), ...steps(from, first - 1, held, growing)]) {
+        for (const l of await logs(chunk, { tokens: tokens.map((t) => t.address), to: g.to }, held)) {
           const sender = fromTopic(l.topics[1]!);
           if (!listed.has(sender) && BigInt(l.data) > 0n) others.add(sender);
         }

@@ -9,8 +9,9 @@
  *
  * The list is the one pnpm payout:screen takes. Reads public nodes, never the
  * live site's Alchemy key; PAYOUT_WATCH_RPC_URLS (comma separated) uses your own
- * nodes instead (the nodes see the list's addresses). When one node refuses, the
- * next one carries on.
+ * nodes instead (the nodes see the list's addresses). They share the work, and
+ * when one refuses the others carry on. PAYOUT_WATCH_HISTORY_URL (Base) is a copy
+ * of your own for the days it has; the live nodes then only read what came after.
  *
  * Stays two minutes behind the newest block, because a block that young can still
  * be replaced; how many blocks that is gets measured on every look. A long
@@ -54,6 +55,8 @@ const NODES: Record<RiskChainId, WatchNode[]> = {
     { url: 'https://rpc.sentio.xyz/bsc', logChunkBlocks: 100, senders: 1_000, gapMs: 500 },
   ],
 };
+/** What a history copy takes in one question: a whole piece, any list. */
+const HISTORY = { logChunkBlocks: 110_000, senders: 10_000 };
 /** What was read is saved after this much chain time. */
 const PIECE_HOURS = 6;
 /** After a failed look, try again at least this often. */
@@ -156,8 +159,16 @@ async function main(): Promise<void> {
 
   const own = (process.env.PAYOUT_WATCH_RPC_URLS ?? '').split(',').map((u) => u.trim()).filter(Boolean);
   const nodes = own.length > 0 ? own.map((url) => ({ ...NODES[chain][0]!, url })) : NODES[chain];
-  const source = payoutWatchSource({ nodes, rpcCall: (url, method, params, timeoutMs) => jsonRpcResult(url, method, params, timeoutMs), onRead: () => health.alive(nowSec()) });
   const stables: WatchToken[] = getRiskChain(chain).stablecoins.map((t) => ({ address: t.address.toLowerCase(), symbol: t.symbol, decimals: t.decimals, usd: true }));
+  const historyUrl = process.env.PAYOUT_WATCH_HISTORY_URL?.trim();
+  if (historyUrl && chain !== 'base') fail('PAYOUT_WATCH_HISTORY_URL is for Base only');
+  const source = payoutWatchSource({
+    nodes,
+    rpcCall: (url, method, params, timeoutMs) => jsonRpcResult(url, method, params, timeoutMs),
+    onRead: () => health.alive(nowSec()),
+    history: historyUrl ? { ...HISTORY, url: historyUrl, tokens: stables.map((t) => t.address) } : undefined,
+    onHistoryLost: (why) => console.error(`payout-watch: the history copy can't be used (${why}); the live nodes read those days`),
+  });
   const others = extra!.filter((address) => !stables.some((t) => t.address === address));
 
   const isBlock = (text: string): boolean => /^\d+$/.test(text);
@@ -291,6 +302,7 @@ async function main(): Promise<void> {
   try {
     if (every === null) {
       const fresh = await tryLook();
+      console.log(`calls: ${Object.entries(source.calls()).map(([host, n]) => `${host} ${n}`).join(', ')}`);
       process.exitCode = fresh === null ? 1 : fresh > 0 ? 2 : 0;
       return;
     }
