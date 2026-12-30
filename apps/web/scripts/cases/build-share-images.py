@@ -105,6 +105,8 @@ def main(slug: str, base: str) -> None:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         for name, (shape, width, height, scale) in CARDS.items():
             page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=scale)
+            # Without its scripts: on a busy machine they start late and put the article back over the card.
+            page.route("**/_next/static/chunks/**", lambda route: route.abort())
             page.goto(f"{base}/decodes/{slug}", wait_until="load")
             page.evaluate(BUILD, [shape])
             page.add_style_tag(content=CSS)

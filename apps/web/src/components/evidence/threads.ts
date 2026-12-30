@@ -5,6 +5,9 @@
  * Threads come in twins: wallets at the same place on two twin threads hired each other.
  */
 
+/** Every drawing comes across the page, and down it for a phone. */
+export type Shape = 'wide' | 'tall';
+
 export interface Thread {
   wallets: number;
   /** Which of them, counted from the start of the thread, paid the collecting address. */
@@ -38,6 +41,8 @@ export interface Drawing {
   cashed: string;
   wallets: string;
   cashedWallets: string;
+  /** Where each wallet stands, thread by thread in the order the data lists them. */
+  places: [number, number][][];
 }
 
 const r = (n: number) => Math.round(n * 10) / 10;
@@ -56,6 +61,7 @@ export function drawThreads(threads: Thread[], f: Frame): Drawing {
   const breadth = order.length * f.twin + (order.length - 1) * f.pair;
 
   const d = { funded: '', passed: '', twins: '', cashed: '', wallets: '', cashedWallets: '' };
+  const places = threads.map((): [number, number][] => []);
   order.forEach((pair, i) => {
     const top = f.middle - breadth / 2 + i * (f.twin + f.pair);
     pair.forEach((thread, side) => {
@@ -66,6 +72,7 @@ export function drawThreads(threads: Thread[], f: Frame): Drawing {
       for (let k = 0; k < thread.wallets; k++) {
         const along = f.first + k * f.step;
         const hit = thread.cashed.includes(k);
+        places[threads.indexOf(thread)]!.push(f.tall ? [r(across), r(along)] : [r(along), r(across)]);
         d[hit ? 'cashedWallets' : 'wallets'] += `M${at(along, across)}h.01`;
         if (side === 0) d.twins += `M${at(along, across)}L${at(along, across + f.twin)}`;
         if (hit) {
@@ -76,7 +83,7 @@ export function drawThreads(threads: Thread[], f: Frame): Drawing {
     });
   });
   const point = (along: number): [number, number] => (f.tall ? [f.middle, along] : [along, f.middle]);
-  return { ...d, account: point(f.account), collector: point(f.collector) };
+  return { ...d, places, account: point(f.account), collector: point(f.collector) };
 }
 
 /** Dots on a ring, spread evenly with a little give so it reads as a crowd. The same every time. */
