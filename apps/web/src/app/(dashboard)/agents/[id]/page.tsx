@@ -16,6 +16,7 @@ import { GasChart } from '@/components/charts/gas-chart';
 import { TxTable } from '@/components/dashboard/tx-table';
 import { EventTimeline } from '@/components/dashboard/event-timeline';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { Loaded } from '@/components/ui/loaded';
 import { Switch } from '@/components/ui/switch';
 import { StatTile, Button, SectionHead } from '@/components/v2';
 
@@ -37,19 +38,19 @@ export default function AgentDetailPage({
 
   const wallet = agentStats?.agent.walletAddress;
 
-  const { data: balanceHistory } = useApi<BalanceHistoryBucket[]>(() => {
+  const balances = useApi<BalanceHistoryBucket[]>(() => {
     if (!wallet) return Promise.resolve({ data: [] as BalanceHistoryBucket[] });
     const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     return api.getBalanceHistory({ wallet, bucket: '1h', from });
   }, [wallet]);
 
-  const { data: gasData } = useApi<GasBucket[]>(() => {
+  const gas = useApi<GasBucket[]>(() => {
     if (!wallet) return Promise.resolve({ data: [] as GasBucket[] });
     const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     return api.getGasAnalytics({ wallet, bucket: '1d', from });
   }, [wallet]);
 
-  const { data: txResponse } = useApi(
+  const txs = useApi(
     () =>
       wallet
         ? api.getTransactions({ wallet, limit: '20' })
@@ -90,7 +91,7 @@ export default function AgentDetailPage({
   }
 
   const { agent, stats } = agentStats;
-  const balanceSummary = getBalanceSummary(balanceHistory ?? []);
+  const balanceSummary = getBalanceSummary(balances.data ?? []);
 
   async function saveName() {
     const trimmed = nameValue.trim();
@@ -201,25 +202,27 @@ export default function AgentDetailPage({
             )}
           </div>
         )}
-        {balanceHistory && balanceHistory.length > 0 ? (
-          <BalanceChart data={balanceHistory} />
-        ) : (
-          <div className="empty">The first balance reading shows up within the hour.</div>
-        )}
+        <Loaded
+          from={balances}
+          wait="h-64"
+          empty={<div className="empty">The first balance reading shows up within the hour.</div>}
+        >
+          {(data) => <BalanceChart data={data} />}
+        </Loaded>
       </section>
 
       <section className="part">
         <SectionHead level="small" title="Latest transactions" />
-        <TxTable transactions={txResponse ?? []} />
+        <Loaded from={txs} empty={<TxTable transactions={[]} />}>
+          {(data) => <TxTable transactions={data} />}
+        </Loaded>
       </section>
 
       <section className="part">
         <SectionHead level="small" title="Gas per day, last 30 days" />
-        {gasData && gasData.length > 0 ? (
-          <GasChart data={gasData} />
-        ) : (
-          <div className="empty">No gas spent in the last 30 days.</div>
-        )}
+        <Loaded from={gas} empty={<div className="empty">No gas spent in the last 30 days.</div>}>
+          {(data) => <GasChart data={data} />}
+        </Loaded>
       </section>
 
       <section className="part">

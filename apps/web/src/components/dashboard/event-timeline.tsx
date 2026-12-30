@@ -2,7 +2,7 @@
 
 import { api, type AgentEvent } from '@/lib/api';
 import { useApi } from '@/hooks/use-api';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Loaded } from '@/components/ui/loaded';
 import { shortTime } from '@/lib/when';
 
 /** "trade.stop_tightened" → "Trade stop tightened" */
@@ -16,36 +16,38 @@ function isError(eventType: string): boolean {
 }
 
 export function EventTimeline({ agentId }: { agentId: number }) {
-  const { data: events, loading } = useApi<AgentEvent[]>(
+  const events = useApi<AgentEvent[]>(
     () => api.getAgentEvents(agentId, { limit: '50' }),
     [agentId],
   );
 
-  if (loading) return <Skeleton className="h-32" />;
-
-  if (!events?.length) {
-    return (
-      <div className="empty">
-        <p>
-          <strong>Nothing sent yet.</strong> Your agent can post its own events here with an API key
-          from Settings.
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <ol className="log">
-      {events.map((event, i) => {
-        const payload = JSON.stringify(event.payload);
-        return (
-          <li key={i}>
-            <time dateTime={event.timestamp}>{shortTime(event.timestamp)}</time>
-            <span className={isError(event.eventType) ? 'failed' : undefined}>{eventLabel(event.eventType)}</span>
-            {payload !== '{}' && <code title={payload}>{payload}</code>}
-          </li>
-        );
-      })}
-    </ol>
+    <Loaded
+      from={events}
+      wait="h-32"
+      empty={
+        <div className="empty">
+          <p>
+            <strong>Nothing sent yet.</strong> Your agent can post its own events here with an API key
+            from Settings.
+          </p>
+        </div>
+      }
+    >
+      {(list) => (
+        <ol className="log">
+          {list.map((event, i) => {
+            const payload = JSON.stringify(event.payload);
+            return (
+              <li key={i}>
+                <time dateTime={event.timestamp}>{shortTime(event.timestamp)}</time>
+                <span className={isError(event.eventType) ? 'failed' : undefined}>{eventLabel(event.eventType)}</span>
+                {payload !== '{}' && <code title={payload}>{payload}</code>}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Loaded>
   );
 }

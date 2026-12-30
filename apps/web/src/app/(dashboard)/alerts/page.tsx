@@ -6,6 +6,7 @@ import { api, type AlertConfig, type AlertEvent, type Agent } from '@/lib/api';
 import { useApi } from '@/hooks/use-api';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { Loaded } from '@/components/ui/loaded';
 import { useToast } from '@/components/ui/toast';
 import { AlertCard } from '@/components/dashboard/alert-card';
 import { ChannelFields, channelBody, channelErrors, channelNames } from '@/components/dashboard/channel-fields';
@@ -100,7 +101,7 @@ function AlertsContent() {
     [],
   );
   const { data: agents } = useApi<Agent[]>(() => api.getAgents(), []);
-  const { data: eventsResponse, loading: eventsLoading } = useApi<AlertEvent[]>(
+  const sent = useApi<AlertEvent[]>(
     () => api.getAlertEvents({ limit: '20' }),
     [],
   );
@@ -431,7 +432,7 @@ function AlertsContent() {
           ))}
         </div>
       ) : (
-        !showCreate && (
+        !error && !showCreate && (
           <div className="empty">
             {agents && agents.length === 0 ? (
               <p>
@@ -463,16 +464,12 @@ function AlertsContent() {
 
       <section className="part">
         <SectionHead level="small" title="What we sent" />
-        {eventsLoading ? (
-          <Skeleton className="h-40" />
-        ) : (
-          <DataTable
-            columns={eventColumns}
-            rows={eventsResponse ?? []}
-            empty="Nothing has set off an alert yet."
-            mobileCard
-          />
-        )}
+        <Loaded
+          from={sent}
+          empty={<DataTable columns={eventColumns} rows={[]} empty="Nothing has set off an alert yet." mobileCard />}
+        >
+          {(rows) => <DataTable columns={eventColumns} rows={rows} mobileCard />}
+        </Loaded>
       </section>
     </div>
   );
