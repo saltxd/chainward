@@ -1,0 +1,639 @@
+{
+ "group": {
+  "wallets": 326,
+  "threads": 40,
+  "twins": 20,
+  "pairs": 163,
+  "jobs": 12333,
+  "jobsUsd": 303070.2,
+  "paidOutUsd": 297008.8,
+  "feesUsd": 6061.4,
+  "jobsByBudget": {
+   "10.00": 7560,
+   "50.00": 4217,
+   "30.00": 554,
+   "0.10": 2
+  },
+  "jobSecondsMedian": 14.0,
+  "jobsUsdFirstFourDays": 303070.0,
+  "twinsWithin10s": 140,
+  "twinsWithin60s": 143,
+  "twinGapMedian": 4,
+  "tiedWithoutFunder": 318
+ },
+ "funding": {
+  "address": "0xee7ae85f2fe2239e27d9c1e23fffe168d63b4055",
+  "usd": 10000.0,
+  "transfers": 41,
+  "from": "2026-08-07T12:34:05Z",
+  "to": "2026-08-07T16:17:13Z",
+  "burst": {
+   "wallets": 38,
+   "usdEach": 250,
+   "from": "2026-08-07T14:08:29Z",
+   "to": "2026-08-07T16:17:13Z"
+  }
+ },
+ "passed": {
+  "transfers": 286,
+  "usd": 55401.6,
+  "from": "2026-08-07T17:08:39Z",
+  "to": "2026-08-10T20:43:51Z"
+ },
+ "cashOut": {
+  "address": "0x3168c5a15d0eb262909254ce57ea82eca0b9dbf1",
+  "wallets": 79,
+  "usd": 2988.9,
+  "from": "2026-09-22T21:37:41Z",
+  "to": "2026-09-22T21:39:19Z",
+  "seconds": 98,
+  "threads": 37
+ },
+ "elsewhere": {
+  "wallets": 10,
+  "usd": 849.2
+ },
+ "threads": [
+  {
+   "wallets": 8,
+   "cashed": [
+    0,
+    4,
+    7
+   ]
+  },
+  {
+   "wallets": 8,
+   "cashed": [
+    1,
+    3,
+    4,
+    7
+   ]
+  },
+  {
+   "wallets": 4,
+   "cashed": []
+  },
+  {
+   "wallets": 4,
+   "cashed": []
+  },
+  {
+   "wallets": 4,
+   "cashed": [
+    3
+   ]
+  },
+  {
+   "wallets": 4,
+   "cashed": [
+    3
+   ]
+  },
+  {
+   "wallets": 7,
+   "cashed": [
+    6
+   ]
+  },
+  {
+   "wallets": 7,
+   "cashed": [
+    6
+   ]
+  },
+  {
+   "wallets": 6,
+   "cashed": [
+    0,
+    5
+   ]
+  },
+  {
+   "wallets": 6,
+   "cashed": [
+    3,
+    5
+   ]
+  },
+  {
+   "wallets": 16,
+   "cashed": [
+    0,
+    11,
+    14,
+    15
+   ]
+  },
+  {
+   "wallets": 16,
+   "cashed": [
+    7,
+    9,
+    15
+   ]
+  },
+  {
+   "wallets": 17,
+   "cashed": [
+    0,
+    15,
+    16
+   ]
+  },
+  {
+   "wallets": 17,
+   "cashed": [
+    4,
+    16
+   ]
+  },
+  {
+   "wallets": 10,
+   "cashed": [
+    3,
+    9
+   ]
+  },
+  {
+   "wallets": 10,
+   "cashed": [
+    4,
+    9
+   ]
+  },
+  {
+   "wallets": 6,
+   "cashed": [
+    0,
+    1,
+    5
+   ]
+  },
+  {
+   "wallets": 6,
+   "cashed": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "wallets": 15,
+   "cashed": [
+    10,
+    14
+   ]
+  },
+  {
+   "wallets": 15,
+   "cashed": [
+    0,
+    4,
+    9,
+    13,
+    14
+   ]
+  },
+  {
+   "wallets": 6,
+   "cashed": [
+    0,
+    1
+   ]
+  },
+  {
+   "wallets": 6,
+   "cashed": [
+    0
+   ]
+  },
+  {
+   "wallets": 5,
+   "cashed": [
+    0,
+    1,
+    2,
+    4
+   ]
+  },
+  {
+   "wallets": 5,
+   "cashed": [
+    4
+   ]
+  },
+  {
+   "wallets": 5,
+   "cashed": [
+    0
+   ]
+  },
+  {
+   "wallets": 5,
+   "cashed": [
+    0,
+    2
+   ]
+  },
+  {
+   "wallets": 11,
+   "cashed": [
+    0,
+    8,
+    10
+   ]
+  },
+  {
+   "wallets": 11,
+   "cashed": [
+    10
+   ]
+  },
+  {
+   "wallets": 3,
+   "cashed": [
+    2
+   ]
+  },
+  {
+   "wallets": 3,
+   "cashed": [
+    2
+   ]
+  },
+  {
+   "wallets": 16,
+   "cashed": [
+    9,
+    14,
+    15
+   ]
+  },
+  {
+   "wallets": 16,
+   "cashed": [
+    1,
+    6,
+    15
+   ]
+  },
+  {
+   "wallets": 5,
+   "cashed": [
+    1,
+    4
+   ]
+  },
+  {
+   "wallets": 5,
+   "cashed": [
+    1
+   ]
+  },
+  {
+   "wallets": 4,
+   "cashed": [
+    0,
+    3
+   ]
+  },
+  {
+   "wallets": 4,
+   "cashed": []
+  },
+  {
+   "wallets": 4,
+   "cashed": [
+    2,
+    3
+   ]
+  },
+  {
+   "wallets": 4,
+   "cashed": [
+    3
+   ]
+  },
+  {
+   "wallets": 11,
+   "cashed": [
+    0,
+    3,
+    10
+   ]
+  },
+  {
+   "wallets": 11,
+   "cashed": [
+    10
+   ]
+  }
+ ],
+ "shown": [
+  {
+   "left": {
+    "address": "0x9d9be44ec1a0437cf99310b751ea2dc72a9d1370",
+    "got": [
+     {
+      "usd": 9.8,
+      "at": "2026-08-07T12:34:05Z",
+      "tx": "0x985adb965ae7c4d1ea1c1267003cba424ff263fb462c0a8f8fb812574feb140c"
+     },
+     {
+      "usd": 240.2,
+      "at": "2026-08-07T12:45:55Z",
+      "tx": "0x3d14c72636d2659eed0d8dc56a966752bc366964a613cc6c971f93d9c29beec1"
+     }
+    ],
+    "sent": {
+     "usd": 9.4,
+     "at": "2026-09-22T21:37:41Z",
+     "tx": "0x4b85caedde5c964fcbc69dcd15498687156670efd33a19f7357d673486330bcc"
+    }
+   },
+   "right": {
+    "address": "0x482f6d9e7933a9c45cb2ddea789c48746aa842fd",
+    "got": [
+     {
+      "usd": 250.0,
+      "at": "2026-08-07T12:46:33Z",
+      "tx": "0x9ba523a78fa9d1874232cbf0fa822f39a0e296ffbcfe351affbff382d48661db"
+     }
+    ]
+   },
+   "jobs": 9,
+   "usd": 70.2
+  },
+  {
+   "left": {
+    "address": "0x495c38194bcb822cb443eaa3facb977350b59bd8",
+    "got": [
+     {
+      "usd": 249.4,
+      "at": "2026-08-07T17:08:39Z",
+      "tx": "0x556466857933f0faf03299fcc7b6243dca3d87eae9f63cc3f02d44466e05c797"
+     }
+    ]
+   },
+   "right": {
+    "address": "0x7d19eb3eb9810442761cda48d911f3e1ba9f2a0a",
+    "got": [
+     {
+      "usd": 239.4,
+      "at": "2026-08-07T17:08:47Z",
+      "tx": "0xb9ed5db0bba96f42705b658b70d75a3041405a5834ea8f84615d77be7d596fb7"
+     }
+    ],
+    "sent": {
+     "usd": 19.5,
+     "at": "2026-09-22T21:37:51Z",
+     "tx": "0x333d04580bb51e44f41274cc59ff762d581912177410400abb59554b9cf29ca1"
+    }
+   },
+   "jobs": 136,
+   "usd": 1360.0
+  },
+  {
+   "left": {
+    "address": "0x7aa0a3c7469dd066fdd94c04d4562a8bf71c24bd",
+    "got": [
+     {
+      "usd": 216.0,
+      "at": "2026-08-08T19:01:51Z",
+      "tx": "0x214c46b6be2ce0218f78bf3586101616ef1f3331d3e3560a656ccae6cbd38da3"
+     }
+    ]
+   },
+   "right": {
+    "address": "0x8cc549567ccd055d8a679de4aa01047a80e2c06c",
+    "got": [
+     {
+      "usd": 226.0,
+      "at": "2026-08-08T19:01:55Z",
+      "tx": "0xd636b41e3dd3b3de994715d9613c069aa0572117ecb7e5d55aa12bbd54f86196"
+     }
+    ]
+   },
+   "jobs": 50,
+   "usd": 500.0
+  },
+  {
+   "left": {
+    "address": "0x4308d202dbac99ac65d742f4f94085b03ce26f05",
+    "got": [
+     {
+      "usd": 211.0,
+      "at": "2026-08-08T21:19:23Z",
+      "tx": "0x32f7b215e0b8914a1af8ab9d8696e86b6aa0412ea251ca06e2bef4c88bbf2a21"
+     }
+    ]
+   },
+   "right": {
+    "address": "0x597f080b2246216d261ceb524024225a3e016eb6",
+    "got": [
+     {
+      "usd": 221.0,
+      "at": "2026-08-08T21:19:25Z",
+      "tx": "0x0c853b7a3109fe83382f3fb75f5609e2f75aec702587bd47a1c3e0db01fda7ae"
+     }
+    ],
+    "sent": {
+     "usd": 9.8,
+     "at": "2026-09-22T21:38:11Z",
+     "tx": "0xacd2c6f3ab0ec02f1ac36ed6ddf0d733ab62cf8115127f7cfc2acfa26dda826d"
+    }
+   },
+   "jobs": 51,
+   "usd": 510.0
+  },
+  {
+   "left": {
+    "address": "0x3baed702faa641270ea6c18e2c20516357eab4dc",
+    "got": [
+     {
+      "usd": 215.8,
+      "at": "2026-08-09T04:57:59Z",
+      "tx": "0x0a0d8a3aac09bc289dfd3a4d6ceb04f8e5336f73cdd050888751f87e13eeee38"
+     }
+    ],
+    "sent": {
+     "usd": 19.6,
+     "at": "2026-09-22T21:38:21Z",
+     "tx": "0x91f472e0f0187d9ed6e83c61c6221adef662342921ba48dc8cec0d0dfc468f87"
+    }
+   },
+   "right": {
+    "address": "0x22f2e7ad86b28b0d489f9f4526af38b2d688e7f1",
+    "got": [
+     {
+      "usd": 196.2,
+      "at": "2026-08-09T04:58:03Z",
+      "tx": "0xa93f350b86e52de68062553ec0547bfbacad5e40b8c3329e20276c18df9752c1"
+     }
+    ],
+    "sent": {
+     "usd": 9.8,
+     "at": "2026-09-22T21:38:21Z",
+     "tx": "0x744821ccfb8a1740c0cff0f289b3d38f32d18a1494740bcfeafd7c76d8c587c6"
+    }
+   },
+   "jobs": 54,
+   "usd": 540.0
+  },
+  {
+   "left": {
+    "address": "0x961d4f270ed912194a49c09ed24978547705f67a",
+    "got": [
+     {
+      "usd": 171.0,
+      "at": "2026-08-09T07:19:37Z",
+      "tx": "0x88e8b8074c134c1ec5e8780c1ac31f174d3995d04f078088d6a8593988cd8079"
+     }
+    ]
+   },
+   "right": {
+    "address": "0xcb04de35db5cd9678765da7411fde8cbb409ea09",
+    "got": [
+     {
+      "usd": 200.8,
+      "at": "2026-08-09T07:19:41Z",
+      "tx": "0x1eb63bdfad6ce5e18431772c0bf3432e4fa365ea649bed047b721e5cffe77a34"
+     }
+    ]
+   },
+   "jobs": 51,
+   "usd": 510.0
+  },
+  {
+   "left": {
+    "address": "0xddd704719c25cda758807116f7535fb5af333ae3",
+    "got": [
+     {
+      "usd": 175.8,
+      "at": "2026-08-09T08:28:19Z",
+      "tx": "0xf831781b4f5454158204317df8999a21accd35d114da51d7721d6d3b5de42c2b"
+     }
+    ]
+   },
+   "right": {
+    "address": "0x532fa8d3ddae49ccc9b5b8d6c58e4ce2883647c9",
+    "got": [
+     {
+      "usd": 185.8,
+      "at": "2026-08-09T08:28:23Z",
+      "tx": "0x25fc4b37f0af3093094d1ee94f66b539b99f9656c4604410a1f03984c3f5465f"
+     }
+    ]
+   },
+   "jobs": 50,
+   "usd": 500.0
+  },
+  {
+   "left": {
+    "address": "0x5fb88ca2b5e66283fe373f5c5b27b48a5f8a5357",
+    "got": [
+     {
+      "usd": 170.8,
+      "at": "2026-08-09T09:16:21Z",
+      "tx": "0xeb087ba1e936b2772a79a1f92c17b88814a10850ec73ce52fa00d733c3c73bf9"
+     }
+    ],
+    "sent": {
+     "usd": 97.2,
+     "at": "2026-09-22T21:38:51Z",
+     "tx": "0xc9feaf568637ce2e0493b5793b01a47ddcdf9ff26380da7085697383cf903239"
+    }
+   },
+   "right": {
+    "address": "0xdb6a35d63db47e3cf5ad9b260bdffd2ef30a960f",
+    "got": [
+     {
+      "usd": 180.8,
+      "at": "2026-08-09T09:16:25Z",
+      "tx": "0x162ef6432772f2c42ee6d9bca4878c0974c9a7e22034fb3872076dfa41ba0acc"
+     }
+    ],
+    "sent": {
+     "usd": 67.6,
+     "at": "2026-09-22T21:38:51Z",
+     "tx": "0xf253a45e8f8abec52289febabe3bfa6e0bdf31afea0d2b488b9c03c83f707fa5"
+    }
+   },
+   "jobs": 208,
+   "usd": 9340.0
+  }
+ ],
+ "clusters": {
+  "count": 64,
+  "top": [
+   {
+    "chain": "bsc",
+    "wallets": 9485,
+    "jobs": 244451,
+    "usd": 14528907.04,
+    "byTransfer": 0,
+    "inBurst": 1000,
+    "atSignup": 8485,
+    "sameCashOut": 0,
+    "shown": false
+   },
+   {
+    "chain": "base",
+    "wallets": 5487,
+    "jobs": 165408,
+    "usd": 6592473.03,
+    "byTransfer": 2500,
+    "inBurst": 482,
+    "atSignup": 2963,
+    "sameCashOut": 0,
+    "shown": false
+   },
+   {
+    "chain": "bsc",
+    "wallets": 64,
+    "jobs": 8989,
+    "usd": 896001.14,
+    "byTransfer": 64,
+    "inBurst": 0,
+    "atSignup": 0,
+    "sameCashOut": 42,
+    "shown": false
+   },
+   {
+    "chain": "bsc",
+    "wallets": 413,
+    "jobs": 10210,
+    "usd": 592658.57,
+    "byTransfer": 0,
+    "inBurst": 200,
+    "atSignup": 213,
+    "sameCashOut": 0,
+    "shown": false
+   },
+   {
+    "chain": "bsc",
+    "wallets": 500,
+    "jobs": 10173,
+    "usd": 591025.96,
+    "byTransfer": 0,
+    "inBurst": 500,
+    "atSignup": 0,
+    "sameCashOut": 0,
+    "shown": false
+   },
+   {
+    "chain": "base",
+    "wallets": 326,
+    "jobs": 12333,
+    "usd": 303070.2,
+    "byTransfer": 326,
+    "inBurst": 38,
+    "atSignup": 0,
+    "sameCashOut": 79,
+    "shown": true
+   }
+  ]
+ }
+}

@@ -4,10 +4,15 @@ import { parseReplyContact, type ReplyContact } from '@chainward/common';
 import { inlineCode } from './briefNotify.js';
 import type { DiscordPayload } from './opsDiscord.js';
 
+const WISHES = { full: 'the full check', watch: 'monitoring after the payout' } as const;
+type Wish = keyof typeof WISHES;
+
 export interface ScreenRequest {
   program: string;
   contact: string;
   contactMethod: ReplyContact['method'];
+  /** Asked about beside the free check. */
+  about?: Wish;
 }
 
 const bodySchema = z.object({
@@ -19,6 +24,8 @@ const bodySchema = z.object({
   contact: z.string().max(300),
   /** A field people never see. Bots fill it in. */
   website: z.string().max(2000).optional(),
+  // A value we don't know must not cost us the request.
+  about: z.enum(['full', 'watch']).optional().catch(undefined),
 });
 
 export type ParsedScreenRequest =
@@ -32,11 +39,11 @@ export function parseScreenRequest(body: unknown): ParsedScreenRequest {
     const field = parsed.error.issues[0]?.path[0];
     return { kind: 'invalid', field: field === 'contact' ? 'contact' : 'program' };
   }
-  const { program, contact, website } = parsed.data;
+  const { program, contact, website, about } = parsed.data;
   if (website?.trim()) return { kind: 'bot' };
   const to = parseReplyContact(contact);
   if (!to) return { kind: 'invalid', field: 'contact' };
-  return { kind: 'request', request: { program, contact: to.value, contactMethod: to.method } };
+  return { kind: 'request', request: { program, contact: to.value, contactMethod: to.method, ...(about && { about }) } };
 }
 
 const WHERE: Record<ReplyContact['method'], string> = {
@@ -55,6 +62,7 @@ export function screenRequestPayload(request: ScreenRequest, mentionId?: string)
       `${ping ? `<@${ping}> ` : ''}🧵 **Someone asked for a payout check**`,
       `**Program:** ${inlineCode(request.program)}`,
       `**Answer to:** ${inlineCode(request.contact)} _(${WHERE[request.contactMethod]})_`,
+      ...(request.about ? [`**Also asked about:** ${WISHES[request.about]}`] : []),
     ].join('\n'),
     allowed_mentions: ping ? { parse: [], users: [ping] } : { parse: [] },
   };

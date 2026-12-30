@@ -77,7 +77,7 @@ describe('/decodes/feed.xml', () => {
       '<atom:link href="https://chainward.ai/decodes/feed.xml" rel="self" type="application/rss+xml"/>',
     );
     expect(xml).toContain(
-      '<description>Who got paid, by whom, and where the money went. Investigations from public blockchain data, with the transactions.</description>',
+      '<description>Who got paid, by whom, and where the money went. Investigations from public blockchain data, most with the transactions.</description>',
     );
   });
 

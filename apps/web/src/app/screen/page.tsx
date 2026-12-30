@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AskForm } from '../_home/ask-form';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { AskTerms, RecentFindings } from '@/components/press/Proof';
 import { X_HANDLE, X_URL } from '@/lib/siteCopy';
 import { SamplePage } from './sample-page';
 
@@ -34,7 +35,7 @@ export default function ScreenPage() {
   return (
     <PressShell>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#ask" />
 
         <article className="da">
           <header className="da-header press-measure">
@@ -46,7 +47,10 @@ export default function ScreenPage() {
               project&apos;s name or what we find. The companies whose tools we use are on the{' '}
               <Link href="/privacy">privacy page</Link>.
             </p>
-            <AskForm placement="screen" />
+            <div id="ask">
+              <AskForm placement="screen" />
+            </div>
+            <AskTerms />
             <p className="da-reply">
               Did Marley write to you from{' '}
               <a href={X_URL} target="_blank" rel="noopener noreferrer">
@@ -123,6 +127,7 @@ export default function ScreenPage() {
                 Questions, or a list ready to go: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
               </p>
             </div>
+            <RecentFindings />
           </div>
         </article>
 

@@ -1,4 +1,5 @@
 import { parseReplyContact } from '@chainward/common/brief-input';
+import type { Wish } from './asked';
 
 export const CONTACT_EMAIL = 'hello@chainward.ai';
 
@@ -7,6 +8,8 @@ export interface AskInput {
   contact: string;
   /** Left empty by people; bots fill it in. */
   website: string;
+  /** What else they asked about. */
+  about?: Wish;
 }
 
 export type AskResult = { ok: true } | { ok: false; message: string };

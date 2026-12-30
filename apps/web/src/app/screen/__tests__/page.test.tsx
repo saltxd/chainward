@@ -81,8 +81,9 @@ describe('/screen', () => {
     }
   });
 
+  // Amounts in the sample, its alert and the titles of findings are evidence, not prices.
   it('names no price in its own words', () => {
-    const own = html.slice(html.indexOf('<article class="da">'), html.indexOf('</article>')).replace(/<div class="paper">[\s\S]*?<p class="sample-after">/, '');
+    const own = html.slice(html.indexOf('<article class="da">'), html.indexOf('</article>')).replace(/<div class="paper">[\s\S]*?<p class="sample-after">/, '').replace(/<div class="offer-alert">[\s\S]*?<\/div>/, '').replace(/<div class="recent">[\s\S]*?<\/div>/, '');
     expect(own).toContain('What you send');
     expect(own).not.toContain('$');
   });

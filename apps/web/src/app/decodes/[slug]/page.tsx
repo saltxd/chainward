@@ -5,8 +5,17 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { PressShell, Masthead, Colophon, ListAsk, FreeTools } from '@/components/press';
-import { Follow } from '@/app/_home/follow';
+import { PressShell, Masthead, Colophon, FreeTools } from '@/components/press';
+import { ListAsk } from '@/components/press/ListAsk';
+import { AskButton } from '@/app/_home/follow';
+import { getCase } from '@/cases';
+import { CheckedAt } from '@/components/evidence/ChainBadge';
+import { LinkedWallets } from '@/components/evidence/LinkedWallets';
+import { MoneyFlow } from '@/components/evidence/MoneyFlow';
+import { Twins } from '@/components/evidence/Twins';
+import { WalletChip, type WalletChipProps } from '@/components/evidence/WalletChip';
+import { addressBook } from '@/lib/addressBook';
+import { CHIP_TAG, rehypeChips } from '@/lib/rehypeChips';
 import {
   DECODES_FEED_TYPES,
   articleJsonLd,
@@ -18,16 +27,25 @@ import {
 } from '@/lib/decodes';
 import { publicLinkPrefetch } from '@/lib/walletRoutes';
 
+/** The linked-wallets drawing as a picture (scripts/cases/build-share-images.py): the best card a finding can have. */
+const diagramImage = (slug: string) => `/decodes/${slug}/linked-wallets.png`;
+
 // Some scrapers (notably X/Twitter) reliably fetch static OG assets but
 // silently fail on the next/og dynamic Edge route. If a decode has a
 // pre-rendered og.png in public/decodes/<slug>/, prefer it.
 function resolveOgImageUrl(slug: string): string {
+  if (existsSync(join(process.cwd(), 'public', diagramImage(slug)))) return `https://chainward.ai${diagramImage(slug)}`;
   const staticOgPath = join(process.cwd(), 'public', 'decodes', slug, 'og.png');
   if (existsSync(staticOgPath)) {
     return `https://chainward.ai/decodes/${slug}/og.png`;
   }
   return `https://chainward.ai/api/decodes/${slug}/og`;
 }
+
+// Chips stand in for addresses in the text; the tag is ours, so the renderer's types don't know it.
+const CHIPS = {
+  [CHIP_TAG]: ({ value, kind, chain, href, digits }: WalletChipProps) => <WalletChip value={value} kind={kind} chain={chain} href={href} digits={digits} />,
+};
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -86,45 +104,65 @@ export default async function DecodePage({ params }: PageProps) {
 
   const { meta, content } = decode;
   const plain = plainCallout(meta);
+  const file = getCase(slug);
   const jsonLd = jsonLdScript(articleJsonLd(meta, slug, resolveOgImageUrl(slug)));
 
   return (
     <PressShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#list-ask" />
 
         <article className="da">
-          <header className="da-header press-measure">
-            <h1 className="da-title press-display">{meta.title}</h1>
-            {meta.subtitle && <p className="da-sub">{meta.subtitle}</p>}
-            <p className="da-byline">
-              By ChainWard, <time dateTime={formatIsoDate(meta.date)}>{formatEditorialDate(meta.date)}</time>. Checked
-              against the chain.
-            </p>
-          </header>
+          <div className="da-top">
+            <header className="da-header press-measure">
+              <h1 className="da-title press-display">{meta.title}</h1>
+              {meta.subtitle && <p className="da-sub">{meta.subtitle}</p>}
+              <p className="da-byline">
+                By ChainWard, <time dateTime={formatIsoDate(meta.date)}>{formatEditorialDate(meta.date)}</time>. Checked
+                against the chain.
+              </p>
+              {file && <CheckedAt checks={file.checks} />}
+            </header>
 
-          {plain && (
-            <aside className="da-plain press-measure" aria-label="In plain English">
-              <span className="da-plain-label">In plain English</span>
-              <p className="da-plain-text">{plain.text}</p>
-              <Link href={plain.href} prefetch={publicLinkPrefetch(plain.href)} className="da-plain-cta">
-                {plain.cta}
-              </Link>
-              {/* The readers we want most run a payout; the form is at the end of a long page. */}
-              {!/^\/(screen)?$/.test(plain.href) && (
-                <a href="#list-ask" className="da-plain-cta">
-                  Paying out to a list? Check it free →
-                </a>
-              )}
-            </aside>
+            {plain && (
+              <aside className="da-plain press-measure" aria-label="In plain English">
+                <span className="da-plain-label">In plain English</span>
+                <p className="da-plain-text">{plain.text}</p>
+                <Link href={plain.href} prefetch={publicLinkPrefetch(plain.href)} className="da-plain-cta">
+                  {plain.cta}
+                </Link>
+                {/* The readers we want most run a payout; the form is at the end of a long page. */}
+                {!/^\/(screen)?$/.test(plain.href) && (
+                  <a href="#list-ask" className="da-plain-cta">
+                    Paying out to a list? Check it free →
+                  </a>
+                )}
+              </aside>
+            )}
+          </div>
+
+          {file && (
+            <div className="da-case">
+              <LinkedWallets file={file} image={existsSync(join(process.cwd(), 'public', diagramImage(slug))) ? diagramImage(slug) : undefined} />
+              <MoneyFlow file={file} />
+              <Twins file={file} />
+              <p className="da-mid">
+                Would you want to know this before you pay a list?{' '}
+                <AskButton placement="decode" className="da-mid-go">
+                  We check the first one free
+                </AskButton>
+              </p>
+            </div>
           )}
 
           <div className="da-body press-measure">
             <div className="decode-prose">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeChips(addressBook(content, meta.chain))]}
                 components={{
+                  ...CHIPS,
                   table: ({ node: _node, ...props }) => (
                     <div className="decode-table-scroll">
                       <table {...props} />
@@ -139,7 +177,7 @@ export default async function DecodePage({ params }: PageProps) {
 
           {/* The reader who finished a decode is the warmest lead we get. */}
           <div className="da-offer press-measure">
-            <ListAsk />
+            <ListAsk slug={slug} />
             <FreeTools list={false} />
           </div>
 
@@ -150,19 +188,42 @@ export default async function DecodePage({ params }: PageProps) {
           </footer>
         </article>
 
-        {/* The form is ten screens down on a phone, and most readers never get there. */}
-        <Follow placement="decode" top=".da-header" form="#list-ask">
-          Check your payout list
-        </Follow>
         <Colophon />
       </div>
 
       <style>{`
-        .da { padding-top: 44px; }
-        .da-header {
-          padding-bottom: 28px;
+        .da { padding-top: 40px; }
+        .da-top {
+          display: grid;
+          gap: 30px 64px;
+          margin-bottom: 52px;
+          padding-bottom: 34px;
           border-bottom: 1px solid var(--rule-strong);
-          margin-bottom: 40px;
+        }
+        .da-header .checked { margin-top: 14px; }
+        @media (min-width: 1000px) {
+          .da-top { grid-template-columns: minmax(0, 1fr) 372px; }
+          .da-top > .da-plain { align-self: start; margin-top: 22px; }
+        }
+        .da-case {
+          display: grid;
+          gap: 84px;
+          margin-bottom: 76px;
+          padding-bottom: 60px;
+          border-bottom: 1px solid var(--rule-strong);
+        }
+        .da-case > * { min-width: 0; }
+        .da-mid {
+          margin: -20px 0 0;
+          color: var(--ink-soft);
+          font-size: 21px;
+          line-height: 1.4;
+        }
+        .da-mid-go {
+          color: var(--ink);
+          text-decoration: underline;
+          text-decoration-color: var(--thread);
+          text-underline-offset: 5px;
         }
         .da-title {
           margin: 16px 0 0;
@@ -184,7 +245,7 @@ export default async function DecodePage({ params }: PageProps) {
           font-size: 16px;
         }
         .da-plain {
-          margin: -12px 0 40px;
+          margin: 0;
           padding: 20px 22px;
           border: 1px solid var(--rule-strong);
           background: var(--paper-2);
@@ -196,8 +257,8 @@ export default async function DecodePage({ params }: PageProps) {
           color: var(--ink-faint);
         }
         .da-plain-text {
-          margin: 10px 0 14px;
-          font-size: clamp(18px, 2.4vw, 21px);
+          margin: 8px 0 14px;
+          font-size: 20px;
           line-height: 1.45;
           color: var(--ink);
         }

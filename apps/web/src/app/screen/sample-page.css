@@ -1,6 +1,6 @@
 /* The page a program gets back, as a sheet of paper on the dark page. */
 .sample {
-  max-width: 860px;
+  max-width: 1000px;
   margin-bottom: 84px;
   scroll-margin-top: 24px;
 }
@@ -176,6 +176,182 @@
   .paper-groups li {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
+  }
+}
+
+/* ── The diagrams on the sheet, and the tables under them ──────────────── */
+.press .paper > .checked {
+  margin-top: 20px;
+}
+.press .paper .paper-figure {
+  margin-top: 46px;
+  padding-top: 6px;
+  border-top: 1px solid #1b1815;
+}
+.press .paper .paper-figure > .paper-part {
+  margin: 8px 0 18px;
+  color: #5b5142;
+  font-size: 18px;
+}
+.press .paper .ev-verdict {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(27px, 3.7vw, 38px);
+}
+.press .paper .paper-small {
+  margin-top: 12px;
+  color: #5b5142;
+  font-size: 16px;
+}
+.press .paper-top b {
+  font-weight: 600;
+}
+.press .paper-top td:first-child span {
+  display: block;
+  color: #5b5142;
+  font-size: 15px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.press .paper-top td {
+  vertical-align: top;
+}
+.press .paper-top td:nth-child(3),
+.press .paper-top th:nth-child(3) {
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  /* The ties go under the figures: four columns don't fit a phone. */
+  .press .paper-top :is(tr, tbody, thead) {
+    display: block;
+  }
+  .press .paper-top thead {
+    display: none;
+  }
+  .press .paper-top tbody {
+    border-top: 1px solid #1b1815;
+  }
+  .press .paper-top tr {
+    display: grid;
+    grid-template-columns: 1fr auto 4.6em;
+    gap: 2px 12px;
+    padding: 11px 0 12px;
+    border-bottom: 1px solid #bfb399;
+  }
+  .press .paper-top td {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .press .paper-top td:nth-child(2) {
+    grid-column: 1 / -1;
+    order: 1;
+    color: #3e372d;
+  }
+}
+.press .paper-top td.is-high {
+  color: #8c1a20;
+  font-weight: 600;
+}
+.press .paper .paper-more {
+  margin-top: 46px;
+  padding-top: 6px;
+  border-top: 1px solid #1b1815;
+}
+.press .paper .paper-more h3 {
+  margin: 8px 0 6px;
+}
+.press .paper-rows {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+.press .paper-rows table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 17px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.press .paper-rows :is(th, td) {
+  padding: 8px 18px 8px 0;
+  border-bottom: 1px solid #bfb399;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.press .paper-rows th {
+  color: #5b5142;
+  font-size: 15px;
+}
+/* Rows that are in the file, not on the page. */
+.press .paper-rows .is-hidden i {
+  display: block;
+  width: 78%;
+  height: 15px;
+  background: #b5a88c;
+}
+.press .paper-rows .is-hidden:nth-last-child(2) i {
+  width: 66%;
+  opacity: 0.62;
+}
+.press .paper-rows .is-hidden:last-child i {
+  width: 72%;
+  opacity: 0.3;
+}
+
+/* ── After the sheet: the two ways on ──────────────────────────────────── */
+.offers {
+  display: grid;
+  gap: 44px 56px;
+  margin: 46px 0 50px;
+}
+.offers section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 20px;
+  border-top: 1.5px solid var(--thread);
+}
+.offers h3 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
+}
+.offers p {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1.5;
+}
+.offers .press-btn {
+  margin-top: 24px;
+}
+.offer-alert {
+  width: 100%;
+  margin-top: 20px;
+  padding: 13px 16px 15px;
+  background: var(--paper-3);
+  font-size: 17px;
+}
+.offer-alert span {
+  color: var(--ink-faint);
+  font-size: 15px;
+}
+.offers .offer-alert p {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.offer-alert .chip {
+  --ev-chip: var(--paper);
+}
+.offer-alert .chip span {
+  color: inherit;
+  font-size: 0.86em;
+}
+@media (min-width: 860px) {
+  .offers {
+    grid-template-columns: 5fr 6fr;
   }
 }
 

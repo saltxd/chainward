@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
+import { isExplorerChain } from './addressBook';
+import type { ExplorerChain } from './explorer';
 
 export interface DecodeMeta {
   title: string;
@@ -17,6 +19,8 @@ export interface DecodeMeta {
   /** Where that box sends the reader (a path on this site) and the link text. */
   plainHref?: string;
   plainCta?: string;
+  /** The chain its addresses are on, for an article that names many and links none. */
+  chain?: ExplorerChain;
 }
 
 export interface PlainCallout {
@@ -45,7 +49,7 @@ export const DECODES_FEED_TYPES = {
 };
 /** The decodes index's search description; the RSS channel reuses it. */
 export const DECODES_DESCRIPTION =
-  'Who got paid, by whom, and where the money went. Investigations from public blockchain data, with the transactions.';
+  'Who got paid, by whom, and where the money went. Investigations from public blockchain data, most with the transactions.';
 
 export function decodeUrl(slug: string): string {
   return `${DECODES_URL}/${slug}`;
@@ -201,6 +205,7 @@ export function getDecodeBySlug(slug: string): DecodeContent | null {
           plain: data.plain,
           plainHref: data.plainHref,
           plainCta: data.plainCta,
+          ...(isExplorerChain(data.chain) && { chain: data.chain }),
         },
         content: stripLeadingTitle(content),
       };
