@@ -67,11 +67,10 @@ describe('decode page metadata', () => {
     expect(html.indexOf('id="linked-wallets"')).toBeLessThan(html.indexOf('class="decode-prose"'));
   });
 
-  it('still renders every finding, with the plain English box where it has one', async () => {
-    for (const { slug: s, plain } of getAllDecodes()) {
-      const html = renderToStaticMarkup(await DecodePage({ params: Promise.resolve({ slug: s }) }));
-      expect(html, s).toContain('class="decode-prose"');
-      expect(html.includes('In plain English'), s).toBe(Boolean(plain?.trim()));
-    }
+  // One test each: all of them in one ran out of time on a busy CI machine.
+  it.each(getAllDecodes().map((d) => [d.slug, Boolean(d.plain?.trim())] as const))('still renders %s, plain English box: %s', async (s, plain) => {
+    const html = renderToStaticMarkup(await DecodePage({ params: Promise.resolve({ slug: s }) }));
+    expect(html).toContain('class="decode-prose"');
+    expect(html.includes('In plain English')).toBe(plain);
   });
 });
