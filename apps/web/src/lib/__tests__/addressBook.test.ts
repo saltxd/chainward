@@ -41,6 +41,18 @@ describe('address book of an article', () => {
     expect(find('0x1111aaaa…2222')?.value).toBe(A);
   });
 
+  it('gives look-alikes enough digits to tell them apart', () => {
+    const find = addressBook(`${A} and ${TWIN}`);
+    const [a, b] = [find(A)!, find(TWIN)!];
+    expect(shortHex(a.value, a.digits)).not.toBe(shortHex(b.value, b.digits));
+    expect(addressBook(A)(A)?.digits).toBeUndefined();
+  });
+
+  it('opens an address written by its first eight digits, unless two start that way', () => {
+    expect(addressBook(`Only ${A} here.`)('0x1111aaaa')?.value).toBe(A);
+    expect(addressBook(`${A} and ${A.slice(0, 12)}${'9'.repeat(30)}`)('0x1111aaaa')).toBeNull();
+  });
+
   it('leaves an unknown address, a prefix and a selector as they are', () => {
     const find = addressBook(`Only ${A} here.`);
     for (const t of ['0x9999…0000', '0x1111', '0xa9059cbb', '0x', 'transfer()', '0x11…22']) expect(find(t), t).toBeNull();

@@ -17,7 +17,7 @@ const HEX = /^0x[0-9a-fA-F]*(?:…|\.{3})?[0-9a-fA-F]*$/;
 const LEAVE = /^(pre|h[1-6])$/;
 
 function chip(hex: Hex, href?: string): Node {
-  return { type: 'element', tagName: CHIP_TAG, properties: { value: hex.value, kind: hex.kind, chain: hex.chain, href }, children: [] };
+  return { type: 'element', tagName: CHIP_TAG, properties: { value: hex.value, kind: hex.kind, chain: hex.chain, digits: hex.digits, href }, children: [] };
 }
 
 /** Turns each address or transaction written as a link or as code into a chip. Links with words of their own stay links. */
@@ -28,7 +28,7 @@ export function rehypeChips(find: (written: string) => Hex | null) {
       if (n.tagName === 'a') {
         const href = String(n.properties?.href ?? '');
         const to = readExplorerLink(href);
-        return to && HEX.test(text(n).trim()) ? chip(to, href) : n;
+        return to && HEX.test(text(n).trim()) ? chip({ ...to, digits: find(to.value)?.digits }, href) : n;
       }
       const hex = n.tagName === 'code' ? find(text(n)) : null;
       if (hex) return chip(hex);

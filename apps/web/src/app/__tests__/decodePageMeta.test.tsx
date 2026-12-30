@@ -55,7 +55,7 @@ describe('decode page metadata', () => {
     const html = renderToStaticMarkup(await DecodePage({ params }));
     expect(html).toMatch(/<header class="ph-mast ph-mast--ask">[\s\S]*<a class="ph-ask" href="#list-ask">Get a free check<\/a>[\s\S]*<\/header>/);
     expect(html).toContain('id="list-ask"');
-    expect(html).toContain('Paying out a list? We check the first one free.');
+    expect(html).toContain('Paying out a list? <span>We check the first one free.</span>');
   });
 
   it('shares the drawing where a finding has one, and shows it before the text', async () => {

@@ -53,7 +53,7 @@ export const termix: CaseFile = {
     note: 'Every dot is a wallet and every red line is a payment, read from Base.',
   },
   signals: [
-    { name: 'Paid each other', hit: group.wallets, of: group.wallets, text: 'wallets sent money to, or got it from, another one here' },
+    { name: 'Paid each other', hit: group.wallets, of: group.wallets, text: 'wallets paid, or were paid by, another one' },
     { name: 'Same funder', hit: group.wallets, of: group.wallets, text: 'wallets trace back to one custodial account' },
     { name: 'Same funding burst', hit: funding.burst.wallets, of: group.threads, text: 'first wallets got $250.00 each inside 2 h 9 min' },
     { name: 'Timing', hit: group.twinsWithin10s, of: group.pairs, text: 'twin wallets were paid within 10 seconds of each other' },

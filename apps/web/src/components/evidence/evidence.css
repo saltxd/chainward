@@ -40,11 +40,14 @@
 .press .chip .chip-go {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 0 6px;
   min-width: 0;
   padding: 2px 2px 2px 7px;
   color: var(--ev-ink);
   text-decoration: none;
+}
+.press .chip-go:has(.chip-label) {
+  flex-wrap: wrap;
 }
 .press .chip-label {
   color: var(--ev-soft);
@@ -292,6 +295,7 @@
 
 .press .lw-steps {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   margin: 0;
   padding: 0;
@@ -754,6 +758,57 @@
     grid-template-columns: 1fr 1fr;
     gap: 44px;
   }
+  .press .tw-rows li {
+    grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr);
+    align-items: start;
+    gap: 0;
+    padding: 0;
+    min-height: 94px;
+  }
+  .press .tw-rows li::before {
+    left: calc(50% - 106px);
+  }
+  .press .tw-rows li::after {
+    left: calc(50% + 104px);
+  }
+  .press .tw-wallet--left {
+    padding: 0 26px 0 0;
+    text-align: right;
+  }
+  .press .tw-wallet--right {
+    padding-left: 26px;
+  }
+  .press .tw-wallet--left::before {
+    right: -7.5px;
+    left: auto;
+  }
+  .press .tw-wallet--right::before {
+    left: -7.5px;
+  }
+  /* The rung between the two. */
+  .press .tw-rung {
+    justify-self: stretch;
+    margin: 0;
+    background: none;
+    flex-direction: column;
+    align-items: center;
+    grid-column: auto;
+    order: 0;
+    padding: 20px 14px 0;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .press .tw-rung::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    right: 9px;
+    left: 9px;
+    border-top: 1px solid var(--ev-faint);
+  }
+}
+/* Side by side the money flow needs more room than the rest: two chips, two arrows and the ring. */
+@container ev (min-width: 780px) {
   .press .mf-row {
     grid-template-columns: auto minmax(120px, 1fr) minmax(200px, 268px) minmax(120px, 1fr) auto;
     align-items: center;
@@ -808,54 +863,6 @@
   .press .mf-under {
     grid-template-columns: 1fr 1fr;
   }
-  .press .tw-rows li {
-    grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr);
-    align-items: start;
-    gap: 0;
-    padding: 0;
-    min-height: 94px;
-  }
-  .press .tw-rows li::before {
-    left: calc(50% - 106px);
-  }
-  .press .tw-rows li::after {
-    left: calc(50% + 104px);
-  }
-  .press .tw-wallet--left {
-    padding: 0 26px 0 0;
-    text-align: right;
-  }
-  .press .tw-wallet--right {
-    padding-left: 26px;
-  }
-  .press .tw-wallet--left::before {
-    right: -7.5px;
-    left: auto;
-  }
-  .press .tw-wallet--right::before {
-    left: -7.5px;
-  }
-  /* The rung between the two. */
-  .press .tw-rung {
-    justify-self: stretch;
-    margin: 0;
-    background: none;
-    flex-direction: column;
-    align-items: center;
-    grid-column: auto;
-    order: 0;
-    padding: 20px 14px 0;
-    line-height: 1.35;
-    text-align: center;
-  }
-  .press .tw-rung::before {
-    content: '';
-    position: absolute;
-    top: 12px;
-    right: 9px;
-    left: 9px;
-    border-top: 1px solid var(--ev-faint);
-  }
 }
 @container ev (min-width: 980px) {
   .press .lw-body {
@@ -865,6 +872,9 @@
   .press .lw-panel {
     grid-template-columns: minmax(0, 1fr);
     gap: 26px;
+  }
+  .press .lw-svg--wide {
+    margin-block: auto;
   }
 }
 

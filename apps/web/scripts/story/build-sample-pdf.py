@@ -27,6 +27,8 @@ html, body { margin: 0; background: #ddd3c0 !important; print-color-adjust: exac
 .press .paper { box-sizing: border-box; width: 1000px; height: 1412px; margin: 0; padding: 50px 64px 34px !important; overflow: hidden;
   display: flex; flex-direction: column; background: #ddd3c0 !important; box-shadow: none; font-size: 18px !important; line-height: 1.42; }
 .press .paper + .paper { break-before: page; }
+/* Each text size is its own cut of the font, and a PDF stores every letter of every cut. One cut will do for small text. */
+.press .paper :not(.press-display, .press-display *) { font-optical-sizing: none; }
 .press .paper > * { flex: none; }
 .press .paper h3 { margin-top: 32px; }
 .press .paper .paper-answer { margin-top: 20px; font-size: 46px; }
@@ -39,13 +41,15 @@ html, body { margin: 0; background: #ddd3c0 !important; print-color-adjust: exac
 .press .paper .ev p.ev-sub { margin-top: 6px; font-size: 21px; }
 .press .paper .lw-steps { margin-top: 0; }
 /* The panel beside the drawing, as on a wide screen: together they fill the first page. */
-.press .paper .lw-body { grid-template-columns: minmax(0, 1fr) 256px; gap: 38px; margin-top: 24px; }
+.press .paper .lw-body { grid-template-columns: minmax(0, 1fr) 316px; gap: 34px; margin-top: 24px; }
 .press .paper .lw-panel { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .press .paper .lw-plot { gap: 26px; }
 .press .paper .lw-steps { gap: 20px; }
 .press .paper .paper-top td { padding-top: 7px; padding-bottom: 7px; }
 .press .paper .lw-facts > div { padding: 7px 0; }
-.press .paper .conf-list { gap: 5px; }
+.press .paper .conf-list { gap: 4px; }
+.press .paper .conf-text { font-size: 14px; }
+.press .paper .conf p.conf-caveat { margin-top: 10px; padding-top: 8px; font-size: 15px; }
 .press .paper .ev-foot { margin-top: 12px; padding-top: 10px; }
 .press .paper .chip-copy { display: none; }
 .press .paper .chip-go { padding-right: 9px; }

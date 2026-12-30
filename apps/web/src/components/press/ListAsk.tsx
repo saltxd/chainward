@@ -7,7 +7,7 @@ export function ListAsk({ slug, recent = true }: { slug?: string; recent?: boole
   return (
     <section id="list-ask" className="list-ask" aria-labelledby="list-ask-title">
       <h2 id="list-ask-title" className="press-display">
-        Paying out a list? We check the first one free.
+        Paying out a list? <span>We check the first one free.</span>
       </h2>
       <p>
         Rewards, contests, airdrops, grants. Name the project, and before the money goes out you see which wallets on

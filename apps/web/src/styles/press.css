@@ -415,6 +415,10 @@
   margin: 0;
   font-size: clamp(30px, 4.4vw, 46px);
 }
+/* Breaks between the two sentences, not inside one. */
+.press .list-ask h2 span {
+  display: inline-block;
+}
 .list-ask > p {
   margin: 16px 0 28px;
   max-width: 34em;

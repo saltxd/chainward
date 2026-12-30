@@ -43,7 +43,9 @@ function resolveOgImageUrl(slug: string): string {
 }
 
 // Chips stand in for addresses in the text; the tag is ours, so the renderer's types don't know it.
-const CHIPS = { [CHIP_TAG]: ({ value, kind, chain, href }: WalletChipProps) => <WalletChip value={value} kind={kind} chain={chain} href={href} /> };
+const CHIPS = {
+  [CHIP_TAG]: ({ value, kind, chain, href, digits }: WalletChipProps) => <WalletChip value={value} kind={kind} chain={chain} href={href} digits={digits} />,
+};
 
 interface PageProps {
   params: Promise<{ slug: string }>;
