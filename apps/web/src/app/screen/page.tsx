@@ -92,7 +92,7 @@ export default function ScreenPage() {
                 The first check of your first list is free. The full check has one fixed price, agreed
                 before we start and paid on delivery, in USDC on Base (or USDT or USDC on BNB Chain) to the
                 ChainWard treasury. A bigger payout costs more to check, but it is never a cut of the
-                payout. No account, and no subscription unless you want us to keep watching the list after you pay.
+                payout. No account, no subscription.
               </p>
 
               <h2>Could you tie two real users together?</h2>

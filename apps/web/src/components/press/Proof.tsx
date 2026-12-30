@@ -20,7 +20,7 @@ export function RecentFindings({ except, take = 3 }: { except?: string; take?: n
   return (
     <div className="recent">
       <p className="recent-count">
-        <Link href="/decodes">{count(all.length)} findings published</Link>, each with its transactions. The latest:
+        <Link href="/decodes">{count(all.length)} findings published</Link>, all free to read. The latest:
       </p>
       <ul>
         {all

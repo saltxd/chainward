@@ -51,9 +51,14 @@ describe('sample page', () => {
   it('ends with the two things to do next, both leading to the form', () => {
     const offers = html.slice(html.indexOf('class="offers"'));
     expect(offers).toMatch(/href="#ask">Ask for the full check</);
-    expect(offers).toMatch(/href="#ask">Turn on monitoring</);
-    expect(offers).toContain('by email, Telegram or Discord');
+    expect(offers).toMatch(/href="#ask">Ask about monitoring</);
     expect(offers).toContain('Sep 22, 21:39 UTC');
+  });
+
+  // Nothing watches a payout list yet, so the page may only offer to talk about it.
+  it('does not sell monitoring as a service that is running', () => {
+    expect(text).toContain("We don't watch lists automatically yet.");
+    expect(text).not.toMatch(/turn on monitoring|we watch|paid monthly|you would have been sent/i);
   });
 
   it('says what it cannot tell, and uses no em dashes', () => {

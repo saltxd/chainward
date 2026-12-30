@@ -10,7 +10,7 @@ import './ask.css';
 
 const WISH_TEXT: Record<Wish, string> = {
   full: 'the full check',
-  watch: 'watching the list after you pay',
+  watch: 'monitoring after you pay',
 };
 
 /** How far along the request is; the closing scene's scissors follow it. */

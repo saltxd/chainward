@@ -240,21 +240,21 @@ export function SamplePage() {
           </AskButton>
         </section>
         <section>
-          <h3 className="press-display">Keep watching after you pay</h3>
+          <h3 className="press-display">After you pay</h3>
           <p>
             Linked wallets often show themselves once they are paid: the money is pooled in one address, sold, or
-            bridged out. We watch the wallets you paid and write to you by email, Telegram or Discord when it moves.
-            Paid monthly, stop when you like.
+            bridged out. We don&apos;t watch lists automatically yet. If you want yours watched, ask, and we will tell
+            you what we can do and what it costs.
           </p>
           <div className="offer-alert">
-            <span>What you would have been sent about this list, {alertAt} UTC</span>
+            <span>What the {linked.wallets}-wallet group did, {alertAt} UTC</span>
             <p>
-              {linked.ties.sameCashOut} wallets on your list just sent {dollars(flow.outUsd)} to one address, within{' '}
+              {linked.ties.sameCashOut} of its wallets sent {dollars(flow.outUsd)} to one address, within{' '}
               {flow.outSeconds} seconds. <WalletChip value={flow.to.address} chain={flow.to.chain} digits={flow.to.digits} />
             </p>
           </div>
           <AskButton placement="offer" form="#ask" wish="watch" className="press-btn press-btn--ghost">
-            Turn on monitoring
+            Ask about monitoring
           </AskButton>
         </section>
       </div>
