@@ -1,4 +1,4 @@
-import type { CaseFile, NamedAddress } from '@/cases/types';
+import type { ThreadCase, NamedAddress } from '@/cases/types';
 import { dollars } from '@/lib/money';
 import { ringOfWallets } from './threads';
 import { WalletChip } from './WalletChip';
@@ -24,7 +24,7 @@ function Leg({ usd, text }: { usd: number; text: string }) {
 }
 
 /** Where the money went, left to right: in from one account, round the group through the contract that paid it, out to one address. */
-export function MoneyFlow({ file, as: Heading = 'h2' }: { file: CaseFile; as?: 'h2' | 'h3' }) {
+export function MoneyFlow({ file, as: Heading = 'h2' }: { file: ThreadCase; as?: 'h2' | 'h3' }) {
   const { flow, linked } = file;
   return (
     <figure className="ev mf" id="money-flow">

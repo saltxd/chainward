@@ -10,9 +10,7 @@ import { ListAsk } from '@/components/press/ListAsk';
 import { AskButton } from '@/app/_home/follow';
 import { getCase } from '@/cases';
 import { CheckedAt } from '@/components/evidence/ChainBadge';
-import { LinkedWallets } from '@/components/evidence/LinkedWallets';
-import { MoneyFlow } from '@/components/evidence/MoneyFlow';
-import { Twins } from '@/components/evidence/Twins';
+import { CaseFigures } from '@/components/evidence/CaseFigures';
 import { WalletChip, type WalletChipProps } from '@/components/evidence/WalletChip';
 import { addressBook } from '@/lib/addressBook';
 import { CHIP_TAG, rehypeChips } from '@/lib/rehypeChips';
@@ -144,9 +142,7 @@ export default async function DecodePage({ params }: PageProps) {
 
           {file && (
             <div className="da-case">
-              <LinkedWallets file={file} image={existsSync(join(process.cwd(), 'public', diagramImage(slug))) ? diagramImage(slug) : undefined} />
-              <MoneyFlow file={file} />
-              <Twins file={file} />
+              <CaseFigures file={file} image={existsSync(join(process.cwd(), 'public', diagramImage(slug))) ? diagramImage(slug) : undefined} />
               <p className="da-mid">
                 Would you want to know this before you pay a list?{' '}
                 <AskButton placement="decode" className="da-mid-go">

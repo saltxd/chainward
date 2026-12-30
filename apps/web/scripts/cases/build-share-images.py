@@ -30,7 +30,7 @@ BUILD = """([shape]) => {
   const step = (i) => el('p', 'c-step c-step--' + i, el('span', '', steps[i].querySelector('.lw-when').textContent), el('b', '', steps[i].querySelector('b').textContent));
   const fact = (name, value, cls = '') => el('p', 'c-fact ' + cls, el('span', '', name), el('b', '', value));
   const money = fig.querySelector('.lw-fact--money dd').childNodes[0].textContent;
-  const card = el('div', 'ev card card--' + shape,
+  const card = el('div', 'ev card card--' + shape + ' card--' + fig.dataset.kind,
     el('div', 'c-head', el('p', 'c-program', fig.dataset.program), take('.ev-verdict'), take('.ev-sub')),
     el('div', 'c-plot', take('.lw-svg--' + shape), step(0), step(2)),
     el('div', 'c-facts', fact('Dollars flagged', money, 'is-money'), fact('Confidence', fig.querySelector('.conf-level').textContent)),
@@ -73,6 +73,13 @@ nextjs-portal { display: none; }
 .press .card--wide .c-foot { position: absolute; right: 52px; bottom: 34px; left: 52px; justify-content: space-between; }
 .press .card--wide .c-foot .ph-name { font-size: 29px; }
 .press .card--wide .checked { font-size: 19px; }
+
+/* The crowd is as wide as the headline, so the drawing stands beside it. */
+.press .card--wide.card--agents .ev-verdict { max-width: 8.6em; font-size: 43px; }
+.press .card--wide.card--agents .c-head { width: 400px; }
+.press .card--wide.card--agents .c-plot { top: 60px; right: 40px; width: 716px; }
+.press .card--wide.card--agents .c-step--0 { display: grid; top: 66px; left: 0; width: 294px; text-align: center; }
+.press .card--wide.card--agents .c-step--2 { top: 398px; right: -8px; width: 150px; }
 
 .press .card--tall { width: 1080px; height: 1350px; padding: 52px 68px 48px; }
 .press .card--tall .c-program { margin-bottom: 18px; font-size: 34px; }

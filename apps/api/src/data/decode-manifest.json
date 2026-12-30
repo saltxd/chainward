@@ -146,7 +146,9 @@
         "0x3296142323ef5fce90bec4533e8f0dc0f1a2df49",
         "0xd4d1e8f000bce71b2fe89d59989fcd2cd5128275",
         "0xa6c9ba866992cfd7fd6460ba912bfa405ada9df0",
-        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "0x7fda8679875f5ef882ecb8c3115964b14fbb477d",
+        "0x9c690c267f20c385f8a053f62bc8c7e2d4b83744"
       ]
     },
     {
@@ -1073,6 +1075,12 @@
       "four-agents-one-wallet",
       "x402-top-ten-self-funded",
       "bridgekitty-on-chain"
+    ],
+    "0x7fda8679875f5ef882ecb8c3115964b14fbb477d": [
+      "four-agents-one-wallet"
+    ],
+    "0x9c690c267f20c385f8a053f62bc8c7e2d4b83744": [
+      "four-agents-one-wallet"
     ],
     "0x43b2f01186fda9814c5f40770554ac68fd8304bd": [
       "address-poisoning-base"

@@ -54,29 +54,38 @@ export interface TwinWallet {
   sent?: Payment;
 }
 
-/** The evidence behind a published finding, for the diagrams on its page and in the sample report. */
-export interface CaseFile {
+/** What every drawing of linked wallets says beside itself, whatever shape the evidence has. */
+interface Linked {
+  verdict: string;
+  /** Who is tied together, as the line under the verdict starts: "326 wallets". */
+  who: string;
+  flaggedUsd: number;
+  flaggedText: string;
+  /** Counts for the panel, in order. */
+  facts: { name: string; value: number }[];
+  chain: ExplorerChain;
+  ties: Ties;
+  steps: { when: string; title: string; text: string; node?: NamedAddress }[];
+  note: string;
+}
+
+interface CaseCommon {
   slug: string;
   program: string;
   checks: ChainCheck[];
-  /** The whole program: what we flagged, of what. */
-  flagged: { usd: number; ofUsd: number; wallets: number; ofWallets: number };
   /** The address that identifies whoever is behind the group, for a stable operator ID. */
   operatorAnchor: string;
-  linked: {
-    verdict: string;
-    flaggedUsd: number;
-    flaggedText: string;
-    wallets: number;
-    chain: ExplorerChain;
-    ties: Ties;
-    threads: Thread[];
-    steps: { when: string; title: string; text: string; node?: NamedAddress }[];
-    note: string;
-  };
   signals: Signal[];
   /** What weakens the evidence, said where the evidence is shown. */
   caveat?: string;
+}
+
+/** Wallets that passed money along to each other: threads from one account to one address. */
+export interface ThreadCase extends CaseCommon {
+  kind: 'threads';
+  /** The whole program: what we flagged, of what. */
+  flagged: { usd: number; ofUsd: number; wallets: number; ofWallets: number };
+  linked: Linked & { wallets: number; threads: Thread[] };
   flow: {
     verdict: string;
     from: NamedAddress;
@@ -103,3 +112,43 @@ export interface CaseFile {
   };
   groups: { count: number; top: GroupRow[] };
 }
+
+/** One of several sellers that turn out to be one operation. */
+export interface Agent {
+  name: string;
+  /** Fits on a phone, four in a row. */
+  short: string;
+  address: string;
+  /** The transaction that launched its token. */
+  launch: { at: string; tx: string };
+  /** What came in, from each source of the flow, and what went out to each end of it. */
+  from: number[];
+  to: number[];
+  /** The last prize it won, and the payment that passed it to the owner. */
+  lastPrize: Payment;
+  passedOn: Payment;
+  /** All its payments to the owner: how many, and the largest. */
+  sweeps: { count: number; largest: Payment };
+}
+
+export interface FlowEnd {
+  usd: number;
+  text: string;
+  node: NamedAddress;
+}
+
+/** Sellers listed as separate businesses, with one crowd of buyers and one owner. */
+export interface AgentCase extends CaseCommon {
+  kind: 'agents';
+  linked: Linked & {
+    /** The buyers: all of them, and those that paid every agent. */
+    crowd: { wallets: number; paidAll: number };
+    owner: NamedAddress;
+  };
+  agents: Agent[];
+  flow: { verdict: string; from: FlowEnd[]; to: FlowEnd[]; rest: string };
+  proof: { verdict: string; text: string; note: string };
+}
+
+/** The evidence behind a published finding, for the diagrams on its page and in the sample report. */
+export type CaseFile = ThreadCase | AgentCase;

@@ -1,5 +1,5 @@
 import { count, dollars, wholeDollars } from '@/lib/money';
-import type { CaseFile, NamedAddress } from './types';
+import type { NamedAddress, ThreadCase } from './types';
 import data from './termix-on-chain.data.json';
 
 // Figures: scripts/cases/build-termix-case.py, which reads each payment of the group again on Base.
@@ -14,7 +14,8 @@ const ESCROW: NamedAddress = { label: 'TermiX job escrow', address: '0xc3d963E08
 
 const left = funding.usd - group.feesUsd - cashOut.usd - elsewhere.usd;
 
-export const termix: CaseFile = {
+export const termix: ThreadCase = {
+  kind: 'threads',
   slug: 'termix-on-chain',
   program: 'TermiX points program',
   checks: [
@@ -25,8 +26,10 @@ export const termix: CaseFile = {
   operatorAnchor: cashOut.address,
   linked: {
     verdict: `${wholeDollars(funding.usd)} was passed around until it looked like ${wholeDollars(group.jobsUsd)} of business.`,
+    who: `${group.wallets} wallets`,
     flaggedUsd: group.jobsUsd,
     flaggedText: `in ${count(group.jobs)} jobs, every one of them inside the group`,
+    facts: [{ name: 'Wallets in the group', value: group.wallets }],
     wallets: group.wallets,
     chain: 'base',
     ties: { wallets: group.wallets, byTransfer: group.wallets, inBurst: funding.burst.wallets, atSignup: 0, sameCashOut: cashOut.wallets },
@@ -84,5 +87,5 @@ export const termix: CaseFile = {
     text: 'Read down: each wallet pays the next one on its thread. Read across: the two side by side hired only each other. Open any payment and check it yourself.',
     rows: data.shown,
   },
-  groups: { count: data.clusters.count, top: data.clusters.top as CaseFile['groups']['top'] },
+  groups: { count: data.clusters.count, top: data.clusters.top as ThreadCase['groups']['top'] },
 };
