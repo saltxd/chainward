@@ -46,8 +46,9 @@ export default function DecodesPage() {
           </h1>
           <p className="dx-lede">
             We follow the money, check the claims, and write down what the chain
-            shows, with the transactions. We pick these ourselves, from public data. A
-            payout check we are asked for is never published.
+            shows. Most findings give the transactions, so you can check them. We pick
+            these ourselves, from public data. A payout check we are asked for is never
+            published.
           </p>
           {decodes.length > 0 && (
             <p className="dx-count">
