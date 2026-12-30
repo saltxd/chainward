@@ -21,7 +21,7 @@
 - USDC in $255,560.94 = PaymentManager $218,588.10 + prize drop $36,972.84. Out = owner $200,864.85 + ACP router $54,690.99 + PaymentManager $5.10. In equals out per wallet inside the window.
 - 1,152 distinct buyer wallets; 1,101 paid all four (99.45% of buyer spend); exactly 1 / 2 / 3 / 4 agents: 2 / 1 / 48 / 1,101.
 - Identical spend at all four agents: epoch 3 682 of 741, epoch 4 493 of 594, epoch 5 841 of 1,100.
-- Controls (epoch 5): Capminal 299 of its top 300 and Captain Dackie 99 of its top 100 are the same wallets (a different owner); eight other top-15 agents share none.
+- Controls (epoch 5): Capminal 299 of its top 300 and all 1,139 of Captain Dackie's buyers (read from the chain on 2026-12-29; the leaderboard returned Capminal's list for it) are the same wallets (a different owner address); eight other top-15 agents share none.
 
 ## Privacy and style
 

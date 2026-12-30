@@ -40,7 +40,7 @@ describe('the Four Agents case', () => {
 
   // The article is about who owns the agents, and says so about the crowd too.
   it('does not blame the owner for the buyers', () => {
-    expect(fourAgents.caveat).toContain("also hires another owner's agents");
+    expect(fourAgents.caveat).toContain("also hires agents with a different owner address");
     expect(JSON.stringify(fourAgents)).not.toMatch(/fake|fraud|wash|self-?purchas/i);
   });
 

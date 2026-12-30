@@ -65,7 +65,7 @@ export const fourAgents: AgentCase = {
     { name: 'Made together', hit: 4, of: 4, text: `tokens were launched within ${totals.launchSeconds} seconds` },
     { name: 'Same buyers', hit: crowd.paidAll, of: crowd.wallets, text: 'buyer wallets paid all four agents' },
   ],
-  caveat: "This is about the agents, not their buyers. The same crowd also hires another owner's agents.",
+  caveat: "This is about the agents, not their buyers. The same crowd also hires agents with a different owner address.",
   agents: agents.map(
     (a, i): Agent => ({
       name: a.name,
