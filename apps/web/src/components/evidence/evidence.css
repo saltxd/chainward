@@ -225,58 +225,62 @@
   fill: none;
   stroke-linecap: round;
 }
+/* Opened up and zoomed, dots and lines grow slower than the room between them: --k and --t, set by Viewer. */
+.press .lw-pin {
+  transform: scale(var(--k, 1));
+}
 .press .lw-funded {
   stroke: var(--ev-thread);
-  stroke-width: 1.1;
+  stroke-width: calc(1.1px * var(--k, 1));
 }
 .press .lw-passed {
   stroke: var(--ev-thread);
-  stroke-width: 2;
+  stroke-width: calc(2px * var(--k, 1));
 }
 .press .lw-glow {
   stroke: var(--ev-thread);
-  stroke-width: 7;
+  stroke-width: calc(7px * var(--k, 1));
   opacity: 0.16;
 }
 .press .lw-twins {
   stroke: var(--ev-soft);
-  stroke-width: 1;
+  stroke-width: calc(1px * var(--k, 1));
   opacity: 0.62;
 }
 .press .lw-cashed {
   stroke: var(--ev-hot);
-  stroke-width: 0.9;
+  stroke-width: calc(0.9px * var(--k, 1));
   opacity: 0.55;
 }
 .press .lw-wallets {
   stroke: var(--ev-ink);
-  stroke-width: 5.4;
+  stroke-width: calc(5.4px * var(--k, 1));
 }
 .press .lw-hit {
   stroke: var(--ev-hot);
-  stroke-width: 7;
+  stroke-width: calc(7px * var(--k, 1));
 }
 .press .lw-halo {
   stroke: var(--ev-ground);
-  stroke-width: 10;
+  stroke-width: calc(10px * var(--k, 1));
 }
 .press .lw-svg--tall .lw-passed {
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px * var(--k, 1));
 }
 .press .lw-svg--tall .lw-glow {
-  stroke-width: 4;
+  stroke-width: calc(4px * var(--k, 1));
 }
 .press .lw-svg--tall .lw-wallets {
-  stroke-width: 3.7;
+  stroke-width: calc(3.7px * var(--k, 1));
 }
 .press .lw-svg--tall .lw-hit {
-  stroke-width: 5;
+  stroke-width: calc(5px * var(--k, 1));
 }
 .press .lw-svg--tall .lw-halo {
-  stroke-width: 7;
+  stroke-width: calc(7px * var(--k, 1));
 }
 .press .lw-svg--tall :is(.lw-funded, .lw-cashed) {
-  stroke-width: 0.8;
+  stroke-width: calc(0.8px * var(--k, 1));
 }
 .press .lw-end {
   fill: var(--ev-ink);
@@ -389,22 +393,22 @@
 }
 .press .ag-all {
   stroke: var(--ev-ink);
-  stroke-width: 4.5;
+  stroke-width: calc(4.5px * var(--k, 1));
 }
 .press .ag-some {
   stroke: var(--ev-faint);
-  stroke-width: 4.5;
+  stroke-width: calc(4.5px * var(--k, 1));
 }
 .press .ag-svg.lw-svg--tall :is(.ag-all, .ag-some) {
-  stroke-width: 3.8;
+  stroke-width: calc(3.8px * var(--k, 1));
 }
 .press .ag-sweeps {
   stroke: var(--ev-hot);
-  stroke-width: 0.9;
+  stroke-width: calc(0.9px * var(--k, 1));
   opacity: 0.72;
 }
 .press .ag-svg.lw-svg--tall .ag-sweeps {
-  stroke-width: 0.55;
+  stroke-width: calc(0.55px * var(--k, 1));
 }
 .press .ag-name {
   fill: var(--ev-ink);
@@ -413,11 +417,11 @@
   stroke-linejoin: round;
   paint-order: stroke;
   font-family: var(--font-text);
-  font-size: 17px;
+  font-size: calc(17px * var(--t, 1));
   text-anchor: middle;
 }
 .press .ag-svg.lw-svg--tall .ag-name {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--t, 1));
 }
 
 .press .lw-panel {
@@ -471,6 +475,264 @@
   font-size: 17px;
   letter-spacing: 0;
   line-height: 1.4;
+}
+
+/* ── The drawing, opened over the whole screen ─────────────────────────── */
+.press .lx-still {
+  display: contents;
+  cursor: zoom-in;
+}
+.press .lx-go {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  padding: 7px 15px 6px 12px;
+  border: 1px solid var(--ev-rule);
+  border-radius: 2px;
+  background: none;
+  color: var(--ev-ink);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.press .lx-go:hover {
+  border-color: var(--ev-thread);
+}
+.press :is(.lx-go, .lx-tools) svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (scripting: none) {
+  .press .lx-go {
+    display: none;
+  }
+}
+html:has(dialog.lx[open]) {
+  overflow: hidden;
+}
+.press dialog.lx {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  border: 0;
+  background: var(--ev-ground);
+  color: var(--ev-ink);
+  font-size: 17px;
+  line-height: 1.4;
+  outline: 0;
+}
+.press dialog.lx[open] {
+  display: grid;
+  grid-template: 'head' auto 'room' minmax(0, 1fr) 'side' auto / minmax(0, 1fr);
+}
+.press .lx-head {
+  display: flex;
+  grid-area: head;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px 10px;
+}
+.press .lx .lx-head p {
+  margin: 0;
+  color: var(--ev-ink);
+  font-size: 21px;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.press .lx button {
+  border: 1px solid var(--ev-rule);
+  border-radius: 2px;
+  background: none;
+  color: var(--ev-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.press .lx .chip-copy {
+  border: 0;
+  color: var(--ev-faint);
+}
+/* A finger leaves its hover behind on the button it pressed. */
+@media (hover: hover) {
+  .press .lx button:hover {
+    border-color: var(--ev-thread);
+  }
+}
+.press .lx .lx-close {
+  flex: none;
+  padding: 8px 15px 7px;
+}
+.press .lx-room {
+  position: relative;
+  grid-area: room;
+  min-height: 0;
+}
+.press .lx-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.press .lx-stage:active {
+  cursor: grabbing;
+}
+.press .lx-stage:focus-visible {
+  outline: 2px solid var(--ev-thread);
+  outline-offset: -3px;
+}
+/* The part on the screen has the shape of the stage already. */
+.press .lx-stage > svg {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+}
+.press .lx-stage .lw-no {
+  display: none;
+}
+.press .lx-stage :is(.lx-opens, .lx-picked) {
+  fill: none;
+  stroke: var(--ev-ink);
+  stroke-width: 0.8;
+}
+.press .lx-stage .lx-picked {
+  stroke-width: 2;
+}
+.press .lx-tools {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  /* A column: a row would lie over the end of the drawing on a phone. */
+  display: grid;
+  gap: 6px;
+}
+.press .lx .lx-tools button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--ev-ground);
+}
+.press .lx .lx-tools button:disabled {
+  border-color: var(--ev-line);
+  color: var(--ev-faint);
+  cursor: default;
+}
+.press .lx-side {
+  display: grid;
+  grid-area: side;
+  align-content: start;
+  gap: 14px;
+  /* The same height with a card and without, so the drawing doesn't jump. */
+  height: 37dvh;
+  padding: 14px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ev-line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.press .lx-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+.press .lx-card > b {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.press .lx .lx-card p {
+  margin: 0;
+  color: var(--ev-soft);
+  font-size: 17px;
+  line-height: 1.42;
+}
+.press .lx .lx-card p a {
+  color: var(--ev-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ev-thread);
+  text-underline-offset: 3px;
+}
+.press .lx .lx-next {
+  margin-top: 3px;
+  padding: 9px 15px 8px;
+  border-color: var(--thread);
+  background: var(--thread);
+  color: #fff;
+}
+.press .lx .lx-next:hover {
+  background: var(--thread-hover);
+}
+.press .lx-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.press .lx-row > span {
+  flex: 0 0 100%;
+  color: var(--ev-faint);
+  font-size: 16px;
+}
+.press .lx .lx-row button {
+  min-height: 38px;
+  padding: 5px 12px 4px;
+  font-size: 16px;
+}
+.press .lx .lx-row--numbers button {
+  flex: 1 0 32px;
+  max-width: 44px;
+  padding-inline: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.press .lx .lx-row button[aria-pressed='true'] {
+  border-color: var(--ev-ink);
+  background: var(--ev-ink);
+  color: var(--ev-ground);
+}
+@media (min-width: 760px) and (min-height: 420px), (orientation: landscape) {
+  .press dialog.lx[open] {
+    grid-template: 'room head' auto 'room side' minmax(0, 1fr) / minmax(0, 1fr) clamp(264px, 30vw, 372px);
+  }
+  .press .lx-head,
+  .press .lx-side {
+    border-left: 1px solid var(--ev-line);
+  }
+  .press .lx-head {
+    padding: 20px 22px 14px;
+  }
+  .press .lx .lx-head p {
+    font-size: clamp(20px, 2.1vw, 27px);
+  }
+  .press .lx-side {
+    height: auto;
+    gap: 18px;
+    padding: 6px 22px 24px;
+    border-top: 0;
+  }
+}
+@media print {
+  .press .lx-go {
+    display: none;
+  }
 }
 
 /* ── Confidence ────────────────────────────────────────────────────────── */

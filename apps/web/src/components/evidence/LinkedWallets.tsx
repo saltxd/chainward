@@ -4,11 +4,11 @@ import { count, wholeDollars } from '@/lib/money';
 import { AGENTS_TALL, AGENTS_WIDE, drawAgents } from './agents';
 import { ChainBadge, CheckedAt } from './ChainBadge';
 import { ConfidenceBlock } from './ConfidenceBlock';
-import { TALL, WIDE, drawThreads, type Thread } from './threads';
+import { LookCloser } from './LookCloser';
+import { spotsOf } from './spots';
+import { TALL, WIDE, drawThreads, type Shape, type Thread } from './threads';
 import { WalletChip } from './WalletChip';
 import './evidence.css';
-
-type Shape = 'wide' | 'tall';
 
 /** The number of a step, beside the part of the tall drawing it tells. */
 const mark = (n: number, [x, y]: [number, number]) => (
@@ -31,7 +31,7 @@ function Threads({ threads, shape, label }: { threads: Thread[]; shape: Shape; l
       <path className="lw-halo" d={d.cashedWallets} />
       <path className="lw-hit" d={d.cashedWallets} />
       {[d.account, d.collector].map(([x, y]) => (
-        <g key={`${x} ${y}`}>
+        <g key={`${x} ${y}`} className="lw-pin" style={{ transformOrigin: `${x}px ${y}px` }}>
           <circle className="lw-end-halo" cx={x} cy={y} r={shape === 'tall' ? 13 : 17} />
           <circle className="lw-end" cx={x} cy={y} r={shape === 'tall' ? 7 : 9} />
         </g>
@@ -60,7 +60,7 @@ function Agents({ file, shape, label }: { file: AgentCase; shape: Shape; label: 
       {d.agents.map(([x, y], i) => {
         const agent = file.agents[i]!;
         return (
-          <g key={agent.address}>
+          <g key={agent.address} className="lw-pin" style={{ transformOrigin: `${x}px ${y}px` }}>
             <circle className="lw-end-halo" cx={x} cy={y} r={tall ? 9 : 11} />
             <circle className="lw-end" cx={x} cy={y} r={tall ? 4.5 : 5.5} />
             <text className="ag-name" x={x} y={y - (tall ? 17 : 20)}>
@@ -69,8 +69,10 @@ function Agents({ file, shape, label }: { file: AgentCase; shape: Shape; label: 
           </g>
         );
       })}
-      <circle className="lw-end-halo" cx={d.owner[0]} cy={d.owner[1]} r={tall ? 13 : 17} />
-      <circle className="lw-end" cx={d.owner[0]} cy={d.owner[1]} r={tall ? 7 : 9} />
+      <g className="lw-pin" style={{ transformOrigin: `${d.owner[0]}px ${d.owner[1]}px` }}>
+        <circle className="lw-end-halo" cx={d.owner[0]} cy={d.owner[1]} r={tall ? 13 : 17} />
+        <circle className="lw-end" cx={d.owner[0]} cy={d.owner[1]} r={tall ? 7 : 9} />
+      </g>
       {tall ? (
         <>
           {mark(1, [f.width - 14, 24])}
@@ -131,8 +133,10 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
               </li>
             ))}
           </ol>
-          <Drawing file={file} shape="wide" label={summary} />
-          <Drawing file={file} shape="tall" label={summary} />
+          <LookCloser finding={file.slug} verdict={linked.verdict} {...spotsOf(file)}>
+            <Drawing file={file} shape="wide" label={summary} />
+            <Drawing file={file} shape="tall" label={summary} />
+          </LookCloser>
           <ul className="lw-key">
             {KEYS[file.kind].map(([mark, text]) => (
               <li key={mark}>

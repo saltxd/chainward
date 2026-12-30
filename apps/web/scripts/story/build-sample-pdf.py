@@ -51,7 +51,7 @@ html, body { margin: 0; background: #ddd3c0 !important; print-color-adjust: exac
 .press .paper .conf-text { font-size: 14px; }
 .press .paper .conf p.conf-caveat { margin-top: 10px; padding-top: 8px; font-size: 15px; }
 .press .paper .ev-foot { margin-top: 12px; padding-top: 10px; }
-.press .paper .chip-copy { display: none; }
+.press .paper :is(.chip-copy, .lx-go) { display: none; }
 .press .paper .chip-go { padding-right: 9px; }
 .paper .sheet-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid #1b1815; font-size: 16px; line-height: 1.45; color: #5b5142; }
 .sheet-foot b { font-weight: 600; color: #1b1815; }
