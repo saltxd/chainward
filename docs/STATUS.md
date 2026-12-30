@@ -47,7 +47,7 @@ Domain chainward.ai, API api.chainward.ai, code github.com/saltxd/chainward.
 | `/mcp` | The hosted MCP server (Streamable HTTP, no key) |
 | `/api/public/agents`, `/api/public/decodes`, `/api/observatory`, `/api/digest`, `/api/x402`, `/api/set-and-earn`, `/api/health`, `/api/telemetry` | Public |
 | `/api/payments`, `/api/brief` | Orders for paid briefs |
-| `/api/screen/requests` | The home page form: a program asking for a first check |
+| `/api/screen/requests` | The home page form: a program asking for a first check. Saved in `screen_requests` for a year, then posted to the ops channel |
 | `/api/webhooks` | Alchemy address-activity webhooks, signature checked |
 | `/api/near` | `POST /authorize` signs a verdict for the NEAR payment guard; answers 503 until its signing key is configured |
 
@@ -78,7 +78,7 @@ Private workspace packages: `common`, `db`, `decode`, `indexer`, `intelligence-l
 
 ## Data
 
-TimescaleDB through Drizzle. 28 numbered migrations in `packages/db/src/migrations/`, applied in order by the chart's pre-upgrade hook and tracked in `schema_migrations`.
+TimescaleDB through Drizzle. 29 numbered migrations in `packages/db/src/migrations/`, applied in order by the chart's pre-upgrade hook and tracked in `schema_migrations`.
 
 ## Build and deploy
 

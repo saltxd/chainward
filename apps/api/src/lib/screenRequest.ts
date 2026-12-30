@@ -54,8 +54,11 @@ const WHERE: Record<ReplyContact['method'], string> = {
   unsaid: 'X or Telegram, they did not say: ask there before sending anything private',
 };
 
+/** What our own copy says: null when this request could not be saved, so the message is all there is of it. */
+type Saved = { missed: number } | null;
+
 /** The ops message for one request. `mentionId` is the Discord user to ping; without it nobody is. */
-export function screenRequestPayload(request: ScreenRequest, mentionId?: string): DiscordPayload {
+export function screenRequestPayload(request: ScreenRequest, mentionId?: string, saved: Saved = { missed: 0 }): DiscordPayload {
   const ping = mentionId && /^\d{15,22}$/.test(mentionId) ? mentionId : null;
   return {
     content: [
@@ -63,6 +66,8 @@ export function screenRequestPayload(request: ScreenRequest, mentionId?: string)
       `**Program:** ${inlineCode(request.program)}`,
       `**Answer to:** ${inlineCode(request.contact)} _(${WHERE[request.contactMethod]})_`,
       ...(request.about ? [`**Also asked about:** ${WISHES[request.about]}`] : []),
+      ...(saved ? [] : ['⚠️ Not saved in our database: this message is the only copy.']),
+      ...(saved?.missed ? [`⚠️ ${saved.missed} earlier never reached this channel. Look in screen_requests.`] : []),
     ].join('\n'),
     allowed_mentions: ping ? { parse: [], users: [ping] } : { parse: [] },
   };

@@ -22,6 +22,9 @@ vi.mock('../lib/redis.js', () => {
   return { getRedis: () => redis };
 });
 
+const store = vi.hoisted(() => ({ keep: vi.fn(), told: vi.fn() }));
+vi.mock('../lib/screenRequestStore.js', () => ({ keepScreenRequest: store.keep, markScreenRequestTold: store.told }));
+
 const { screenRequests } = await import('../routes/screenRequests.js');
 const { handleError } = await import('../middleware/errorHandler.js');
 
@@ -44,6 +47,8 @@ const sent = () => JSON.parse(String(discord.mock.calls.at(-1)![1].body)) as { c
 beforeEach(() => {
   used.clear();
   discord.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
+  store.keep.mockReset().mockResolvedValue({ id: 7, missed: 0 });
+  store.told.mockReset().mockResolvedValue(undefined);
   vi.stubGlobal('fetch', discord);
   vi.stubEnv('DIGEST_DISCORD_WEBHOOK', 'https://discord.test/hook');
   vi.stubEnv('LEAD_DISCORD_USER_ID', ID);
@@ -112,6 +117,46 @@ describe('POST /api/screen/requests', () => {
     for (let i = 0; i < 40; i++) expect((await ask(good, `198.51.100.${i}`)).status).toBe(200);
     expect((await ask(good, '198.51.100.99')).status).toBe(429);
     expect(discord).toHaveBeenCalledTimes(40);
+  });
+});
+
+describe('our own copy', () => {
+  it('is saved before anybody is told, and marked once Discord took it', async () => {
+    discord.mockImplementation(async () => {
+      expect(store.keep).toHaveBeenCalledWith({ program: 'Example Points', contact: 'ops@example.org', contactMethod: 'email' });
+      expect(store.told).not.toHaveBeenCalled();
+      return new Response(null, { status: 204 });
+    });
+    expect((await ask(good)).status).toBe(200);
+    expect(store.told).toHaveBeenCalledWith({ id: 7, missed: 0 });
+    expect(sent().content).not.toContain('⚠️');
+  });
+
+  it('stays unmarked when Discord refuses the message', async () => {
+    discord.mockResolvedValue(new Response(null, { status: 500 }));
+    expect((await ask(good)).status).toBe(502);
+    expect(store.keep).toHaveBeenCalledTimes(1);
+    expect(store.told).not.toHaveBeenCalled();
+  });
+
+  it('missing does not cost us the request: the message says it is the only one', async () => {
+    store.keep.mockResolvedValue(null);
+    expect((await ask(good)).status).toBe(200);
+    expect(sent().content).toContain('`Example Points`');
+    expect(sent().content).toContain('this message is the only copy');
+    expect(store.told).not.toHaveBeenCalled();
+  });
+
+  it('says how many earlier ones nobody was told about', async () => {
+    store.keep.mockResolvedValue({ id: 8, missed: 2 });
+    await ask(good);
+    expect(sent().content).toContain('2 earlier never reached this channel');
+  });
+
+  it('holds no bots and no refused requests', async () => {
+    await ask({ ...good, website: 'https://spam.example' });
+    await ask({ ...good, program: ' ' });
+    expect(store.keep).not.toHaveBeenCalled();
   });
 });
 
