@@ -6,9 +6,9 @@
 
 On-chain checks before money goes out, on Base and BNB Chain.
 
-- **Payout lists.** A program that pays points, an airdrop or trading rewards sends its list of wallets first, and gets back the groups of linked wallets with the transactions behind them. The first check is free; it is asked for on the home page or by email, and run with `pnpm payout:screen`.
+- **Payout lists.** A program that pays points, an airdrop or trading rewards sends its list of wallets first, and gets back the groups of linked wallets with the transactions behind them. The first check is free; it is asked for on the home page or by email, and run with `pnpm payout:screen`. `pnpm payout:watch` looks at the same list after the payout (internal; the site only offers to talk about monitoring).
 - **Checks with a verdict.** Paste an address and get Pay, Hold or Unknown, with the one fact behind the verdict and the one limit of the check. Free on the site; agents pay per call over x402.
-- **Decodes.** 37 published investigations at chainward.ai/decodes, each measured from chain data and opening with a plain-English box.
+- **Decodes.** 38 published investigations at chainward.ai/decodes, each measured from chain data and opening with a plain-English box.
 - **Monitoring.** The original dashboard: register agent wallets, index their transactions, and alert on Discord, Telegram or a webhook.
 
 Domain chainward.ai, API api.chainward.ai, code github.com/saltxd/chainward.
