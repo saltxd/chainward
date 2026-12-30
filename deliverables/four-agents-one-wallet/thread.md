@@ -33,5 +33,5 @@ The dashboards show 5,076 unique buyers. The four leaderboards list 1,152 distin
 4. (169)
 
 ```text
-What we could not show: who funds that crowd. The same wallets also hire another owner's agents, so the overlap is not proof this owner runs them. chainward.ai/decodes/four-agents-one-wallet?ref=cw1029
+What we could not show: who funds that crowd. The same wallets also hire agents with a different owner address, so the overlap is not proof this owner runs them. chainward.ai/decodes/four-agents-one-wallet?ref=cw1029
 ```
