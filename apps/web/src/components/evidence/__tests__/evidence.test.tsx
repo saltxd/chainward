@@ -1,9 +1,12 @@
 import ReactMarkdown from 'react-markdown';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { fourAgents } from '@/cases/four-agents-one-wallet';
 import { termix } from '@/cases/termix-on-chain';
 import { addressBook } from '@/lib/addressBook';
 import { CHIP_TAG, rehypeChips } from '@/lib/rehypeChips';
+import { AGENTS_TALL, AGENTS_WIDE, FLOW_TALL, FLOW_WIDE, drawAgents, drawFlow } from '../agents';
+import { CaseFigures } from '../CaseFigures';
 import { LinkedWallets } from '../LinkedWallets';
 import { MoneyFlow } from '../MoneyFlow';
 import { TALL, WIDE, drawThreads, ringOfWallets, spindle } from '../threads';
@@ -103,5 +106,52 @@ describe('the figures', () => {
     const shown = text.match(/0x[0-9a-f]{4,6}…[0-9a-f]{4,6}/gi)!;
     const links = html.match(/class="chip-go" href="https:\/\/basescan\.org\/address\/0x[0-9a-fA-F]{40}"/g)!;
     expect(links).toHaveLength(shown.length);
+  });
+});
+
+describe('several agents, one owner', () => {
+  const sweeps = fourAgents.agents.map((a) => a.sweeps.count);
+
+  it.each([['wide', AGENTS_WIDE], ['tall', AGENTS_TALL]] as const)('has a dot for every buyer and a line for every payment to the owner, %s', (_name, f) => {
+    const d = drawAgents(fourAgents.linked.crowd, sweeps, f);
+    expect(dots(d.all)).toBe(1101);
+    expect(dots(d.all) + dots(d.some)).toBe(1152);
+    expect(d.sweeps.match(/M/g)).toHaveLength(sweeps.reduce((a, b) => a + b));
+    for (const [, x, y] of `${d.all}${d.some}`.matchAll(/M([\d.-]+) ([\d.-]+)/g)) {
+      expect(Number(x)).toBeGreaterThan(0);
+      expect(Number(x)).toBeLessThan(f.width);
+      expect(Number(y)).toBeGreaterThan(0);
+      expect(Number(y)).toBeLessThan(f.height);
+    }
+  });
+
+  it.each([['wide', FLOW_WIDE], ['tall', FLOW_TALL]] as const)('draws the money to scale, %s', (_name, f) => {
+    const d = drawFlow(fourAgents.agents, f);
+    const size = (b: { width: number; height: number }) => (f === FLOW_TALL ? b.width : b.height);
+    const all = d.agents.reduce((n, b) => n + size(b), 0);
+    expect(size(d.to[0]!) / all).toBeCloseTo(200_864.85 / 255_560.94, 2);
+    expect(size(d.from[1]!) / all).toBeCloseTo(36_972.84 / 255_560.94, 2);
+    for (const b of [...d.from, ...d.agents, ...d.to]) {
+      expect(b.x + b.width).toBeLessThanOrEqual((f === FLOW_TALL ? f.breadth : f.length) + 0.2);
+      expect(b.y + b.height).toBeLessThanOrEqual((f === FLOW_TALL ? f.length : f.breadth) + 0.2);
+    }
+  });
+
+  const html = renderToStaticMarkup(<CaseFigures file={fourAgents} />);
+  const text = plain(html);
+
+  it('say the point and the dollars in words, before the drawing', () => {
+    expect(text.indexOf('One wallet made four agents and collected $200,865 from them.')).toBeLessThan(text.indexOf('The buyers'));
+    expect(text).toContain('Four agents, likely one operator.');
+    expect(text).toContain('Dollars flagged $200,865');
+    expect(text).toContain('Confidence High');
+  });
+
+  it('link every payment and wallet they name, and claim no more than we know', () => {
+    const shown = text.match(/0x[0-9a-f]{4,6}…[0-9a-f]{4,6}/gi)!;
+    expect(html.match(/class="chip-go" href="https:\/\/basescan\.org\/address\/0x[0-9a-fA-F]{40}"/g)).toHaveLength(shown.length);
+    expect(html.match(/basescan\.org\/tx\/0x[0-9a-f]{64}"/g)!.length).toBeGreaterThanOrEqual(4 * 3);
+    expect(text).not.toMatch(/\bsaved\b|\bproves?\b|\bfraud|\bcriminal|\bscam/i);
+    expect(text).not.toContain('—');
   });
 });

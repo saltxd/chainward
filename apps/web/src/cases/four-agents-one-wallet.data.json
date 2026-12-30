@@ -1,0 +1,147 @@
+{
+ "totals": {
+  "inUsd": 255560.94,
+  "paidUsd": 218588.1,
+  "prizesUsd": 36972.84,
+  "ownerUsd": 200864.85,
+  "jobsUsd": 54690.99,
+  "backUsd": 5.1,
+  "sweeps": 99,
+  "launchSeconds": 72,
+  "lastPrize": {
+   "usd": 7374.28,
+   "longestHeldSeconds": 60,
+   "sentWithinSeconds": 30
+  }
+ },
+ "crowd": {
+  "wallets": 1152,
+  "paidAll": 1101
+ },
+ "agents": [
+  {
+   "name": "Synapse Robotics Network",
+   "address": "0x4b33758d85678ea86cd875af8caf318462268ba8",
+   "launch": {
+    "at": "2026-03-04T16:23:17Z",
+    "tx": "0x1e501a3f10401478f9c7cb9bb6f924c78cfbe0714244b334606b967c17792622"
+   },
+   "buyers": 1139,
+   "paidUsd": 54700.04,
+   "prizesUsd": 9354.56,
+   "prizes": 3,
+   "lastPrize": {
+    "usd": 1803.82,
+    "at": "2026-03-25T06:56:05Z",
+    "tx": "0x913cd94d47dc750cd66370581c62cb5fd8704bb9a6cd48f6c2cf7fcce845c202"
+   },
+   "ownerUsd": 52054.56,
+   "sweeps": 25,
+   "largestSweep": {
+    "usd": 4946.83,
+    "at": "2026-03-17T15:03:27Z",
+    "tx": "0x2364afb0665bc3b71880306b68d7a35df2b49effee6d87ee59d45eb011ced98d"
+   },
+   "lastSweep": {
+    "usd": 1803.82,
+    "at": "2026-03-25T06:57:05Z",
+    "tx": "0x8cb042f14fc9e7024a239e89b181dd8e78464faff801686ad8bd93b7255af76a"
+   },
+   "jobsUsd": 11998.84,
+   "backUsd": 1.2
+  },
+  {
+   "name": "AutoForge AI",
+   "address": "0x566c096e1e7145eda1d96d0b7d580335c6e7120a",
+   "launch": {
+    "at": "2026-03-04T16:22:05Z",
+    "tx": "0xdaa95085ded68edac84bfbef71dc57c0917def555f3d95772cd8d5ecdc2ae5e1"
+   },
+   "buyers": 1131,
+   "paidUsd": 53820.01,
+   "prizesUsd": 8055.08,
+   "prizes": 3,
+   "lastPrize": {
+    "usd": 1287.94,
+    "at": "2026-03-25T06:55:57Z",
+    "tx": "0x6c4c83fefc884fb16e452e8bca43a85021d85f834ebdf0ee86d36a186985237a"
+   },
+   "ownerUsd": 50035.09,
+   "sweeps": 29,
+   "largestSweep": {
+    "usd": 3664.19,
+    "at": "2026-03-17T15:03:09Z",
+    "tx": "0x4e03f031ab98cc128c56db774ace99bb4a37feb5537cc4eb73aa8add37803d46"
+   },
+   "lastSweep": {
+    "usd": 1287.94,
+    "at": "2026-03-25T06:56:35Z",
+    "tx": "0xaf617a8a746a68356049ab10e1cfe4b117467d931468e0a4efd34cffc272e80c"
+   },
+   "jobsUsd": 11838.7,
+   "backUsd": 1.3
+  },
+  {
+   "name": "MechaMind Protocol",
+   "address": "0x3d4f1bdbd22c8db893af3f0f15ab486b46e75aa2",
+   "launch": {
+    "at": "2026-03-04T16:22:31Z",
+    "tx": "0x856e8953754aaf97cf6e1d5c0f8c6a4a8167df22838df1ff7e51293ea984ef7f"
+   },
+   "buyers": 1142,
+   "paidUsd": 54424.01,
+   "prizesUsd": 9258.23,
+   "prizes": 3,
+   "lastPrize": {
+    "usd": 1779.12,
+    "at": "2026-03-25T06:55:59Z",
+    "tx": "0xcdc6fb8d42ab480639ea3fcedcf2eb877c8255c7c510c173266fb7cd042f571b"
+   },
+   "ownerUsd": 48834.23,
+   "sweeps": 23,
+   "largestSweep": {
+    "usd": 5335.14,
+    "at": "2026-03-17T15:03:21Z",
+    "tx": "0x78d9bf03cc923bde4b2ec5b72a827e9da9786d796ec6178459210a2c5d51bd91"
+   },
+   "lastSweep": {
+    "usd": 1779.12,
+    "at": "2026-03-25T06:56:47Z",
+    "tx": "0x5e5636aad624057561ddb3b7debb31cee23ce6f9b22853270f079625705143eb"
+   },
+   "jobsUsd": 14846.81,
+   "backUsd": 1.2
+  },
+  {
+   "name": "RoboSphere Network",
+   "address": "0xc4ac3248ac70787aebdc4ad165cae5d237057725",
+   "launch": {
+    "at": "2026-03-04T16:22:47Z",
+    "tx": "0xd1b834057994a9a01c049d60c60139d39e4a49b2ec2f27a8d6ccea372dc01b7d"
+   },
+   "buyers": 1140,
+   "paidUsd": 55644.04,
+   "prizesUsd": 10304.97,
+   "prizes": 3,
+   "lastPrize": {
+    "usd": 2503.4,
+    "at": "2026-03-25T06:56:03Z",
+    "tx": "0x920995bb78b3ad2b835c2b3d9f82ccb31b013d1c216e6f16950854ad4a177594"
+   },
+   "ownerUsd": 49940.97,
+   "sweeps": 22,
+   "largestSweep": {
+    "usd": 4725.5,
+    "at": "2026-03-17T15:03:35Z",
+    "tx": "0x9781feb211164bfced604fde21a2bbab6b6c14dc4ecbe15454c1b2af945d6606"
+   },
+   "lastSweep": {
+    "usd": 2503.4,
+    "at": "2026-03-25T06:56:57Z",
+    "tx": "0x847022dd644c999a32577a9a9d76ba443ce1087cf35e925776345b8e1f187bf7"
+   },
+   "jobsUsd": 16006.64,
+   "backUsd": 1.4
+  }
+ ]
+}

@@ -1,21 +1,13 @@
 import { Fragment } from 'react';
-import type { CaseFile, TwinWallet } from '@/cases/types';
+import type { ThreadCase, TwinWallet } from '@/cases/types';
 import type { ExplorerChain } from '@/lib/explorer';
-import { explorerUrl } from '@/lib/explorer';
 import { count, dollars, wholeDollars } from '@/lib/money';
+import { TxLink } from './TxLink';
 import { WalletChip } from './WalletChip';
 import './evidence.css';
 
 const clock = (iso: string) => iso.slice(11, 19);
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
-
-function Tx({ hash, chain, children }: { hash: string; chain: ExplorerChain; children: string }) {
-  return (
-    <a href={explorerUrl('tx', hash, chain)} target="_blank" rel="noopener noreferrer" title={hash}>
-      {children}
-    </a>
-  );
-}
 
 function Wallet({ w, chain, side }: { w: TwinWallet; chain: ExplorerChain; side: 'left' | 'right' }) {
   return (
@@ -26,9 +18,9 @@ function Wallet({ w, chain, side }: { w: TwinWallet; chain: ExplorerChain; side:
         {w.got.map((p, i) => (
           <Fragment key={p.tx}>
             {i > 0 && ', then '}
-            <Tx hash={p.tx} chain={chain}>
+            <TxLink hash={p.tx} chain={chain}>
               {dollars(p.usd)}
-            </Tx>{' '}
+            </TxLink>{' '}
             at <span className="mono">{clock(p.at)}</span>
           </Fragment>
         ))}
@@ -36,9 +28,9 @@ function Wallet({ w, chain, side }: { w: TwinWallet; chain: ExplorerChain; side:
       {w.sent && (
         <p className="tw-out">
           sent{' '}
-          <Tx hash={w.sent.tx} chain={chain}>
+          <TxLink hash={w.sent.tx} chain={chain}>
             {dollars(w.sent.usd)}
-          </Tx>{' '}
+          </TxLink>{' '}
           to the collecting wallet
         </p>
       )}
@@ -47,7 +39,7 @@ function Wallet({ w, chain, side }: { w: TwinWallet; chain: ExplorerChain; side:
 }
 
 /** The proof at arm's length: two threads of the drawing with every wallet and payment named. */
-export function Twins({ file }: { file: CaseFile }) {
+export function Twins({ file }: { file: ThreadCase }) {
   const { twins, linked } = file;
   return (
     <figure className="ev tw" id="wallet-by-wallet">

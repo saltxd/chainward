@@ -368,6 +368,57 @@
   border: 0;
   background: radial-gradient(circle, var(--ev-hot) 4.5px, transparent 5px);
 }
+.press .lw-key i.key-dot {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ev-ink);
+}
+.press .lw-key i.key-dot--some {
+  background: var(--ev-faint);
+}
+.press .lw-key i.key-sweep {
+  border-top: 1.5px solid var(--ev-hot);
+}
+
+/* Several sellers, one owner: a crowd, the agents it pays, the wallet behind them. */
+.press .ag-svg .ag-bands {
+  fill: var(--ev-ink);
+  opacity: 0.13;
+}
+.press .ag-all {
+  stroke: var(--ev-ink);
+  stroke-width: 4.5;
+}
+.press .ag-some {
+  stroke: var(--ev-faint);
+  stroke-width: 4.5;
+}
+.press .ag-svg.lw-svg--tall :is(.ag-all, .ag-some) {
+  stroke-width: 3.8;
+}
+.press .ag-sweeps {
+  stroke: var(--ev-hot);
+  stroke-width: 0.9;
+  opacity: 0.72;
+}
+.press .ag-svg.lw-svg--tall .ag-sweeps {
+  stroke-width: 0.55;
+}
+.press .ag-name {
+  fill: var(--ev-ink);
+  stroke: var(--ev-ground);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: var(--font-text);
+  font-size: 17px;
+  text-anchor: middle;
+}
+.press .ag-svg.lw-svg--tall .ag-name {
+  font-size: 13.5px;
+}
 
 .press .lw-panel {
   display: grid;
@@ -629,6 +680,153 @@
   font-weight: 600;
 }
 
+/* ── Money flow of several agents, to scale ────────────────────────────── */
+.press .af-body {
+  display: grid;
+  gap: 16px;
+  margin-top: 34px;
+}
+.press .af-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.press .af-svg--wide {
+  display: none;
+}
+.press .af-into {
+  fill: var(--ev-ink);
+  opacity: 0.2;
+}
+.press .af-into--prize {
+  fill: var(--ev-soft);
+  opacity: 0.42;
+}
+.press .af-out {
+  fill: var(--ev-thread);
+  opacity: 0.85;
+}
+.press .af-out--rest {
+  fill: var(--ev-ink);
+  opacity: 0.12;
+}
+.press .af-bar {
+  fill: var(--ev-ink);
+}
+.press .af-name {
+  fill: var(--ev-ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-anchor: middle;
+}
+.press .af-svg--tall .af-name {
+  font-size: 13px;
+}
+.press .af-ends li > span:not(.chip),
+.press .lw-fact--money dd span {
+  text-wrap: balance;
+}
+.press .af-ends {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.press .af-ends li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  color: var(--ev-soft);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.press .af-ends b {
+  color: var(--ev-ink);
+  font-size: 23px;
+  font-weight: 560;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.15;
+}
+.press .af-ends--to .is-main b {
+  color: var(--ev-money);
+}
+.press .af-ends .chip {
+  margin-top: 4px;
+}
+.press .af-ends .chip-go {
+  flex-direction: column;
+  gap: 0;
+  padding-block: 4px;
+}
+.press .af-ends .chip-out {
+  display: none;
+}
+.press .ev p.af-rest {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ev-line);
+  max-width: none;
+  font-size: 17px;
+}
+
+/* ── Agent by agent ────────────────────────────────────────────────────── */
+.press .ap-rows {
+  margin: 26px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ev-rule);
+  list-style: none;
+}
+.press .ap-rows > li {
+  display: grid;
+  gap: 12px 36px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--ev-line);
+}
+.press .ap-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.press .ap-who b {
+  font-size: 19px;
+  font-weight: 600;
+}
+.press .ap-rows dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 24px;
+  margin: 0;
+}
+.press .ap-rows dt {
+  color: var(--ev-faint);
+  font-size: 15px;
+}
+.press .ap-rows dd {
+  margin: 1px 0 0;
+  color: var(--ev-soft);
+  font-size: 16px;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.5;
+}
+.press .ap-rows a:not(.chip-go) {
+  color: var(--ev-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ev-thread);
+  text-underline-offset: 3px;
+}
+.press .ap .ap-out a {
+  color: var(--ev-money);
+}
+.press .ap .mono {
+  font-size: 0.86em;
+}
+
 /* ── Two threads, wallet by wallet ─────────────────────────────────────── */
 .press .tw-rows {
   margin: 28px 0 0;
@@ -809,6 +1007,48 @@
 }
 /* Side by side the money flow needs more room than the rest: two chips, two arrows and the ring. */
 @container ev (min-width: 780px) {
+  .press .af-body {
+    grid-template-columns: 178px minmax(0, 1fr) 178px;
+    gap: 20px;
+  }
+  .press .af-svg--wide {
+    display: block;
+  }
+  /* The last label hangs below its bar. */
+  .press .ev p.af-rest {
+    margin-top: 62px;
+  }
+  .press .af-svg--tall {
+    display: none;
+  }
+  .press .af-ends {
+    position: relative;
+    display: block;
+  }
+  .press .af-ends li {
+    position: absolute;
+    top: var(--at);
+    right: 0;
+    left: 0;
+    transform: translateY(-50%);
+  }
+  .press .af-ends--from li {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .press .af-svg--wide .af-name {
+    text-anchor: end;
+  }
+  .press .ap-rows > li {
+    grid-template-columns: 212px minmax(0, 1fr);
+  }
+  .press .ap-who {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .press .ap-rows dl {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 0.85fr);
+  }
   .press .mf-row {
     grid-template-columns: auto minmax(120px, 1fr) minmax(200px, 268px) minmax(120px, 1fr) auto;
     align-items: center;

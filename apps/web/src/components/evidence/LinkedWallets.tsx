@@ -1,20 +1,25 @@
 import { OPERATOR_TEXT, confidenceOf, operatorId } from '@/cases/confidence';
-import type { CaseFile } from '@/cases/types';
+import type { AgentCase, CaseFile } from '@/cases/types';
 import { count, wholeDollars } from '@/lib/money';
+import { AGENTS_TALL, AGENTS_WIDE, drawAgents } from './agents';
 import { ChainBadge, CheckedAt } from './ChainBadge';
 import { ConfidenceBlock } from './ConfidenceBlock';
 import { TALL, WIDE, drawThreads, type Thread } from './threads';
 import { WalletChip } from './WalletChip';
 import './evidence.css';
 
-function Threads({ threads, shape, label }: { threads: Thread[]; shape: 'wide' | 'tall'; label: string }) {
+type Shape = 'wide' | 'tall';
+
+/** The number of a step, beside the part of the tall drawing it tells. */
+const mark = (n: number, [x, y]: [number, number]) => (
+  <text x={x} y={y} className="lw-no">
+    {n}
+  </text>
+);
+
+function Threads({ threads, shape, label }: { threads: Thread[]; shape: Shape; label: string }) {
   const f = shape === 'tall' ? TALL : WIDE;
   const d = drawThreads(threads, f);
-  const mark = (n: number, [x, y]: [number, number]) => (
-    <text x={x} y={y} className="lw-no">
-      {n}
-    </text>
-  );
   return (
     <svg className={`lw-svg lw-svg--${shape}`} viewBox={`0 0 ${f.width} ${f.height}`} role="img" aria-label={label}>
       <path className="lw-funded" d={d.funded} />
@@ -42,21 +47,76 @@ function Threads({ threads, shape, label }: { threads: Thread[]; shape: 'wide' |
   );
 }
 
+function Agents({ file, shape, label }: { file: AgentCase; shape: Shape; label: string }) {
+  const tall = shape === 'tall';
+  const f = tall ? AGENTS_TALL : AGENTS_WIDE;
+  const d = drawAgents(file.linked.crowd, file.agents.map((a) => a.sweeps.count), f);
+  return (
+    <svg className={`lw-svg lw-svg--${shape} ag-svg`} viewBox={`0 0 ${f.width} ${f.height}`} role="img" aria-label={label}>
+      <path className="ag-bands" d={d.bands} />
+      <path className="ag-all" d={d.all} />
+      <path className="ag-some" d={d.some} />
+      <path className="ag-sweeps" d={d.sweeps} />
+      {d.agents.map(([x, y], i) => {
+        const agent = file.agents[i]!;
+        return (
+          <g key={agent.address}>
+            <circle className="lw-end-halo" cx={x} cy={y} r={tall ? 9 : 11} />
+            <circle className="lw-end" cx={x} cy={y} r={tall ? 4.5 : 5.5} />
+            <text className="ag-name" x={x} y={y - (tall ? 17 : 20)}>
+              {tall ? agent.short : agent.name}
+            </text>
+          </g>
+        );
+      })}
+      <circle className="lw-end-halo" cx={d.owner[0]} cy={d.owner[1]} r={tall ? 13 : 17} />
+      <circle className="lw-end" cx={d.owner[0]} cy={d.owner[1]} r={tall ? 7 : 9} />
+      {tall ? (
+        <>
+          {mark(1, [f.width - 14, 24])}
+          {mark(2, [f.width - 8, f.agents + 34])}
+          {mark(3, [d.owner[0] + 34, d.owner[1] + 6])}
+        </>
+      ) : null}
+    </svg>
+  );
+}
+
+function Drawing({ file, shape, label }: { file: CaseFile; shape: Shape; label: string }) {
+  return file.kind === 'agents' ? (
+    <Agents file={file} shape={shape} label={label} />
+  ) : (
+    <Threads threads={file.linked.threads} shape={shape} label={label} />
+  );
+}
+
+const KEYS: Record<CaseFile['kind'], [string, string][]> = {
+  threads: [
+    ['key-pay', 'Paid the next wallet'],
+    ['key-twin', 'Hired only each other, most paid seconds apart'],
+    ['key-hit', 'Cashed out to the one address'],
+  ],
+  agents: [
+    ['key-dot', 'A buyer that paid all four agents'],
+    ['key-dot key-dot--some', 'A buyer that skipped at least one'],
+    ['key-sweep', 'One payment to the owner'],
+  ],
+};
+
 /**
- * Why a group of wallets is really one operator, in one picture: threads of payments that leave one
- * account and gather at one address. The verdict and the dollars stand in words above it, so nobody
- * has to read the drawing to get the point.
+ * Why wallets or sellers that look separate are really one operator, in one picture. The verdict and
+ * the dollars stand in words above it, so nobody has to read the drawing to get the point.
  */
 export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseFile; image?: string; as?: 'h2' | 'h3' }) {
   const { linked, signals, checks, caveat } = file;
   const level = confidenceOf(linked.ties);
   const summary = `${linked.steps.map((s) => `${s.when}: ${s.title}. ${s.text}`).join(' ')}`;
   return (
-    <figure className="ev lw" id="linked-wallets" data-program={file.program}>
+    <figure className="ev lw" id="linked-wallets" data-program={file.program} data-kind={file.kind}>
       <figcaption className="ev-head">
         <Heading className="ev-verdict press-display">{linked.verdict}</Heading>
         <p className="ev-sub">
-          {linked.wallets} wallets, {OPERATOR_TEXT[level]}.
+          {linked.who}, {OPERATOR_TEXT[level]}.
         </p>
       </figcaption>
       <div className="lw-body">
@@ -71,18 +131,14 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
               </li>
             ))}
           </ol>
-          <Threads threads={linked.threads} shape="wide" label={summary} />
-          <Threads threads={linked.threads} shape="tall" label={summary} />
+          <Drawing file={file} shape="wide" label={summary} />
+          <Drawing file={file} shape="tall" label={summary} />
           <ul className="lw-key">
-            <li>
-              <i className="key-pay" /> Paid the next wallet
-            </li>
-            <li>
-              <i className="key-twin" /> Hired only each other, most paid seconds apart
-            </li>
-            <li>
-              <i className="key-hit" /> Cashed out to the one address
-            </li>
+            {KEYS[file.kind].map(([mark, text]) => (
+              <li key={mark}>
+                <i className={mark} /> {text}
+              </li>
+            ))}
           </ul>
         </div>
         <div className="lw-panel">
@@ -94,10 +150,12 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
                 <span>{linked.flaggedText}</span>
               </dd>
             </div>
-            <div>
-              <dt>Wallets in the group</dt>
-              <dd>{count(linked.wallets)}</dd>
-            </div>
+            {linked.facts.map((f) => (
+              <div key={f.name}>
+                <dt>{f.name}</dt>
+                <dd>{count(f.value)}</dd>
+              </div>
+            ))}
             <div>
               <dt>Chain</dt>
               <dd>
