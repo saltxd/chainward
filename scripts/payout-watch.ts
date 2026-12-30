@@ -39,7 +39,7 @@ import { jsonRpcResult } from '../packages/decode/src/data-fetch.js';
 import { parsePayoutList } from '../packages/decode/src/payout-screen.js';
 import { HEALTHY, OUTAGE_SEC, WatchHealth, type HealthState } from '../packages/decode/src/payout-watch-health.js';
 import { payoutWatchSource, type WatchNode } from '../packages/decode/src/payout-watch-sources.js';
-import { WATCH_MIN_WALLETS, WATCH_OTHERS_HOURS, WATCH_WINDOW_MIN, advance, countable, renderPayoutWatch, verdict, type WatchState, type WatchToken } from '../packages/decode/src/payout-watch.js';
+import { WATCH_MIN_WALLETS, WATCH_OTHERS_HOURS, WATCH_WINDOW_MIN, advance, countable, follow, renderPayoutWatch, verdict, type WatchState, type WatchToken } from '../packages/decode/src/payout-watch.js';
 
 /** Keyless nodes that gave the true answer for a known payment and a whole list of senders, with the widest range each takes (measured 2026-12-29). */
 const NODES: Record<RiskChainId, WatchNode[]> = {
@@ -48,7 +48,7 @@ const NODES: Record<RiskChainId, WatchNode[]> = {
     { url: 'https://base-rpc.publicnode.com', logChunkBlocks: 9_000, senders: 4_000, gapMs: 1_000 },
     { url: 'https://base.public.blockpi.network/v1/rpc/public', logChunkBlocks: 5_000, senders: 4_000, gapMs: 1_000 },
     // Slow, but the only other one with months-old blocks.
-    { url: 'https://8453.rpc.thirdweb.com', logChunkBlocks: 1_000, senders: 4_000, gapMs: 2_000 },
+    { url: 'https://8453.rpc.thirdweb.com', logChunkBlocks: 1_000, senders: 4_000, gapMs: 2_000, spare: true },
   ],
   bsc: [
     { url: 'https://56.rpc.thirdweb.com', logChunkBlocks: 1_000, senders: 1_000, gapMs: 2_000 },
@@ -208,20 +208,30 @@ async function main(): Promise<void> {
     let fresh = 0;
     for (let first = state.to.block + 1; first <= end; first = state.to.block + 1) {
       const last = Math.min(end, first + piece - 1);
-      const sent = countable(await source.sentBy(wallets, all, first, last), all);
-      const next = await advance(state, sent, { block: last, at: await source.timeOf(last) }, {
+      const sentFrom = async (addresses: string[], from: number) => countable(await source.sentBy(addresses, all, Math.max(first, from), last), all);
+      const to = { block: last, at: await source.timeOf(last) };
+      const sent = await sentFrom(wallets, first);
+      const { onward, between } = await follow(state.between ?? [], sent, {
+        listed,
+        ignore: new Set([...ignored!, ...state.findings.map((f) => f.to)]),
+        to,
+        blocksAMinute: Math.ceil(60 / tip.secondsPerBlock),
+        sentBy: sentFrom,
+      });
+      const theirs = new Set([...wallets, ...between.filter((b) => b.wallet !== null).map((b) => b.address)]);
+      const next = await advance({ ...state, between }, [...sent, ...onward], to, {
         listed,
         windowSec: windowMin * 60,
         minWallets,
         ignore: new Set(ignored),
-        destination: (g) =>
-          source.destination(g, listed, all, WATCH_OTHERS_HOURS * 3600, end).catch((err: unknown) => {
-            console.error(`payout-watch: could not check who else paid ${g.to}: ${words(err)}`);
+        destinations: (gatherings) =>
+          source.destinations(gatherings, theirs, all, WATCH_OTHERS_HOURS * 3600, end).catch((err: unknown) => {
+            console.error(`payout-watch: could not check who else paid ${gatherings.map((g) => g.to).join(', ')}: ${words(err)}`);
             throw err;
           }),
       });
       const says = next.fresh.map((f) => `${verdict(f, wallets.length, all)} ${riskChainAddressUrl(chain, f.to)}`);
-      console.log(`blocks ${first} to ${last} (up to ${utc(next.state.to.at)}): ${sent.length} payments from the list, ${next.fresh.length} new`);
+      console.log(`blocks ${first} to ${last} (up to ${utc(next.state.to.at)}): ${sent.length} payments from the list, ${onward.length} passed on, ${next.fresh.length} new`);
       says.forEach((s) => console.log(s));
       // Before anything is saved: a message that fails to go out is new again next time.
       if (values.notify && says.length > 0) await notify(says);

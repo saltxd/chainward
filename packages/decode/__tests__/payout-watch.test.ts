@@ -6,9 +6,11 @@ import {
   countable,
   duration,
   findGatherings,
+  follow,
   renderPayoutWatch,
   verdict,
   type Destination,
+  type GoBetween,
   type WatchState,
   type WatchToken,
   type WatchTransfer,
@@ -83,17 +85,85 @@ it('skips dollar payments under $1, as the list check does, but no other token b
   expect(countable(rows, [USDC, USDT, PTS]).map((t) => t.from)).toEqual([2, 4].map(a));
 });
 
+describe('follow', () => {
+  const between = (i: number) => a(0x500 + i);
+  /** Everything other wallets sent, on a chain with a block a second. */
+  const run = (sent: WatchTransfer[], others: WatchTransfer[], opts: { known?: GoBetween[]; at?: number; ignore?: string[] } = {}) => {
+    const at = opts.at ?? 1_000;
+    const asked: string[][] = [];
+    const sentBy = async (addresses: string[], from: number) => {
+      asked.push(addresses);
+      return others.filter((t) => addresses.includes(t.from) && t.block >= from && t.block <= at);
+    };
+    return follow(opts.known ?? [], sent, { listed, ignore: new Set(opts.ignore), to: { block: at, at: T0 + at }, blocksAMinute: 60, sentBy }).then((r) => ({ ...r, asked }));
+  };
+  const toOwn = (count: number, start = 0) => Array.from({ length: count }, (_, i) => pay(i + 1, start + i, { to: between(i + 1) }));
+  const passOn = (count: number, start: number) => Array.from({ length: count }, (_, i) => pay(0x501 + i, start + i));
+
+  it('finds wallets that each went through one of their own', async () => {
+    const sent = toOwn(5);
+    const { onward } = await run(sent, passOn(5, 100));
+    expect(findGatherings(sent, listed, rule)).toEqual([]);
+    const [g] = findGatherings([...sent, ...onward], listed, rule);
+    expect(g).toMatchObject({ to: COLLECTOR, wallets: [1, 2, 3, 4, 5].map(a) });
+    expect(g!.transfers[0]).toMatchObject({ from: between(1), by: a(1), byTx: sent[0]!.tx });
+  });
+
+  it('counts a wallet once when it paid both directly and through another', async () => {
+    const sent = [...toOwn(4), pay(1, 50)];
+    const { onward } = await run(sent, passOn(4, 100));
+    expect(findGatherings([...sent, ...onward], listed, rule)).toEqual([]);
+  });
+
+  it('does not count what an address sent before it was paid', async () => {
+    expect((await run(toOwn(5, 500), passOn(5, 100))).onward).toEqual([]);
+  });
+
+  it('keeps following into the next look, for a day', async () => {
+    const one = await run(toOwn(5), []);
+    expect(one.onward).toEqual([]);
+    expect((await run([], passOn(5, 2_000), { known: one.between, at: 3_000 })).onward).toHaveLength(5);
+    const late = await run([], passOn(5, 100_000), { known: one.between, at: 101_000 });
+    expect([late.onward, late.between, late.asked]).toEqual([[], [], []]);
+  });
+
+  it('follows nobody that two listed wallets paid, also when the second came later', async () => {
+    const shop = between(1);
+    const both = await run([pay(1, 0, { to: shop }), pay(2, 1, { to: shop })], [pay(0x501, 50)]);
+    expect([both.onward, both.asked]).toEqual([[], []]);
+    const one = await run([pay(1, 0, { to: shop })], []);
+    const two = await run([pay(2, 1_500, { to: shop })], [pay(0x501, 1_600)], { known: one.between, at: 2_000 });
+    expect([two.onward, two.asked]).toEqual([[], []]);
+    // It stays nobody's go-between when only the first wallet pays it again.
+    expect((await run([pay(1, 2_100, { to: shop })], [pay(0x501, 2_200)], { known: two.between, at: 2_500 })).onward).toEqual([]);
+  });
+
+  it('leaves out an address that pays many, and reads no more of one that never stops', async () => {
+    const shop = Array.from({ length: 11 }, (_, i) => pay(0x501, 100 + i, { to: a(0x900 + i) }));
+    expect((await run(toOwn(1), shop)).onward).toEqual([]);
+    const pool = Array.from({ length: 30 }, (_, i) => pay(0x501, 950 + i));
+    const { onward, asked } = await run(toOwn(2), [...pool, pay(0x502, 200)]);
+    expect(onward.map((t) => t.by)).toEqual([a(2)]);
+    expect(asked.at(-1)).toEqual([between(2)]);
+  });
+
+  it('does not follow listed wallets or addresses told to ignore', async () => {
+    const sent = [pay(1, 0, { to: a(2) }), pay(3, 0, { to: between(3) })];
+    expect((await run(sent, [pay(2, 5), pay(0x503, 5)], { ignore: [between(3)] })).asked).toEqual([]);
+  });
+});
+
 describe('advance', () => {
   const start: WatchState = { from: { block: 0, at: T0 }, to: { block: -1, at: T0 }, transfers: [], findings: [] };
   const own: Destination = { isContract: false, otherSenders: 0 };
   const go = (state: WatchState, sent: WatchTransfer[], at: number, d: Destination | Error = own) => {
     const asked: string[] = [];
-    const destination = async (g: { to: string }) => {
-      asked.push(g.to);
+    const destinations = async (gatherings: { to: string }[]) => {
+      asked.push(...gatherings.map((g) => g.to));
       if (d instanceof Error) throw d;
-      return d;
+      return gatherings.map(() => d);
     };
-    return advance(state, sent, { block: at, at: T0 + at }, { listed, ...rule, ignore: new Set(), destination }).then((r) => ({ ...r, asked }));
+    return advance(state, sent, { block: at, at: T0 + at }, { listed, ...rule, ignore: new Set(), destinations }).then((r) => ({ ...r, asked }));
   };
 
   it('says a finding once, and again only when more wallets joined', async () => {
@@ -132,8 +202,7 @@ describe('advance', () => {
 
   it('gives one address one answer, whatever hour it was paid', async () => {
     const sent = [...many(6), ...many(5, 50_000)];
-    let call = 0;
-    const r = await advance(start, sent, { block: 60_000, at: T0 + 60_000 }, { listed, ...rule, ignore: new Set(), destination: async () => ({ isContract: false, otherSenders: call++ === 0 ? 0 : 5 }) });
+    const r = await advance(start, sent, { block: 60_000, at: T0 + 60_000 }, { listed, ...rule, ignore: new Set(), destinations: async (gs) => gs.map((_, i) => ({ isContract: false, otherSenders: i === 0 ? 0 : 5 })) });
     expect(r.fresh).toEqual([]);
     expect(r.state.findings.map((f) => f.kind)).toEqual(['shared']);
   });
@@ -168,6 +237,12 @@ describe('words', () => {
     for (const kind of ['contract', 'shared', 'unchecked'] as const) expect(say(kind), kind).not.toMatch(/suspected/i);
   });
 
+  it('says when the money went through another wallet', () => {
+    const via = (n: number) => verdict({ ...g, transfers: g.transfers.map((t, i) => (i < n ? { ...t, from: a(0x500 + i), by: t.from, byTx: '0xfeed' } : t)), kind: 'suspected', destination: null }, 1200, [USDC]);
+    expect(via(5)).toContain('to one address within 40 seconds, each through another wallet. Suspected');
+    expect(via(2)).toContain('within 40 seconds, 2 of them through another wallet. Suspected');
+  });
+
   it('adds up dollar tokens of different sizes, and keeps other tokens apart', () => {
     expect(amountText([pay(1, 0), pay(2, 0, { token: USDT, raw: '2500000000000000000' }), pay(3, 0, { token: PTS, raw: '1200000000000000000000' })], [USDC, USDT, PTS])).toBe('$12.50 and 1,200.00 PTS');
   });
@@ -183,6 +258,8 @@ describe('words', () => {
     expect(md).toContain('The list pays these wallets 500.00 in all. That is the amount at risk.');
     expect(md).toContain(`(tx/${g.transfers[0]!.tx})`);
     expect(md).not.toMatch(/saved|—/);
+    const through = renderPayoutWatch({ ...report, findings: [{ ...g, transfers: g.transfers.map((t) => ({ ...t, from: a(0x501), by: a(1), byTx: '0xfeed' })), kind: 'suspected', destination: { isContract: false, otherSenders: 0 } }] });
+    expect(through).toContain(`| ${a(1)} through ${a(0x501)} | $10.00 | [0xfeed…](tx/0xfeed), then [`);
     expect(renderPayoutWatch({ ...report, findings: [] })).toContain('No 5 wallets on the list sent to the same address within 60 minutes of each other.');
   });
 });
