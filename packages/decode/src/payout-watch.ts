@@ -149,7 +149,7 @@ export interface WatchState {
 /** A gathering keeps its first payment while it grows. */
 const findingKey = (f: Gathering): string => `${f.to}:${f.transfers[0]!.tx}`;
 
-/** Adds what the listed wallets sent up to `to`, and says which findings are new or have more wallets than before. A contract is only news once. */
+/** Adds what the listed wallets sent up to `to`, and says which findings are new, have more wallets than before, or could now be checked. A contract is only news once. */
 export async function advance(
   state: WatchState,
   sent: WatchTransfer[],
@@ -177,7 +177,12 @@ export async function advance(
   const kept = new Set(flagged.map((f) => f.to));
   return {
     state: { from: state.from, to, findings, transfers: transfers.filter((t) => kept.has(t.to) || t.at >= to.at - opts.windowSec) },
-    fresh: flagged.filter((f) => !contracts.has(f.to) && f.wallets.length > (before.get(findingKey(f))?.wallets.length ?? 0)),
+    fresh: found.filter((f) => {
+      const old = before.get(findingKey(f));
+      // Told before as "could not check": the answer is news, whatever it is.
+      if (old?.kind === 'unchecked' && f.kind !== 'unchecked') return true;
+      return f.kind !== 'shared' && !nowShared.has(f.to) && !contracts.has(f.to) && f.wallets.length > (old?.wallets.length ?? 0);
+    }),
   };
 }
 

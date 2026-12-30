@@ -149,7 +149,12 @@ describe('advance', () => {
     const one = await go(start, many(5), 100, new Error('busy'));
     expect(one.fresh.map((f) => f.kind)).toEqual(['unchecked']);
     const two = await go(one.state, [], 200);
+    expect(two.fresh.map((f) => f.kind)).toEqual(['suspected']);
     expect(two.state.findings.map((f) => f.kind)).toEqual(['suspected']);
+    // It was told, so it is also told that it was nothing.
+    const cleared = await go(one.state, [], 200, { isContract: false, otherSenders: 9 });
+    expect(cleared.fresh.map((f) => f.kind)).toEqual(['shared']);
+    expect((await go(cleared.state, [], 300)).fresh).toEqual([]);
   });
 });
 
