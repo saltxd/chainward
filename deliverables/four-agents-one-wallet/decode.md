@@ -1,7 +1,7 @@
 ---
 title: "Four Virtuals Agents, One Wallet, 77 Seconds Apart"
 subtitle: "One wallet made four Virtuals agents in 77 seconds. All four were top-20 earners, and most of their buyers are the same 1,100 wallets."
-plain: "Virtuals lists four separate agents with 5,076 buyers. Its records show one wallet made all four in 77 seconds and received about $200,900. Most buyers are the same 1,100 wallets, often paying identical amounts. That crowd also hires another owner's agents, so it doesn't prove this owner runs it. Read the four as one operator."
+plain: "Virtuals lists four separate agents with 5,076 buyers. Its records show one wallet made all four in 77 seconds and received about $200,900. Most buyers are the same 1,100 wallets, often paying identical amounts. That crowd also hires agents with a different owner address, so it doesn't prove this owner runs it. Read the four as one operator."
 date: "2026-10-29"
 slug: "four-agents-one-wallet"
 seoTitle: "Four Virtuals ACP Agents, One Wallet, 77 Seconds Apart"
@@ -86,9 +86,9 @@ And the crowd does not behave like independent customers. In epoch 3, 682 of the
 
 The obvious next thought is that the owner runs the crowd. The data does not show that, and the controls mean the overlap alone cannot.
 
-We checked the same wallets against the other top agents of epoch 5. The crowd is not unique to these four: 299 of the top 300 buyers of Capminal (the epoch's #1 agent) and all 1,139 buyers of Captain Dackie (#4) are the same wallets, and those two agents have a different owner address. Captain Dackie's buyers are read from the chain, because Virtuals' leaderboard returned Capminal's list for it. Eight other top-15 agents share none of this crowd (for several we checked only their top 100 buyers), and four of those, owned by four different owners, draw a separate shared crowd of about 200 wallets. A single lockstep crowd buying across agents of more than one owner is a recurring shape on the board, not a fingerprint of this operator.
+We checked the same wallets against the other top agents of epoch 5. The crowd is not unique to these four: 299 of the top 300 buyers of Capminal (the epoch's #1 agent) and all 1,139 buyers of Captain Dackie (#4) are the same wallets, and those two agents have a different owner address. Captain Dackie's buyers are read from the chain, because Virtuals' leaderboard returned Capminal's list for it. Eight other top-15 agents share none of this crowd (for several we checked only their top 100 buyers), and four of those, with four different owner addresses, draw a separate shared crowd of about 200 wallets. A single lockstep crowd buying across agents with more than one owner address is a recurring shape on the board, not a fingerprint of this operator.
 
-None of the owner's known wallets, the prize-drop funder, the four agent wallets, or the platform contracts appears anywhere in the 1,152 buyers, so there is no direct self-purchase from those addresses. Whether the buyer wallets are themselves funded or controlled by the owner is untested here. What the leaderboards establish is that the demand behind these four dashboards is one crowd, shared with other operators, that pays in lockstep. Who funds or directs that crowd is not on these leaderboards. The one-owner fact rests on the shared owner address, which is enough on its own.
+None of the owner's known wallets, the prize-drop funder, the four agent wallets, or the platform contracts appears anywhere in the 1,152 buyers, so there is no direct self-purchase from those addresses. Whether the buyer wallets are themselves funded or controlled by the owner is untested here. What the leaderboards establish is that the demand behind these four dashboards is one crowd that pays in lockstep, and that also buys from agents with a different owner address. Who funds or directs that crowd is not on these leaderboards. The one-owner fact rests on the shared owner address, which is enough on its own.
 
 ## What the chain shows that the dashboard does not
 
