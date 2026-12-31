@@ -31,6 +31,7 @@ export const termix: ThreadCase = {
     flaggedText: `in ${count(group.jobs)} jobs, every one of them inside the group`,
     facts: [{ name: 'Wallets in the group', value: group.wallets }],
     wallets: group.wallets,
+    jobs: group.jobs,
     chain: 'base',
     ties: { wallets: group.wallets, byTransfer: group.wallets, inBurst: funding.burst.wallets, atSignup: 0, sameCashOut: cashOut.wallets },
     threads: data.threads,

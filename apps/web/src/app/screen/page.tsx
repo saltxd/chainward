@@ -19,7 +19,7 @@ const CARD = {
   alt: 'Send the list. Get your page. A page that reads: 18,862 of 19,900 wallets were paying each other.',
 };
 const DESCRIPTION =
-  'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We find the linked (sybil) wallets, with the transactions behind each group, and any OFAC sanctions hits. The first check is free.';
+  'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We find the linked (sybil) wallets and show the transactions behind each group. The first check is free. The full check covers every wallet and any OFAC sanctions hits.';
 
 export const metadata = {
   title: SEARCH_TITLE,
@@ -65,8 +65,8 @@ export default function ScreenPage() {
             <div className="decode-prose">
               <h2>What you send</h2>
               <p>
-                The name of your project is enough to start. We read its payouts on the blockchain, or ask for the
-                list.
+                The name of your project is enough to start. We write back, and you email us the list. Already paid
+                out? The name is enough: the payouts are public.
               </p>
               <p>
                 When the list is ready, email it to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>: a CSV with one
@@ -79,10 +79,10 @@ export default function ScreenPage() {
               <p>
                 <strong>Free the first time:</strong> a page like the one above, made from your list. We always check
                 which wallets were first funded by the same wallet. We add links by timing, or by where the money ends
-                up, when we can.
+                up, when we can. A very long list can take longer, and we tell you first.
               </p>
               <p>
-                <strong>The full check, if you want it:</strong> a file with every wallet and its group, such as wallets
+                <strong>The full check, at one fixed price:</strong> a file with every wallet and its group, such as wallets
                 that share a funder, the transactions behind each link, and any wallet on the OFAC sanctions list.
               </p>
 

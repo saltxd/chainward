@@ -13,9 +13,6 @@ const WISH_TEXT: Record<Wish, string> = {
   watch: 'monitoring after you pay',
 };
 
-/** How far along the request is; the closing scene's scissors follow it. */
-export type AskStage = 0 | 1 | 2 | 3;
-
 /**
  * The one ask: who is paying out, and where to answer. It opens with a single
  * field and asks for the contact once there is a project to check; at the end of the
@@ -23,13 +20,7 @@ export type AskStage = 0 | 1 | 2 | 3;
  * a project, and "program" reads as a smart contract to many people in crypto; the field
  * keeps its old name in the API.
  */
-export function AskForm({
-  placement,
-  onStage,
-}: {
-  placement: 'hero' | 'close' | 'screen' | 'decode';
-  onStage?: (stage: AskStage) => void;
-}) {
+export function AskForm({ placement }: { placement: 'hero' | 'close' | 'screen' | 'decode' }) {
   const both = placement === 'close';
   const id = useId();
   const [program, setProgram] = useState('');
@@ -55,9 +46,6 @@ export function AskForm({
   const reply = readContact(contact, on);
   // A bare name could be an email address half typed; one that starts with @ is a name.
   const which = readContact(contact) === 'which' && (contact.trim().startsWith('@') || on !== null || error?.field === 'which');
-  const answerable = reply !== null && reply !== 'which';
-  const stage: AskStage = asked ? 3 : named && answerable ? 2 : named ? 1 : 0;
-  useEffect(() => onStage?.(stage), [stage, onStage]);
   useEffect(() => {
     if (asked && mine.current) doneRef.current?.focus();
   }, [asked]);
@@ -138,7 +126,7 @@ export function AskForm({
         <p>
           The answer goes to {asked.shown}. Have the payout list ready? Send it to{' '}
           <a href={`mailto:${CONTACT_EMAIL}?subject=Payout%20list`}>{CONTACT_EMAIL}</a>, one wallet per line, and
-          you&apos;ll have the groups within 48 hours.
+          you&apos;ll have the result within 48 hours. A very long list can take longer, and we tell you first.
         </p>
       </div>
     );
@@ -172,6 +160,7 @@ export function AskForm({
             maxLength={200}
             placeholder="Name or website"
             autoComplete="organization"
+            enterKeyHint={open ? 'next' : 'go'}
             aria-invalid={error?.field === 'program' || error?.field === 'wallet' || undefined}
             aria-describedby={error?.field === 'program' || error?.field === 'wallet' ? `${id}-error` : undefined}
             onChange={(e) => {
@@ -195,6 +184,7 @@ export function AskForm({
               autoComplete="email"
               autoCapitalize="off"
               spellCheck={false}
+              enterKeyHint="send"
               aria-invalid={error?.field === 'contact' || undefined}
               aria-describedby={error?.field === 'contact' ? `${id}-error` : undefined}
               onChange={(e) => {

@@ -1,1001 +1,2633 @@
-/* The home page (app/page.tsx). Colours and the shared parts (masthead, check form,
-   record) come from press.css. Scoped to .press.night. */
+/* The home page, scoped to .press.deep. It has the look of the investigations (styles/press.css): black,
+   bone, and one red, for linked money and for the one button. It stays dark in light mode too.
 
-.press.night {
-  overflow-x: clip;
-  /* The page runs under the browser's side bar on phones that have one; the words stay clear of it. */
-  --sl: env(safe-area-inset-left, 0px);
-  --sr: env(safe-area-inset-right, 0px);
-}
-.night .press-wrap {
-  padding-left: calc(40px + var(--sl));
-  padding-right: calc(40px + var(--sr));
-}
-.night a:focus-visible,
-.night summary:focus-visible,
-.night button:focus-visible {
-  outline: 2px solid var(--oxblood);
-  outline-offset: 4px;
-}
+   Three layouts: `tall` (a phone held upright, a tablet), `low` (a phone on its side) and `wide`
+   (a laptop). --shape tells the live field which one this window gets, so the two never disagree.
 
-/* ── Pictures and loops ─────────────────────────────────────────────────── */
-.night .film {
-  position: absolute;
-  inset: 0;
-}
-.night .film img,
-.night .film video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.night .film video {
-  opacity: 0;
-  transition: opacity 0.5s linear;
-}
-.night .film video.film-on {
-  opacity: 1;
-}
-.night .still {
-  display: block;
-  width: 100%;
-  height: auto;
-}
+   [data-field='flat'] stacks the case instead of pinning it: no JavaScript, no WebGL, less motion
+   or a very small window. [data-reveal] is set once the page can bring pieces up as they are reached. */
 
-/* ── The thread ─────────────────────────────────────────────────────────── */
-.night .thread {
-  position: absolute;
-  top: 0;
-  left: var(--sl);
-  width: calc(100% - var(--sl) - var(--sr));
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.night .thread path {
-  fill: none;
-  stroke-dasharray: var(--drawn, 0) var(--len, 1);
-}
-.night .thread-line {
-  stroke: var(--thread);
-  stroke-width: 2.4;
-}
-.night .thread-shine {
-  stroke: #ff8a80;
-  stroke-width: 0.7;
-  opacity: 0.55;
-}
-.night .thread-glow {
-  stroke: var(--thread);
-  stroke-width: 9;
-  opacity: 0.12;
-}
+.press.deep {
+  --paper: #0a0a0a;
+  --paper-2: #131312;
+  --paper-3: #1c1b1a;
+  --bright: #f4eee2;
+  --ink: #ece5d8;
+  --ink-mid: #d6cdbd;
+  --ink-soft: #b9af9e;
+  --ink-faint: #938979;
+  --rule: #27231e;
+  --line: #322d26;
+  --rule-strong: #453e34;
+  --thread: #c5212c;
+  --thread-hover: #dd2f39;
+  --oxblood: #ec6a5e;
+  --oxblood-bright: #f4867a;
+  --font-text: 'Newsreader', 'Newsreader Fallback', Georgia, serif;
+  --font-display: var(--font-text);
+  --font-mono: 'Newsreader', 'Newsreader Fallback', Georgia, serif;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
 
-/* ── Hero ───────────────────────────────────────────────────────────────── */
-/* The question stays on two lines on large screens. */
-@media (min-width: 1480px) {
-  .night .press-wrap {
-    max-width: min(1400px, 82vw);
-  }
-}
-.night .hero {
-  position: relative;
-  container-type: inline-size;
-  overflow: hidden;
-}
-.night .hero-copy,
-.night .hero-next {
-  position: relative;
-  z-index: 2;
-}
-.night .hero-title {
-  margin: clamp(22px, 5.4svh, 64px) 0 0;
-  max-width: 13em;
-  font-size: clamp(43px, 6.5cqw, 104px);
-  font-weight: 400;
-  line-height: 0.98;
-  letter-spacing: -0.032em;
-}
-.night .hero-sub {
-  margin: 22px 0 0;
-  max-width: 37em;
-  font-size: clamp(18px, 1.5cqw, 21px);
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-.night .hero-sub strong {
-  font-weight: inherit;
-  color: var(--ink);
-}
-/* The number is the claim people doubt, so it opens the page that shows it. */
-.night .hero-sub strong a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--oxblood);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-.night .hero-sub strong a:hover {
-  color: var(--oxblood);
-}
-.night .hero .ask {
-  margin-top: 26px;
-}
-/* What typing a name leads to, before anyone types it. */
-.night .hero-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 26px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-  font-size: 17px;
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-.night .hero-steps li {
-  display: flex;
-  gap: 9px;
-  counter-increment: step;
-}
-.night .hero-steps li::before {
-  content: counter(step);
-  color: var(--oxblood);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-/* Already asked: the answer above says what comes next. */
-.night .hero:has(.ask-done) .hero-steps {
-  display: none;
-}
-/* The message takes the place of the steps, so the page below doesn't jump. */
-@media (min-width: 861px) {
-  .night .hero:has(.ask-error) .hero-steps {
-    display: none;
-  }
-  .night .hero .ask-error {
-    margin-top: 18px;
-  }
-}
-.night .hero-note {
-  margin: 10px 0 0;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  /* One left edge and one right edge for everything: header, words, controls, footer. */
+  --pad: 20px;
+  --column: 1240px;
+  --gutter: max(var(--pad), calc((100% - var(--column)) / 2));
+  --left: max(var(--gutter), calc(var(--safe-left) + 12px));
+  --right: max(var(--gutter), calc(var(--safe-right) + 12px));
+  --bar: 60px;
+  --space: 54px;
+  --screen: 100vh;
+  --shape: tall;
+
   font-size: 16px;
-  line-height: 1.5;
-  color: var(--ink-faint);
-}
-.night .hero-note a {
-  color: var(--ink-soft);
-  text-decoration-color: var(--rule-strong);
-  text-underline-offset: 3px;
-}
-.night .hero-note a:hover {
-  color: var(--oxblood);
-}
-/* The film's upper third is bare wall, so the words stand on it. On narrow screens
-   the frame is wider than the screen and stays on the man who turns around. */
-.night .hero-film {
-  --w: max(100cqw, 960px);
-  position: relative;
-  width: var(--w);
-  height: calc(var(--w) * 0.5625);
-  margin-top: calc(var(--w) * -0.172);
-  margin-left: calc((100cqw - var(--w)) * 0.46);
-  mix-blend-mode: lighten;
-  filter: brightness(1.28);
-  -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 88%, transparent);
-  mask-image: linear-gradient(transparent, #000 26%, #000 88%, transparent);
-}
-.night .torch {
-  position: absolute;
-  left: -21cqw;
-  top: -21cqw;
-  width: 42cqw;
-  height: 42cqw;
-  min-width: 420px;
-  min-height: 420px;
-  /* Fades to black, which color-dodge leaves alone: fading to transparent draws a dotted rim in WebKit. */
-  background: radial-gradient(closest-side, rgb(148 142 134), rgb(74 71 67) 45%, #000);
-  mix-blend-mode: color-dodge;
-  will-change: transform;
-  animation: torch-walk 17s ease-in-out infinite alternate;
-}
-.night .torch--held {
-  animation: none;
-}
-@keyframes torch-walk {
-  from { transform: translate3d(12cqw, 33cqw, 0); }
-  to { transform: translate3d(92cqw, 30cqw, 0); }
-}
-
-/* ── The ring ───────────────────────────────────────────────────────────── */
-.night .orbit {
-  position: relative;
-}
-.night .ring-stage {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  padding: 0 var(--sr) 0 var(--sl);
-  overflow: hidden;
-}
-/* The ring of men fills 41% of the picture's height around (49.5%, 46.4%). ring.tsx
-   sets the same place in pixels, so the points start exactly on the men. */
-.night .ring-photo {
-  --r: min(38.5svh, (100vw - var(--sl) - var(--sr)) * 0.3);
-  --y: 51.5svh;
-  position: absolute;
-  width: calc(var(--r) * 4.336);
-  height: calc(var(--r) * 2.439);
-  left: calc(50% + (var(--sl) - var(--sr)) / 2 - var(--r) * 2.146);
-  top: calc(var(--y) - var(--r) * 1.132);
-  max-width: none;
-  mix-blend-mode: lighten;
-  -webkit-mask-image: radial-gradient(closest-side at 49.5% 47%, #000 82%, transparent 118%);
-  mask-image: radial-gradient(closest-side at 49.5% 47%, #000 82%, transparent 118%);
-}
-.night .ring-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.night .ring-steps {
-  position: relative;
-  z-index: 2;
-  margin-top: -100svh;
-  pointer-events: none;
-}
-.night .ring-step {
-  height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 3svh calc(20px + var(--sr)) 0 calc(20px + var(--sl));
-  text-align: center;
-  view-timeline: --step block;
-}
-.night .ring-in {
-  width: min(48svh, 36vw, 500px);
-  position: relative;
-  text-shadow: 0 0 22px #0a0a0a, 0 0 6px #0a0a0a;
-}
-/* Keeps the words readable when the crowd fills the screen. */
-.night .ring-in::before {
-  content: '';
-  position: absolute;
-  inset: -22% -30%;
-  z-index: -1;
-  background: radial-gradient(closest-side, rgb(10 10 10 / 0.94) 58%, transparent);
-}
-.night .ring-in h2 {
-  margin: 0;
-  font-size: clamp(29px, 4.3svh, 44px);
-  text-wrap: nowrap;
-}
-.night .ring-in h2 span {
-  display: block;
-}
-.night .ring-in p {
-  margin: 14px 0 0;
-  font-size: clamp(17px, 2.2svh, 20px);
-  line-height: 1.42;
-  color: var(--ink-soft);
-}
-.night .ring-in .ring-number {
-  font-size: clamp(76px, 15svh, 158px);
   font-weight: 400;
-  font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-  margin-inline: -1em;
+  line-height: 1.45;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
-.night .ring-in .ring-number--red {
-  color: #ff5a55;
-}
-/* The ordinary wallets gather above these words. */
-.night .ring-step--last .ring-in {
-  margin-top: 13svh;
-}
-.night .ring-step--last .ring-in::before {
-  content: none;
-}
-.night .ring-source {
-  pointer-events: auto;
-}
-.night .ring-source a {
-  color: var(--oxblood);
-  text-underline-offset: 3px;
-}
-.night .ring-source span {
-  display: block;
-  font-size: 15px;
-  color: var(--ink-faint);
-}
-.night .ring-loop {
-  margin: 20px auto 0;
-  border-collapse: collapse;
-  font-size: 18px;
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--ink);
-}
-.night .ring-loop caption {
-  padding-bottom: 5px;
-  font-size: 15px;
-  color: var(--ink-faint);
-}
-.night .ring-loop :is(th, td) {
-  padding: 3px 11px;
-  border-top: 1px solid var(--rule);
-}
-.night .ring-loop th {
-  font-weight: inherit;
-  color: var(--ink-faint);
-}
-
-/* Each step holds in the middle of the ring while it is read. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .night .ring-in {
-      animation: ring-hold linear both;
-      animation-timeline: --step;
-      animation-range: cover 0% cover 100%;
-    }
-    .night .ring-step--last .ring-in {
-      animation-name: ring-hold-last;
-    }
-    @keyframes ring-hold {
-      0% { transform: translateY(-100svh); opacity: 0; }
-      26% { opacity: 0; }
-      34% { opacity: 1; }
-      66% { opacity: 1; }
-      74% { opacity: 0; }
-      100% { transform: translateY(100svh); opacity: 0; }
-    }
-    @keyframes ring-hold-last {
-      0% { transform: translateY(-100svh); opacity: 0; }
-      26% { opacity: 0; }
-      34% { opacity: 1; }
-      50% { transform: none; }
-      100% { transform: none; opacity: 1; }
-    }
+@supports (height: 100svh) {
+  .press.deep {
+    --screen: 100svh;
   }
 }
+html:has(.press.deep) {
+  /* The header covers the top of the window: whatever the browser scrolls to by itself stops below it. */
+  --covered: calc(env(safe-area-inset-top, 0px) + 72px);
+  scroll-padding-top: var(--covered);
+  background: #0e0e0d;
+}
 
-/* ── How often it happens ───────────────────────────────────────────────── */
-.night .often {
-  position: relative;
-  padding: 120px 0 60px;
+/* ── Words, buttons ─────────────────────────────────────────────────────── */
+.deep ::selection {
+  background: #5e584d;
+  color: #ffffff;
 }
-.night .often .press-wrap {
-  position: relative;
+.deep a {
+  color: var(--ink);
 }
-.night .often h2 {
-  margin: 0 auto;
-  font-size: clamp(36px, 5vw, 68px);
-  text-align: center;
+.deep button {
+  cursor: pointer;
 }
-.night .often h2 span {
-  display: block;
+.deep :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.deep :is(.num, time) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.deep .nb {
+  white-space: nowrap;
+}
+.deep :is(h1, h2) {
+  font-weight: 420;
+  color: var(--bright);
   text-wrap: balance;
 }
-.night .queues {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 30px 34px;
-  max-width: 1000px;
-  margin: 60px auto 72px;
+.deep .rise span {
+  display: inline-block;
 }
-.night .queue {
-  display: block;
+.deep p {
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+.deep .call-do {
+  text-wrap: pretty;
+}
+.deep :is(.hero-sub, .lead, .cap p) {
+  text-wrap: balance;
+}
+.deep :is(p, li, dd) strong {
+  font-weight: 400;
+  color: var(--bright);
+}
+.deep .kicker {
+  margin-bottom: 10px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.deep .big,
+.press.deep .ask-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
-  overflow: visible;
+  min-height: 56px;
+  padding: 0 22px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--paper-3);
+  color: var(--bright);
+  font-size: 17px;
+  font-weight: 400;
+  text-align: center;
+  transition: background 0.15s, transform 0.15s;
 }
-.night .queue path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.deep .big:active,
+.press.deep .ask-go:active {
+  transform: scale(0.98);
+  background: #2c2924;
 }
-.night .queue-brim {
-  stroke: rgb(236 226 205 / 0.3);
-  stroke-width: 8.4;
+/* The one action is red, here as everywhere. */
+.deep .big--main,
+.press.deep .ask-go {
+  border-color: transparent;
+  background: var(--thread);
+  color: #ffffff;
 }
-.night .queue-crown {
-  stroke: var(--ink);
-  stroke-width: 4.6;
+.deep .big--main:active,
+.press.deep .ask-go:active {
+  background: var(--thread-hover);
 }
-.night .queue-thread {
-  stroke: none;
-  stroke-width: 1.8;
+.deep .big--main::after,
+.press.deep .ask-go:not([aria-busy='true'])::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: currentcolor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h11M10 4.5 14.5 9 10 13.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.night .queue--tied .queue-thread {
-  stroke: var(--thread);
-  opacity: var(--tied, 1);
-}
-.night .queue--tied .queue-brim {
-  stroke: color-mix(in srgb, rgb(214 38 44 / 0.55) calc(var(--tied, 1) * 100%), rgb(236 226 205 / 0.3));
-}
-.night .queue--tied .queue-crown {
-  stroke: color-mix(in srgb, #ff6a62 calc(var(--tied, 1) * 100%), var(--ink));
-}
-.night .queue--yours .queue-crown {
-  stroke: var(--ink-faint);
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* What closed keeps going round; the queues stand still. */
-  .night .queue--round {
-    animation: go-round 16s linear infinite paused;
-  }
-  .night .queues--on .queue--round {
-    animation-play-state: running;
-  }
-  @keyframes go-round {
-    to { transform: rotate(1turn); }
-  }
-}
-.night .queue-ask {
+
+/* ── The live field ─────────────────────────────────────────────────────── */
+.deep .home {
   position: relative;
-  color: var(--oxblood);
-  text-decoration: none;
+  overflow: clip;
 }
-.night .queue-ask span {
+/* It sticks to the screen and reaches below it: phones draw the page behind their own toolbar, but cut
+   off anything that is fixed there. .home clips it, so it never makes the page longer. */
+.deep .stage {
+  position: sticky;
+  z-index: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+}
+.deep .stage canvas {
   position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translate(-50%, 2px);
-  font-size: 19px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
 }
-.night .queue-ask::after {
+@supports (overflow: clip) and (height: 100lvh) {
+  .deep .stage canvas {
+    height: calc(100lvh + 160px);
+  }
+}
+.deep .stage--on canvas {
+  opacity: 1;
+}
+/* Safari on a phone cuts it off in a hard line above its floating toolbar. The dots go dark just before that. */
+@supports (-webkit-touch-callout: none) and (height: 100dvh) {
+  .deep .stage::after {
+    position: absolute;
+    top: calc(100dvh - 56px);
+    left: 0;
+    width: 100%;
+    height: 56px;
+    background: linear-gradient(#0a0a0a00, #0a0a0a);
+    content: '';
+  }
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.deep .skip {
+  position: fixed;
+  z-index: 20;
+  left: 12px;
+  top: -80px;
+  padding: 12px 16px;
+  border-radius: 2px;
+  background: var(--ink);
+  color: #0e0e0d;
+}
+.deep .skip:focus {
+  top: calc(var(--safe-top) + 8px);
+}
+.deep .bar {
+  position: fixed;
+  z-index: 6;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(var(--safe-top) + var(--bar));
+  padding: var(--safe-top) calc(var(--right) - 4px) 0 var(--left);
+  font-size: 15px;
+}
+/* Solid, and it reaches above the screen, so nothing light can shine through it or poke out over it. */
+.deep .bar::before {
   content: '';
   position: absolute;
-  inset: -10px -8px -34px;
+  z-index: -1;
+  inset: -140px 0 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+  opacity: 0;
+  transition: opacity 0.2s;
 }
-.night .often-read {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 56px;
-  max-width: 1000px;
-  margin: 0 auto;
+.deep .bar--solid::before {
+  opacity: 1;
 }
-.night .often-read p {
-  margin: 0;
-  font-size: clamp(19px, 1.55vw, 22px);
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-.night .often-read p:not(.often-note) {
-  display: grid;
-  grid-template: auto 1fr / auto minmax(0, 1fr);
-  column-gap: 20px;
-}
-.night .often-read b {
-  grid-row: 1 / 3;
-  min-width: 0.94em;
-  margin-top: -0.06em;
-  font-size: clamp(76px, 7.4vw, 108px);
-  font-weight: 400;
-  font-variant-numeric: lining-nums;
-  letter-spacing: -0.045em;
-  line-height: 0.9;
-  color: var(--ink);
-}
-.night .often-read strong {
-  font-weight: 560;
-  color: var(--ink);
-}
-.night .often-read .often-tied b {
-  color: #ff5a55;
-}
-.night .often-read .often-note {
-  grid-column: 1 / -1;
-  margin-top: 14px;
-  font-size: 16px;
-  text-align: center;
-  color: var(--ink-faint);
-}
-
-/* ── How they give themselves away ──────────────────────────────────────── */
-.night .tells {
-  position: relative;
-  padding: 120px var(--sr) 40px var(--sl);
-}
-.night .tells-title {
-  position: relative;
-  margin: 0 auto 70px;
-  padding: 0 20px;
-  max-width: 12em;
-  font-size: clamp(36px, 5vw, 68px);
-  text-align: center;
-}
-.night .tell {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+.deep .bar-name {
+  display: flex;
   align-items: center;
-  margin-bottom: 9vw;
-}
-.night .tell--flip {
-  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
-}
-.night .tell--flip .tell-pic {
-  order: 2;
-}
-.night .tell-pic {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  mix-blend-mode: lighten;
-  -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, #000 70%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
-  mask-composite: intersect;
-}
-.night .tell--flip .tell-pic {
-  -webkit-mask-image: linear-gradient(270deg, #000 70%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
-  mask-image: linear-gradient(270deg, #000 70%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
-}
-.night .tell-pic .still {
-  height: 100%;
-  object-fit: cover;
-}
-.night .tell-copy {
-  position: relative;
-  padding: 0 6vw 0 2.5vw;
-}
-.night .tell--flip .tell-copy {
-  padding: 0 2.5vw 0 max(40px, calc((100vw - 1100px) / 2));
-}
-.night .tell-copy h3 {
-  margin: 0;
-  white-space: nowrap;
-  font-size: clamp(38px, 4.6vw, 66px);
-}
-.night .tell-copy p {
-  margin: 16px 0 0;
-  max-width: 23em;
-  font-size: clamp(19px, 1.55vw, 22px);
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-.night .tell-copy strong {
-  color: var(--ink);
-  font-weight: 560;
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .night .tell-pic .still {
-      animation: lean-in linear both;
-      animation-timeline: view();
-    }
-    /* The hand comes down; the money is handed over. */
-    .night .tell-pic--puppet .still { animation-name: reach-down; }
-    .night .tell-pic--money .still { animation-name: hand-over; }
-    @keyframes lean-in {
-      from { transform: scale(1.12); }
-      to { transform: scale(1); }
-    }
-    @keyframes reach-down {
-      from { transform: scale(1.22) translateY(-9%); }
-      to { transform: scale(1.06) translateY(2%); }
-    }
-    @keyframes hand-over {
-      from { transform: scale(1.16) translateX(6%) rotate(-1.4deg); }
-      to { transform: scale(1.08) translateX(-3%) rotate(0.8deg); }
-    }
-  }
-}
-
-/* ── What you send, what you get ────────────────────────────────────────── */
-.night .give {
-  position: relative;
-  padding: 120px 0 90px;
-}
-.night .give-grid {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
-  gap: 72px;
-  align-items: center;
-}
-.night .give h2,
-.night .asked h2 {
-  margin: 0;
-  font-size: clamp(34px, 4.4vw, 58px);
-}
-.night .give h2 span {
-  display: block;
-}
-.night .give dl {
-  margin: 30px 0 0;
-}
-.night .give dt {
-  margin-top: 26px;
+  gap: 9px;
+  min-height: 44px;
+  margin-right: auto;
+  color: var(--bright);
   font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.deep .bar-word {
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.deep .bar-word i {
   color: var(--oxblood);
 }
-.night .give dd {
-  margin: 0;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--rule);
-  font-size: 20px;
-  line-height: 1.42;
-  color: var(--ink);
+.deep .bar-nav {
+  display: none;
+  gap: 4px;
+  margin-right: 10px;
 }
-.night .give dd b {
-  font-weight: 560;
-}
-.night .give-go {
-  display: inline-block;
-  margin-top: 30px;
-  padding: 15px 26px 16px;
+.deep .bar-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: 2px;
+  color: var(--ink-mid);
+  white-space: nowrap;
+  transition: color 0.15s, background 0.15s;
+}
+/* The one action. On a phone it comes once the form has gone by; the wallet is in the menu there. */
+.deep .bar-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.deep .bar-acts > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.deep .bar-acts > .bar-wallet {
+  display: none;
+  padding: 0 12px;
+  color: var(--ink-soft);
+  transition: color 0.15s;
+}
+.deep .bar-ask {
+  padding: 0 16px;
+  border: 1px solid var(--rule-strong);
+  background: #0a0a0ab3;
+  color: var(--bright);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: background 0.2s, border-color 0.2s, opacity 0.25s, transform 0.45s var(--out), visibility 0s 0.25s;
+}
+/* Red once the form, which has the same button, has gone by. */
+.deep .bar--asks .bar-ask {
+  border-color: var(--thread);
   background: var(--thread);
-  color: #fff;
-  font-size: 20px;
-  font-weight: 560;
-  line-height: 1.2;
-  text-decoration: none;
+  color: #ffffff;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
 }
-.night .give-go:hover {
-  background: #dd2f39;
+.deep .bar-menu,
+.deep .menu-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 2px;
 }
-.night .give-proof {
+.deep .bar-menu span {
   position: relative;
+  width: 20px;
+  height: 12px;
 }
-.night .give-proof .still {
-  width: 128%;
+.deep .bar-menu span::before,
+.deep .bar-menu span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.6px;
+  border-radius: 2px;
+  background: var(--bright);
+}
+.deep .bar-menu span::before {
+  top: 1px;
+}
+.deep .bar-menu span::after {
+  bottom: 1px;
+}
+.deep .menu {
+  top: 0;
+  left: 0;
+  width: 100%;
   max-width: none;
-  margin-left: -10%;
-  opacity: 0.8;
-  mix-blend-mode: lighten;
-  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent);
-  mask-image: radial-gradient(closest-side, #000 45%, transparent);
+  max-height: 100%;
+  margin: 0;
+  padding: calc(var(--safe-top) + 8px) var(--right) 22px var(--left);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: 0 30px 80px #050505cc;
 }
-.night .sheet {
+.deep .menu:focus {
+  outline: 0;
+}
+.deep .menu[open] {
+  animation: menu-in 0.26s var(--out);
+}
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-24px); }
+}
+.deep .menu::backdrop {
+  background: #070707cc;
+}
+.deep .menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 0 -4px 6px 0;
+  color: var(--bright);
+  font-size: 17px;
+}
+.deep .menu-head > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.deep .menu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 58px;
+  border-top: 1px solid var(--rule);
+  color: var(--bright);
+  font-size: 19px;
+  font-weight: 420;
+  letter-spacing: -0.01em;
+}
+.deep .menu-link small {
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: right;
+}
+
+/* ── The ask ────────────────────────────────────────────────────────────── */
+.press.deep .ask,
+.press.deep .ask--both,
+.press.deep .ask:has(.ask-field + .ask-field) {
+  max-width: 540px;
+}
+.press.deep .ask-fields {
+  display: grid;
+  align-items: stretch;
+  gap: 10px;
+}
+/* Its edge is lighter than other lines: it has to be seen as a field. */
+.press.deep .ask-field {
+  border: 1px solid #756b5b;
+  border-radius: 2px;
+  background: var(--paper-2);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.press.deep .ask-field:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px #ece5d826;
+}
+.press.deep .ask-field:has(> [aria-invalid]) {
+  border-color: var(--oxblood);
+}
+.press.deep .ask-field + .ask-field {
+  animation: settle 0.4s var(--out);
+}
+@keyframes settle {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+}
+.press.deep .ask-field > label {
+  padding: 11px 16px 0;
+  font-size: 15px;
+  line-height: 1.2;
+  cursor: text;
+}
+.press.deep .ask-field > input {
+  display: block;
+  padding: 3px 16px 12px;
+  border: 0;
+  border-radius: 2px;
+  color: var(--bright);
+  caret-color: var(--ink);
+  font-size: 18px;
+}
+.press.deep .ask-field > input::placeholder {
+  color: #968e7f;
+  opacity: 1;
+}
+.press.deep .ask-field > input:focus-visible {
+  box-shadow: none;
+}
+.press.deep .ask-field--which > input {
+  padding-right: 156px;
+}
+.press.deep .ask-which {
+  right: 8px;
+  bottom: 9px;
+}
+.press.deep .ask-which label {
+  font-size: 16px;
+}
+.press.deep .ask-go {
+  height: auto;
+  line-height: 1.2;
+}
+.press.deep .ask-go[aria-busy='true'] {
+  background: #6d2026;
+}
+.press.deep .ask-error {
+  margin-top: 10px;
+  padding: 10px 14px 11px;
+  border: 1px solid #ec6a5e66;
+  border-radius: 2px;
+  background: #1f0f0ef2;
+  color: #f6c1bb;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.press.deep .ask-error a {
+  padding: 10px 0;
+  white-space: nowrap;
+  color: var(--bright);
+  text-decoration-color: currentcolor;
+}
+.press.deep .ask p:is(.ask-wish, .ask-write) {
+  font-size: 15px;
+}
+.press.deep .ask-done {
+  padding: 16px 16px 14px;
+  border: 1px solid #ece5d855;
+  border-radius: 2px;
+  background: #1a1a19;
+  animation: settle 0.5s var(--out);
+}
+.press.deep .ask-done p {
+  margin-top: 6px;
+  color: var(--ink-mid);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.press.deep .ask-done .ask-done-lead {
+  margin: 0;
+  color: var(--bright);
+  font-size: 22px;
+  font-weight: 420;
+  letter-spacing: -0.015em;
+}
+.deep .ask-note {
+  max-width: 540px;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+  text-shadow: 0 0 14px var(--paper), 0 0 4px var(--paper);
+}
+/* The promise stands on solid ground, right under the button. */
+.deep .ask-safe {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 11px;
+  max-width: 540px;
+  margin-top: 10px;
+  padding: 11px 14px 12px 13px;
+  border: 1px solid var(--rule-strong);
+  border-left: 2px solid var(--thread);
+  background: #0a0a0af0;
+}
+.deep .ask-safe svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--oxblood);
+  stroke-width: 1.5;
+}
+.deep .ask-safe p {
+  color: var(--ink-mid);
+  font-size: 15px;
+  line-height: 1.38;
+}
+.deep .ask-safe b {
+  color: var(--bright);
+  font-weight: 500;
+}
+.deep .ask-safe a {
+  padding: 10px 0;
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-underline-offset: 3px;
+}
+.deep .ask-note a,
+.press.deep .ask-done a {
+  padding: 12px 0;
+  white-space: nowrap;
+}
+.deep .ask-box:has(.ask-done) :is(.ask-note, .ask-safe) {
+  display: none;
+}
+
+/* ── 1. First screen ────────────────────────────────────────────────────── */
+.deep .hero {
   position: relative;
-  margin: -21% 0 0 6%;
-  padding: 22px 26px 18px;
-  background: #ddd3c0;
-  color: #1b1815;
-  box-shadow: 0 30px 70px rgb(0 0 0 / 0.75);
-  transform: rotate(-1.2deg);
+  display: flex;
+  flex-direction: column;
+  min-height: var(--screen);
+  padding: calc(var(--safe-top) + var(--bar) + 24px) var(--right) 0 var(--left);
 }
-.night .sheet-answer {
-  margin: 0 0 16px;
-  color: #1b1815;
-  font-size: clamp(23px, 2.1vw, 30px);
+.deep .hero-title {
+  max-width: 9.6em;
+  font-size: 38px;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+}
+/* The first words are there from the first frame, dim, and light up one after the other. */
+.deep .hero-title span {
+  animation: light-up 0.72s cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+  animation-delay: calc(var(--i) * 46ms);
+}
+@keyframes light-up {
+  from { opacity: 0.16; transform: translateY(10px); filter: blur(7px); }
+}
+.deep .hero-sub {
+  max-width: 31em;
+  margin: 14px 0 20px;
+  color: var(--ink-mid);
+  font-size: 17px;
+  line-height: 1.42;
+  text-shadow: 0 0 16px var(--paper), 0 0 5px var(--paper);
+}
+.deep .peek {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding: 22px 0 calc(var(--safe-bottom) + 16px);
+  color: var(--ink-mid);
+  font-size: 15px;
+}
+.deep .peek-box {
+  display: grid;
+  max-width: 25em;
+  /* The threads run under it, so it stands on ground of its own. */
+  padding: 11px 14px 12px 13px;
+  border: 1px solid var(--rule-strong);
+  border-left: 2px solid var(--thread);
+  background: #0a0a0af0;
+  color: var(--ink-mid);
+  line-height: 1.38;
+}
+/* The answer to the question above it. It counts along with the check. */
+.deep .peek-box b {
+  margin-left: -0.03em;
+  color: var(--oxblood);
+  font-size: 46px;
+  font-weight: 420;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.deep .peek-text {
+  text-shadow: 0 0 14px var(--paper), 0 0 4px var(--paper);
+}
+.deep :is([data-plain], .home:not(:has(.stage--on))) .peek-lines {
+  display: none;
+}
+/* It comes with the check and counts along (engine.ts). Where the picture takes longer than a moment it stands there
+   by itself, with the number the server sent. */
+.deep .home:not([data-field='flat']) .peek-box {
+  animation: appear 0.35s ease-out 1.6s backwards;
+}
+@keyframes appear {
+  from { opacity: 0; }
+}
+.deep [data-answer]:not([data-field='flat']) .peek-box {
+  animation: none;
+  transition: opacity 0.35s ease-out;
+}
+.deep [data-answer='waits']:not([data-field='flat']) .peek-box {
+  opacity: 0;
+}
+.deep .peek-down {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 26px 10px 30px;
+  background: radial-gradient(closest-side, #0a0a0af5 58%, #0a0a0a00);
+  color: var(--bright);
+  white-space: nowrap;
+}
+.deep .peek-down i {
+  position: relative;
+  width: 1px;
+  height: 34px;
+  overflow: hidden;
+  background: linear-gradient(#fff0, #ffffff);
+}
+.deep .peek-down i::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 12px;
+  background: var(--ink);
+  animation: drip 1.9s var(--out) infinite;
+}
+@keyframes drip {
+  from { transform: translateY(-14px); }
+  to { transform: translateY(36px); }
+}
+
+/* ── 2. The case ────────────────────────────────────────────────────────── */
+.deep .case {
+  position: relative;
+  height: min(calc(var(--screen) * 4), 4200px);
+  padding-bottom: 16px;
+}
+/* It stops short of the bottom edge: a pinned box that touches the edge makes Safari paint a solid strip
+   behind its toolbar. */
+.deep .pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--screen) - 16px);
+  padding: calc(var(--safe-top) + var(--bar) + 8px) 0 var(--safe-bottom);
+  pointer-events: none;
+}
+.deep .caps {
+  position: relative;
+  min-height: 138px;
+  margin: 0 var(--right) 0 var(--left);
+}
+.deep .cap {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(10px);
+  transition: opacity 0.35s, filter 0.45s, transform 0.5s var(--out);
+}
+.deep .cap--on {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition-delay: 0.12s;
+}
+.deep .cap .cap-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+.deep .cap-kicker::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ebe3d6;
+}
+.deep .cap--rings .cap-kicker::before {
+  background: var(--thread);
+  box-shadow: 0 0 10px #d8303b99;
+}
+.deep .cap--rest .cap-kicker::before {
+  background: #ffffff;
+  box-shadow: 0 0 10px #ebe3d6;
+}
+.deep .cap h2 {
+  font-size: 31px;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+.deep .cap em {
+  color: var(--oxblood);
+  font-style: normal;
+}
+.deep .cap p {
+  max-width: 27em;
+  margin-top: 8px;
+  color: var(--ink-mid);
+  line-height: 1.38;
+}
+.deep .cap-still {
+  width: 100%;
+  margin-top: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: #0d0d0c;
+}
+/* The free part of the screen: the field fits itself into it. */
+.deep .dial {
+  flex: 1;
+  min-height: 120px;
+}
+.deep .console {
+  position: relative;
+  padding: 0 var(--right) 0 var(--left);
+}
+.deep .console::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -14px 0 calc(-1 * var(--safe-bottom));
+  background: linear-gradient(#0a0a0a00, #0a0a0ad9 52px, #0a0a0ad9 calc(100% - 34px), #0a0a0a00);
+}
+/* One control: the three counts, and a way to jump between them. */
+.deep .counts {
+  --view: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 66px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #100f0ef2;
+  pointer-events: auto;
+}
+.deep .counts[data-view='1'] {
+  --view: 1;
+}
+.deep .counts[data-view='2'] {
+  --view: 2;
+}
+.deep .counts::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: calc((100% - 6px) / 3);
+  border: 1px solid #565046;
+  border-radius: 2px;
+  background: #2c2924;
+  transform: translateX(calc(var(--view) * 100%));
+  transition: transform 0.42s var(--out), background 0.3s, border-color 0.3s;
+}
+.deep .counts[data-view='1']::before {
+  border-color: var(--thread);
+  background: #2d1819;
+}
+.deep .counts[data-view='2']::before {
+  border-color: var(--ink);
+  background: #2d2a25;
+}
+.deep .counts button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  border-radius: 2px;
+  color: var(--ink-soft);
+  transition: color 0.2s;
+}
+.deep .counts span {
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.deep .counts b {
+  color: var(--ink-mid);
+  font-size: 23px;
+  font-weight: 420;
   line-height: 1.12;
+  letter-spacing: -0.01em;
+  transition: color 0.4s;
 }
-.night .sheet-answer strong {
-  font-weight: inherit;
-  color: #8c1a20;
+.deep .counts [aria-pressed='true'],
+.deep .counts [aria-pressed='true'] b {
+  color: var(--bright);
 }
-.night .sheet-do {
-  margin: 14px 0 0;
+.deep .counts :nth-child(2) b {
+  color: var(--oxblood);
+}
+.deep .source {
+  min-height: 20px;
+  margin-top: 9px;
+  font-size: 15px;
+  line-height: 1.3;
+  text-shadow: 0 0 12px var(--paper), 0 0 4px var(--paper);
+}
+.deep .source a {
+  padding: 13px 10px 13px 0;
+  pointer-events: auto;
+}
+
+/* ── After the field: solid ground ──────────────────────────────────────── */
+.deep .after {
+  position: relative;
+  z-index: 3;
+}
+.deep .sec {
+  position: relative;
+  padding: var(--space) var(--right) var(--space) var(--left);
+}
+.deep .sec h2 {
+  max-width: 15em;
+  font-size: clamp(34px, 4.5vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+.deep .lead {
+  max-width: 31em;
+  margin-top: 12px;
+  color: var(--ink-mid);
+  font-size: 18px;
+}
+/* Without weight of its own: a line that is balanced stays balanced. */
+:where(.deep .sec p) {
+  text-wrap: pretty;
+}
+/* What a paragraph is about, in its first words. */
+.deep .sec :is(p, li) > b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.deep .sec :is(p, footer) > a:not(.big),
+.deep .sec .otr a,
+.deep .open-all {
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-underline-offset: 4px;
+}
+
+/* ── 3. One of the groups, drawn payment by payment ─────────────────────── */
+.deep .group-who {
+  margin-top: 14px;
+  color: var(--oxblood);
+  font-size: clamp(20px, 1.8vw, 26px);
+  line-height: 1.3;
+}
+.deep .group {
+  margin-top: 30px;
+}
+.deep .group-fig {
+  position: relative;
+  text-align: center;
+}
+.deep .group-fig .lx-go {
+  margin-top: 18px;
+}
+@media (min-width: 720px) {
+  .deep .group-fig .lx-go {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+  }
+}
+.deep .group-steps {
+  display: grid;
+  gap: 14px;
+  margin-top: 26px;
+  counter-reset: step;
+}
+.deep .group-steps li {
+  position: relative;
+  padding-left: 28px;
+  counter-increment: step;
+}
+/* The numbers stand beside the tall drawing too, at the part each one tells. */
+.deep .group-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  color: var(--oxblood);
+  font-size: 22px;
+  line-height: 1;
+}
+.deep .group-steps span {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.deep .group-steps li > b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.deep .group-steps p {
+  margin-top: 3px;
   font-size: 17px;
   line-height: 1.4;
 }
-.night .sheet-do b {
-  display: block;
-  font-size: 15px;
-  font-weight: 400;
-  color: #5b5142;
+.deep .group-steps a {
+  padding: 9px 0;
 }
-.night .sheet table {
-  width: 100%;
-  border-collapse: collapse;
+.deep .group-foot {
+  display: grid;
+  gap: 12px;
+  margin-top: 30px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-strong);
 }
-.night .sheet th {
-  padding: 0 14px 8px 0;
-  font-size: 15px;
-  font-weight: 400;
-  text-align: left;
-  color: #5b5142;
-  border-bottom: 1px solid #1b1815;
-}
-.night .sheet td {
-  padding: 11px 14px 11px 0;
-  border-bottom: 1px solid #bfb399;
-  vertical-align: baseline;
-  font-size: 16px;
-  line-height: 1.38;
-  color: #3e372d;
-}
-.night .sheet td:first-child {
-  width: 3.2em;
-  font-size: 27px;
-  line-height: 1;
-  font-variant-numeric: lining-nums;
-  color: #1b1815;
-}
-.night .sheet td b {
-  display: block;
+.deep .group-foot p {
+  max-width: 36em;
   font-size: 18px;
-  font-weight: 600;
-  color: #8c1a20;
 }
-.night .sheet figcaption {
-  margin-top: 13px;
-  font-size: 15px;
-  color: #5b5142;
+.deep .group-foot a {
+  padding: 11px 0;
+  white-space: nowrap;
 }
-.night .sheet a {
-  color: #8c1a20;
+@media (min-width: 720px) {
+  /* No larger than one screen holds, together with its heading: one account, one address, and all between them. */
+  .deep .group {
+    width: min(100%, calc(1.18 * var(--screen)));
+    margin-inline: auto;
+  }
+  /* Each caption under the part it tells. */
+  .deep .group-steps {
+    grid-template-columns: 19% minmax(0, 1fr) 27%;
+    gap: 0 24px;
+    margin-top: 12px;
+  }
+  .deep .group-steps li {
+    padding: 0;
+  }
+  .deep .group-steps li::before {
+    display: none;
+  }
+  .deep .group-steps li:last-child {
+    text-align: right;
+  }
+  .deep .group-foot {
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+  }
+}
+/* The payments come in along the way the money went. */
+.deep .group-fig .lx-still {
+  display: block;
+}
+.deep [data-reveal] .group-fig .lx-still {
+  clip-path: inset(-20px -20px 100% -20px);
+}
+@media (min-width: 720px) {
+  .deep [data-reveal] .group-fig .lx-still {
+    clip-path: inset(-20px 100% -20px -20px);
+  }
+}
+.deep [data-reveal] .group-fig.in .lx-still {
+  clip-path: inset(-20px);
+  transition: clip-path 2.4s cubic-bezier(0.3, 0, 0.2, 1) 0.15s;
 }
 
-/* ── Before you ask ─────────────────────────────────────────────────────── */
-.night .asked {
-  position: relative;
-  padding: 90px 0 210px;
-}
-.night .asked-grid {
-  position: relative;
+/* ── 4. What you send, what you get ─────────────────────────────────────── */
+.deep .get-head {
   display: grid;
-  grid-template-columns: minmax(0, 10fr) minmax(0, 13fr);
-  gap: 80px;
+  gap: 24px;
 }
-.night .asked details {
-  border-top: 1px solid var(--rule);
+.deep .get-head h2 {
+  max-width: 6.7em;
+  font-size: clamp(46px, 6.4vw, 108px);
+  line-height: 0.97;
+  letter-spacing: -0.03em;
 }
-.night .asked details:last-child {
-  border-bottom: 1px solid var(--rule);
+.deep .get-how {
+  display: grid;
+  align-content: end;
+  gap: 13px;
 }
-.night .asked summary {
-  padding: 19px 34px 19px 0;
-  position: relative;
-  cursor: pointer;
-  list-style: none;
-  font-size: 23px;
-  line-height: 1.3;
-  color: var(--ink);
+.deep .get-how p {
+  max-width: 34em;
+  font-size: 18px;
 }
-.night .asked summary::-webkit-details-marker {
+.deep .get-go {
+  margin-top: 8px;
+}
+
+/* The page a customer gets, on the same ground as everything else. */
+.deep .paysheet {
+  margin-top: 52px;
+}
+.deep .paysheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 28px;
+  padding: 13px 0 12px;
+  border-top: 3px solid var(--ink);
+  border-bottom: 1px solid var(--rule-strong);
+}
+.deep .paysheet-bar b {
+  color: var(--bright);
+  font-size: 19px;
+  font-weight: 600;
+}
+.deep .paysheet-bar span {
+  color: var(--ink-faint);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.deep .paysheet-verdict {
+  max-width: 21em;
+  margin-top: 26px;
+  color: var(--bright);
+  font-size: clamp(26px, 2.7vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.deep .paysheet-verdict em {
+  color: var(--oxblood);
+  font-style: normal;
+}
+.deep .calls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 32px;
+}
+.deep .call h3 span {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 26px;
+  font-style: italic;
+  line-height: 1.1;
+}
+.deep .call h3 b {
+  display: block;
+  margin: 10px 0 0 -0.035em;
+  color: var(--bright);
+  font-size: clamp(56px, 21.5vw, 84px);
+  font-weight: 420;
+  font-variant-numeric: lining-nums;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.deep .call--hold h3 :is(span, b) {
+  color: var(--oxblood);
+}
+.deep .call-says {
+  margin-top: 14px;
+}
+.deep .call :is(.call-says p, .call-more) {
+  max-width: 30em;
+  font-size: 18px;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.deep .call .call-do {
+  margin-top: 8px;
+  color: var(--bright);
+  font-weight: 600;
+}
+.deep .call .call-more {
+  margin-top: 16px;
+}
+/* One dot for every wallet, line by line, and the last line as long as the count needs. The live dots land on the
+   same places (walk.ts), and these step back. */
+.deep .crowd {
+  --fill: lines;
+  --dot: var(--thread);
+  --size: 0.65;
+  display: block;
+  aspect-ratio: 140 / var(--lines);
+  margin-top: 14px;
+}
+.deep .crowd svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.deep .crowd .crowd-columns {
   display: none;
 }
-.night .asked summary::after {
-  content: '';
-  position: absolute;
-  right: 4px;
-  top: 1.35em;
-  width: 9px;
-  height: 9px;
-  border-right: 2px solid var(--thread);
-  border-bottom: 2px solid var(--thread);
-  transform: rotate(45deg);
-  transition: transform 0.2s;
+.deep .crowd path {
+  stroke: var(--dot);
+  stroke-width: var(--size);
+  stroke-linecap: round;
+  stroke-dasharray: 0.01 0.99;
 }
-.night .asked details[open] summary::after {
-  transform: translateY(4px) rotate(225deg);
+.deep .crowd--0 {
+  --size: 0.85;
 }
-.night .asked details p {
-  margin: -5px 0 24px;
-  max-width: 34em;
+.deep .crowd--1 {
+  --dot: #8a1c24;
+}
+.deep .crowd--2 {
+  --dot: #6f675a;
+}
+.deep .crowd--3 {
+  --dot: var(--bright);
+}
+/* With the room for it all four parts stand side by side, true to scale: 285 columns of 70 dots, and the space of
+   five between two parts. */
+@media (min-width: 900px) {
+  /* The whole answer on one screen: every wallet, the three numbers, and what to do. */
+  .deep .paysheet {
+    margin-top: 44px;
+  }
+  .deep .paysheet-verdict {
+    max-width: none;
+    margin-top: 18px;
+    font-size: clamp(24px, 2.5vw, 38px);
+  }
+  .deep .calls {
+    grid-template-columns: repeat(300, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    gap: 0;
+    margin-top: 20px;
+    isolation: isolate;
+  }
+  /* The dots rise into the sheet from below. Under its words they pass behind plain black. */
+  .deep .calls::before {
+    content: '';
+    z-index: -1;
+    grid-area: 2 / 1 / 4 / -1;
+    margin: 0 -60px;
+    background: linear-gradient(#0a0a0a00, var(--paper) 14px);
+  }
+  .deep .call {
+    display: contents;
+  }
+  .deep .crowd {
+    --fill: columns;
+    grid-row: 1;
+    aspect-ratio: var(--columns) / 70;
+    align-self: start;
+    margin: 0;
+  }
+  .deep .crowd .crowd-lines {
+    display: none;
+  }
+  .deep .crowd .crowd-columns {
+    display: block;
+  }
+  .deep .crowd--0 {
+    grid-column: 1 / span 77;
+  }
+  .deep .crowd--1 {
+    grid-column: 83 / span 192;
+  }
+  .deep .crowd--2 {
+    grid-column: 280 / span 9;
+  }
+  .deep .crowd--3 {
+    grid-column: 294 / span 7;
+  }
+  .deep .call h3 {
+    grid-row: 2;
+    margin-top: 16px;
+  }
+  .deep .call h3 b {
+    margin-top: 4px;
+    font-size: clamp(76px, min(7.8vw, 13vh), 136px);
+  }
+  .deep .call :is(.call-says, .call-more) {
+    grid-row: 3;
+    margin-top: 10px;
+  }
+  .deep .call--hold > :not(.crowd) {
+    grid-column: 1 / 77;
+  }
+  .deep .call--look > :is(h3, .call-says) {
+    grid-column: 83 / 178;
+  }
+  .deep .call--look > .call-more {
+    grid-column: 186 / 246;
+  }
+  .deep .call--pay > :not(.crowd) {
+    grid-column: 230 / 301;
+    text-align: right;
+  }
+  .deep .call--pay > .call-says {
+    grid-column: 256 / 301;
+  }
+}
+.deep .ties {
+  margin-top: 60px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-strong);
+}
+.deep .ties h3 {
+  color: var(--bright);
   font-size: 19px;
-  line-height: 1.5;
-  color: var(--ink-soft);
+  font-weight: 600;
 }
-.night .otr {
-  margin-top: 46px;
-  border-top: 0;
-  padding-top: 0;
-}
-.night .otr-label {
-  font-family: var(--font-text);
-  font-size: 17px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.night .otr-list li {
-  font-size: 18px;
-}
-
-/* ── The end of the thread ──────────────────────────────────────────────── */
-.night .cut {
-  position: relative;
-  min-height: 100svh;
+.deep .ties ul {
   display: grid;
-  align-items: end;
-  overflow: hidden;
+  gap: 34px;
+  margin-top: 22px;
 }
-/* The photographed thread crosses the frame at 50.5% of its height; the frame hangs
-   so that it crosses the screen above the words. */
-.night .cut-film {
-  inset: auto;
-  left: 0;
-  top: calc(max(100vw, 1100px) * -0.1);
-  width: max(100%, 1100px);
+.deep .ties svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
   height: auto;
-  aspect-ratio: 1280 / 704;
-  mix-blend-mode: lighten;
-  -webkit-mask-image: linear-gradient(transparent 18%, #000 36%, #000 82%, transparent);
-  mask-image: linear-gradient(transparent 18%, #000 36%, #000 82%, transparent);
+  overflow: visible;
 }
-.night .cut-copy {
-  position: relative;
-  z-index: 2;
-  padding-top: calc(max(100vw, 1100px) * 0.345);
-  padding-bottom: 80px;
+.deep .ties p {
+  max-width: 24em;
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.42;
+  text-wrap: pretty;
 }
-.night .cut h2 {
-  margin: 0;
-  font-size: clamp(44px, 7vw, 108px);
-  line-height: 0.98;
+.deep .ties p > b {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--oxblood);
+  font-size: 34px;
+  font-weight: 420;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
-.night .close-sub {
-  margin: 18px 0 30px;
-  max-width: 34em;
-  font-size: clamp(18px, 1.6vw, 21px);
-  line-height: 1.45;
+.deep .ties p > b span {
+  color: var(--bright);
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+.deep .ties path {
+  stroke-linecap: round;
+}
+.deep .tie-link {
+  stroke: var(--thread);
+  stroke-width: 1.8;
+}
+.deep .tie-link--fine {
+  stroke-width: 0.8;
+  opacity: 0.8;
+}
+.deep .tie-hub {
+  fill: var(--ink);
+}
+.deep .tie-ring {
+  fill: var(--paper);
+  stroke: var(--thread);
+  stroke-width: 1.8;
+}
+.deep .tie-wallet {
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+.deep .tie-wallet--large {
+  stroke-width: 8;
+}
+.deep .tie-wallet--small {
+  stroke-width: 2.8;
+}
+@media (min-width: 720px) {
+  .deep .ties ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 48px;
+  }
+}
+/* On a phone the drawing stands beside its words, half as large, so its lines are drawn heavier. */
+@media (max-width: 719px) {
+  .deep .ties ul {
+    gap: 0;
+    margin-top: 6px;
+  }
+  .deep .ties li {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+  }
+  .deep .ties li + li {
+    border-top: 1px solid var(--rule);
+  }
+  .deep .ties p {
+    margin: 0;
+    font-size: 16px;
+  }
+  .deep .ties p > b {
+    font-size: 27px;
+  }
+  .deep .ties p > b span {
+    font-size: 19px;
+  }
+  .deep .tie-link {
+    stroke-width: 3;
+  }
+  .deep .tie-link--fine {
+    stroke-width: 1.3;
+  }
+  .deep .tie-ring {
+    stroke-width: 3;
+  }
+  .deep .tie-wallet--large {
+    stroke-width: 12;
+  }
+  .deep .tie-wallet {
+    stroke-width: 7;
+  }
+  .deep .tie-wallet--small {
+    stroke-width: 3.6;
+  }
+}
+.deep .paysheet > footer {
+  margin-top: 38px;
   color: var(--ink-soft);
+  font-size: 17px;
+}
+.deep .paysheet > footer a {
+  padding: 12px 0;
+  white-space: nowrap;
 }
 
-/* ── Narrow screens ─────────────────────────────────────────────────────── */
-@media (max-width: 720px) {
-  /* Beside a browser's side bar there is no room for the account link; it is on every other page. */
-  .night .ph-nav a.ph-nav-signin {
+/* ── 5. How often: the case as one mark, then a place for every project ─── */
+.deep .often-row {
+  margin-top: 30px;
+}
+/* The whole case, as small as one mark. The live dots gather here; without them two rings stand for it. */
+.deep .mark-own {
+  display: block;
+  width: 104px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle at 36% 42%, transparent 0 8px, #c5212c8c 8px 9.2px),
+    repeating-radial-gradient(circle at 64% 60%, transparent 0 8px, #c5212c8c 8px 9.2px);
+}
+.deep .projects {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.deep .projects path {
+  stroke-linecap: round;
+}
+.deep .projects-ring {
+  stroke: var(--thread);
+  stroke-width: 2.2;
+}
+.deep .projects-dots {
+  stroke: var(--ink);
+  stroke-width: 9.5;
+}
+.deep .projects-yours {
+  stroke: var(--ink-soft);
+  stroke-width: 1.4;
+  stroke-dasharray: 3.4 4.2;
+}
+.deep .projects--all {
+  display: none;
+}
+/* One ring after the other is drawn as the reader gets there. */
+.deep [data-reveal] .projects-ring {
+  stroke-dasharray: 1 1.02;
+  stroke-dashoffset: 1.01;
+}
+.deep [data-reveal] .in .projects-ring {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.45, 0, 0.3, 1);
+  transition-delay: calc(var(--i) * 110ms + 150ms);
+}
+.deep .tally {
+  margin-top: 26px;
+}
+.deep .tally li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 0 18px;
+  padding: 24px 0 26px;
+  border-top: 1px solid var(--rule);
+}
+.deep .tally .projects {
+  grid-column: 1 / 3;
+}
+.deep .tally strong {
+  display: block;
+  margin-left: -0.05em;
+  padding-bottom: 0.05em;
+  color: var(--bright);
+  font-size: clamp(132px, 38vw, 230px);
+  font-weight: 420;
+  font-variant-numeric: lining-nums;
+  line-height: 0.74;
+  letter-spacing: -0.05em;
+}
+.deep .tally-linked strong {
+  color: var(--oxblood);
+}
+.deep .tally-yours strong {
+  color: #6d6456;
+}
+.deep .tally p {
+  font-size: 17px;
+  line-height: 1.42;
+}
+.deep .tally p > b {
+  display: block;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.deep .tally a {
+  padding: 11px 0;
+  white-space: nowrap;
+}
+.deep .tally .projects:has(+ strong) {
+  margin-bottom: clamp(24px, 7.6vw, 72px);
+}
+.deep .often-note {
+  max-width: 40em;
+  margin-top: 22px;
+  color: var(--ink-faint);
+  font-size: 17px;
+  text-wrap: balance;
+}
+.deep .often-note b {
+  color: var(--ink);
+}
+@media (min-width: 900px) {
+  .deep .often-row {
+    display: grid;
+    grid-template-columns: 9.6% minmax(0, 1fr);
+    align-items: center;
+  }
+  .deep .mark-own {
+    width: 100%;
+  }
+  .deep .projects--all {
+    display: block;
+  }
+  .deep .projects--part {
+    display: none;
+  }
+  .deep .tally {
+    display: grid;
+    grid-template-columns: 15fr 8fr 1fr;
+    margin: clamp(30px, 5vh, 54px) 0 0 9.6%;
+  }
+  .deep .tally li {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .deep .tally strong {
+    padding: 0;
+    font-size: clamp(170px, 19vw, 330px);
+  }
+  .deep .tally p {
+    max-width: 21em;
+    margin-top: 28px;
+    font-size: 18px;
+  }
+  /* The last one hangs over to the left, so this one leaves it the room. */
+  .deep .tally-clean p {
+    max-width: calc(100% - 7.5em);
+  }
+  /* One place wide: it hangs over to the left. */
+  .deep .tally-yours strong {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0;
+  }
+  .deep .tally-yours p {
+    width: 8.5em;
+    margin-left: calc(100% - 8.5em);
+    text-align: right;
+  }
+  .deep .often-note {
+    margin: 34px 0 0 9.6%;
+  }
+}
+
+/* ── 6. What we can't see ───────────────────────────────────────────────── */
+.deep #limits h2 {
+  max-width: 6em;
+  font-size: clamp(58px, 11.2vw, 196px);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+.deep .link {
+  display: flex;
+  align-items: center;
+  margin-top: clamp(34px, 5vw, 64px);
+}
+.deep .link-who {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(48px, 7.4vw, 116px);
+  aspect-ratio: 1;
+  border: 1.5px dashed #6d6456;
+  border-radius: 50%;
+  color: #8a8071;
+  font-size: clamp(22px, 3.2vw, 50px);
+  font-style: normal;
+}
+.deep .link-unknown {
+  flex: 1;
+  border-top: 1.5px dashed #6d6456;
+}
+.deep .link-wallet {
+  flex: none;
+  width: clamp(13px, 1.5vw, 22px);
+  margin: 0 8px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+  outline: 2px solid var(--thread);
+  outline-offset: 6px;
+}
+.deep .link-paid {
+  flex: 2.6;
+  height: 3px;
+  background: var(--thread);
+  box-shadow: 0 0 0 4px #c5212c29;
+}
+.deep [data-reveal] .link .link-paid {
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.deep [data-reveal] .link.in .link-paid {
+  transform: none;
+  transition: transform 1.1s cubic-bezier(0.45, 0, 0.3, 1) 0.35s;
+}
+.deep .link-says {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+}
+.deep .link-says p {
+  color: var(--ink-faint);
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.35;
+}
+.deep .link-says p > b {
+  display: block;
+}
+.deep .link-says .link-says-paid {
+  color: var(--ink-soft);
+  text-align: center;
+}
+.deep .link-says p:last-child {
+  text-align: right;
+}
+@media (max-width: 599px) {
+  .deep .link-says {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .deep .link-says p {
+    font-size: 17px;
+  }
+  .deep .link-says .link-says-paid {
+    order: -1;
+    text-align: left;
+  }
+  .deep .link-says p:last-child {
     display: none;
   }
 }
-@media (max-width: 860px) {
-  .night .press-wrap {
-    padding-left: calc(20px + var(--sl));
-    padding-right: calc(20px + var(--sr));
+.deep .cant {
+  display: grid;
+  gap: 16px;
+  margin-top: clamp(38px, 4.4vw, 60px);
+}
+.deep .cant p {
+  max-width: 28em;
+  color: var(--ink-mid);
+  font-size: clamp(19px, 1.6vw, 23px);
+  line-height: 1.42;
+}
+@media (min-width: 900px) {
+  .deep .cant {
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
   }
-  .night .hero {
+}
+
+/* ── 7. Questions, beside what is already public and who uses our numbers ── */
+.deep #questions {
+  display: grid;
+  gap: 32px;
+}
+.deep .otr {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule-strong);
+}
+.deep .otr .otr-label {
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+.deep .otr .otr-list {
+  gap: 10px;
+}
+.deep .otr .otr-list li {
+  max-width: 27em;
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.deep .otr a {
+  padding: 11px 0;
+  font-size: inherit;
+}
+.deep .asked {
+  border-top: 3px solid var(--ink);
+}
+.deep .asked details {
+  border-bottom: 1px solid var(--rule-strong);
+}
+.deep .asked summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  color: var(--bright);
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  list-style: none;
+  cursor: pointer;
+}
+.deep .asked summary::-webkit-details-marker {
+  display: none;
+}
+.deep .asked summary::after {
+  content: '';
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-right: 4px;
+  border: solid var(--ink-faint);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg) translate(-3px, -3px);
+  transition: transform 0.2s var(--out);
+}
+.deep .asked details[open] summary::after {
+  transform: rotate(225deg) translate(-3px, -3px);
+}
+.deep .asked details p {
+  max-width: 36em;
+  padding-bottom: 22px;
+  font-size: 18px;
+}
+.deep .asked p a {
+  padding: 10px 0;
+}
+.deep .open {
+  padding-top: 16px;
+  border-top: 1px solid var(--rule-strong);
+}
+.deep .open h3 {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+.deep .open > p {
+  margin-top: 2px;
+  color: var(--ink-faint);
+  font-size: 16px;
+}
+.deep .open > ul a {
+  display: block;
+  padding: 13px 0 14px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--bright);
+  font-size: 19px;
+  line-height: 1.25;
+  text-wrap: balance;
+  transition: color 0.15s;
+}
+.deep .open-all {
+  display: inline-block;
+  padding: 14px 0 10px;
+  font-size: 17px;
+}
+@media (min-width: 900px) {
+  .deep #questions {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    gap: 34px 64px;
+  }
+  .deep .asked {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .deep .open {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+}
+
+/* ── 8. The form again, back on the live field ──────────────────────────── */
+.deep .end {
+  z-index: 3;
+  min-height: var(--screen);
+  padding-top: calc(var(--safe-top) + var(--bar) + 40px);
+  padding-bottom: clamp(96px, 24vh, 280px);
+}
+/* The live crowd leaves the words alone (camera.ts). The still one is drawn once, behind everything. */
+.deep [data-field='flat'] .end::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(var(--paper) 0 62%, #0a0a0acc 76%, #0a0a0a00 94%);
+}
+/* Drawn once it shows the check's answer, and this question is still open. */
+.press.deep [data-still] .end::before {
+  background: var(--paper);
+}
+/* A link into the page stops below the header (scroll-padding above). These two bring their own room for it. */
+.press.deep [id] {
+  scroll-margin-top: 0;
+}
+.press.deep #ask,
+.press.deep [data-field='live'] #case {
+  scroll-margin-top: calc(-1 * var(--covered));
+}
+.deep #ask h2 {
+  max-width: 7em;
+  font-size: clamp(52px, 7.4vw, 124px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.deep .end .lead {
+  margin: 16px 0 26px;
+  color: var(--ink-soft);
+  font-size: clamp(20px, 1.7vw, 25px);
+  font-style: italic;
+}
+/* As under every investigation: the line you write on is the thread. */
+.press.deep .end .ask-fields {
+  gap: 20px;
+}
+.press.deep .end .ask-field,
+.press.deep .end .ask-field:focus-within {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.press.deep .end .ask-field > label {
+  padding: 0;
+  font-size: 17px;
+}
+.press.deep .end .ask-field > input {
+  padding: 7px 0 9px;
+  border-bottom: 2px solid var(--thread);
+  font-size: 24px;
+}
+.press.deep .end .ask-field > input:focus-visible {
+  border-bottom-color: var(--ink);
+  box-shadow: 0 1px 0 var(--ink);
+}
+.press.deep .end .ask-field > input::placeholder {
+  color: var(--ink-faint);
+}
+.press.deep .end .ask-field--which > input {
+  padding-right: 142px;
+}
+.press.deep .end .ask-which {
+  right: 0;
+  bottom: 3px;
+}
+.press.deep .end .ask-go {
+  margin-top: 6px;
+  font-size: 20px;
+}
+/* No wider than its words: the crowd beside it begins where it ends. */
+.deep .end .ask-box {
+  max-width: 540px;
+}
+.deep .end .ask-safe {
+  margin-top: 26px;
+}
+.deep .ph-colophon {
+  position: relative;
+  z-index: 3;
+  margin: 0;
+  padding: 34px var(--right) calc(var(--safe-bottom) + 26px) var(--left);
+  border: 0;
+  border-top: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+.deep .ph-colophon-note {
+  max-width: 36em;
+  font-size: 16px;
+}
+.deep .ph-colophon-note p {
+  color: var(--ink-soft);
+}
+.deep .ph-colophon-who a {
+  padding: 11px 0;
+  color: var(--ink-mid);
+}
+.deep .ph-colophon-links {
+  display: grid;
+  grid-template-rows: repeat(7, auto);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.deep .ph-colophon-links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  color: var(--ink-mid);
+  font-size: 16px;
+}
+@media (min-width: 720px) {
+  .deep .ph-colophon-links {
+    grid-template-rows: repeat(5, auto);
+  }
+}
+/* A mouse needs less room than a thumb. */
+@media (min-width: 720px) and (hover: hover) {
+  .deep .ph-colophon-links a {
+    min-height: 34px;
+  }
+}
+
+/* ── Coming up as the reader gets there ─────────────────────────────────── */
+.deep .rv {
+  transition: opacity 0.5s ease-out, transform 0.7s var(--out);
+  transition-delay: calc(var(--d, 0) * 70ms);
+}
+.deep [data-reveal] .rv {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.deep [data-reveal] :is(.in .rv, .rv.in, .rv:focus-within) {
+  opacity: 1;
+  transform: none;
+}
+.deep [data-reveal] h2.rise:not(.in) span {
+  opacity: 0;
+}
+.deep [data-reveal] h2.rise.in:not(.was) span {
+  animation: rise 0.72s cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+  animation-delay: calc(var(--i) * 46ms);
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); filter: blur(10px); }
+}
+/* ── The dots walk along ────────────────────────────────────────────────── */
+/* data-walk: the live dots are on their way, and the page's own ones wait for them. data-landed: they have changed places. */
+.deep .crowd svg {
+  transition: opacity 0.25s linear;
+}
+.deep [data-walk]:not([data-landed]) .crowd svg {
+  opacity: 0;
+}
+.deep [data-walk] .mark-own {
+  background: none;
+}
+
+/* ── The case, stacked ──────────────────────────────────────────────────── */
+.deep [data-field='flat'] .case {
+  z-index: 3;
+  height: auto;
+  padding: 56px 0 40px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.deep [data-field='flat'] .pin {
+  position: static;
+  display: block;
+  height: auto;
+  padding: 0;
+  pointer-events: auto;
+}
+.deep [data-field='flat'] .caps {
+  position: static;
+  display: grid;
+  gap: 44px;
+  width: auto;
+  min-height: 0;
+  margin: 0 var(--right) 0 var(--left);
+}
+.deep [data-field='flat'] .cap {
+  position: static;
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+.deep [data-field='flat'] :is(.dial, .counts, .peek-down),
+.deep [data-field='flat'] .console::before {
+  display: none;
+}
+.deep [data-field='flat'] .console {
+  position: static;
+  display: block;
+  margin-top: 16px;
+  padding: 0 var(--right) 0 var(--left);
+}
+.deep [data-field='flat'] .after {
+  background: var(--paper);
+}
+@media (min-width: 900px) {
+  .deep [data-field='flat'] .caps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+  }
+  .deep [data-field='flat'] .cap {
     display: flex;
     flex-direction: column;
   }
-  .night .hero-sub {
-    margin-top: 16px;
+  .deep [data-field='flat'] .cap .cap-kicker {
+    margin: 0 0 6px;
   }
-  /* The steps say it below; here it would push the men off the first screen. */
-  .night .hero-what {
-    display: none;
+  .deep [data-field='flat'] .cap h2 {
+    font-size: 32px;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
   }
-  .night .hero-next {
-    order: 1;
+  .deep [data-field='flat'] .cap p {
+    margin: 8px 0 16px;
+    font-size: 16px;
   }
-  .night .hero-steps {
-    flex-direction: column;
-    margin-top: 0;
-  }
-  .night .hero-note {
-    margin-top: 16px;
-  }
-  .night .hero-film {
-    margin-top: calc(var(--w) * -0.185);
-  }
-  .night .ring-photo {
-    --r: min((100vw - var(--sl) - var(--sr)) * 0.4, 20svh);
-    --y: 27svh;
-  }
-  .night .ring-step {
-    align-items: end;
-    padding: 0 calc(20px + var(--sr)) 6svh calc(20px + var(--sl));
-  }
-  .night .ring-in {
-    width: min(100%, 440px);
-  }
-  .night .ring-in h2 {
-    font-size: clamp(24px, (100vw - var(--sl) - var(--sr)) * 0.082, 42px);
-  }
-  .night .ring-in::before {
-    inset: -8% -10%;
-    background: linear-gradient(transparent, rgb(10 10 10 / 0.9) 22%, rgb(10 10 10 / 0.9) 85%, transparent);
-  }
-  .night .ring-step--last .ring-in {
-    margin-top: 0;
-  }
-  .night .ring-in .ring-number {
-    font-size: clamp(76px, 25vw, 120px);
-  }
-  .night .often {
-    padding: 80px 0 30px;
-  }
-  .night .queues {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 24px 16px;
-    margin: 44px 22px 60px 0;
-  }
-  .night .often-read {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 30px;
-    padding-right: 22px;
-  }
-  .night .often-read .often-note {
-    margin-top: 0;
-    text-align: left;
-  }
-  .night .tells {
-    padding-top: 80px;
-  }
-  .night .tells-title {
-    margin-bottom: 40px;
-  }
-  .night .tell,
-  .night .tell--flip {
-    grid-template-columns: 1fr;
-    margin-bottom: 64px;
-  }
-  .night .tell--flip .tell-pic {
-    order: 0;
-  }
-  .night .tell .tell-pic,
-  .night .tell--flip .tell-pic {
-    margin: 0 calc(var(--sr) * -1) 0 calc(var(--sl) * -1);
-    -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
-    -webkit-mask-composite: source-over;
-    mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
-    mask-composite: add;
-  }
-  .night .tell-copy,
-  .night .tell--flip .tell-copy {
-    padding: 0 38px 0 34px;
-  }
-  .night .give {
-    padding: 70px 0 40px;
-  }
-  .night .give-grid,
-  .night .asked-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 44px;
-  }
-  .night .give-copy,
-  .night .asked-grid > div {
-    padding-right: 22px;
-  }
-  .night .sheet {
-    margin-left: 0;
-    padding: 18px 18px 15px;
-  }
-  .night .asked {
-    padding: 60px 0 150px;
-  }
-  .night .cut {
-    min-height: 0;
-  }
-  .night .cut-film {
-    left: auto;
-    right: -210px;
-    width: max(1000px, 100vw + 230px);
-    top: -56px;
-  }
-  .night .cut-copy {
-    padding-top: calc(max(1000px, 100vw + 230px) * 0.448 - 42px);
-    padding-bottom: 50px;
+  .deep [data-field='flat'] .cap-still {
+    margin-top: auto;
   }
 }
 
-/* A phone on its side: the button stays on the first screen. */
-@media (max-height: 480px) and (min-width: 600px) {
-  .night .ph-mast {
-    padding: 12px 0 6px;
+/* ── Phones held upright ────────────────────────────────────────────────── */
+@media (max-width: 599px) {
+  /* Question, form, promise, answer: all on the first screen, and the picture is free below them. The menu holds the
+     way to a single wallet, and the last form says both again. */
+  .deep .hero {
+    padding-bottom: calc(var(--safe-bottom) + 96px);
   }
-  .night .hero-title {
-    margin-top: 10px;
-    max-width: none;
-    font-size: clamp(34px, 5cqw, 44px);
-  }
-  .night .hero-sub {
-    margin-top: 10px;
-  }
-  .night .hero-what {
+  .deep .hero :is(.ask-else, .if-space, .peek-lines, .peek-down) {
     display: none;
   }
-  .night .hero .ask {
+  .deep .peek {
+    display: block;
+    margin-top: 0;
+    padding: 13px 0 0;
+  }
+  .deep .peek-box {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .deep .peek-box b {
+    font-size: 40px;
+  }
+  .deep .peek-text {
+    margin-top: 3px;
+    font-size: 16px;
+    line-height: 1.36;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 429px) {
+  .deep .if-room {
+    display: none;
+  }
+}
+@media (max-width: 399px) {
+  .deep .bar-word {
+    font-size: 22px;
+  }
+}
+@media (max-width: 379px) {
+  .deep .hero-title {
+    font-size: 34px;
+  }
+  .deep .hero-sub {
+    margin: 12px 0 16px;
+    font-size: 16px;
+  }
+  .deep .kicker-2 {
+    display: none;
+  }
+  .deep .cap h2 {
+    font-size: 28px;
+  }
+  .deep .counts span {
+    font-size: 14px;
+  }
+}
+@media (max-width: 359px) {
+  .deep .kicker-3,
+  .deep .peek-down,
+  .deep .bar:not(.bar--asks) .bar-ask,
+  .deep .bar--asks .bar-name,
+  .deep .menu-link small {
+    display: none;
+  }
+  .deep .bar--asks .bar-acts {
+    margin-left: auto;
+  }
+  .deep .counts b {
+    font-size: 20px;
+  }
+}
+@media (max-height: 740px) and (max-width: 599px) {
+  .deep .hero {
+    padding-top: calc(var(--safe-top) + var(--bar) + 6px);
+  }
+  .deep .hero-title {
+    font-size: 33px;
+  }
+  .deep .hero-sub {
+    margin: 8px 0 12px;
+    font-size: 16px;
+  }
+  .deep .pin {
+    padding-top: calc(var(--safe-top) + var(--bar) + 4px);
+  }
+  .deep .caps {
+    min-height: 126px;
+  }
+  .deep .cap h2 {
+    font-size: 27px;
+  }
+  .deep .counts {
+    height: 60px;
+  }
+  .deep .counts b {
+    font-size: 21px;
+  }
+}
+@media (max-height: 740px) and (max-width: 359px) {
+  .deep .hero-title {
+    font-size: 31px;
+  }
+}
+
+/* ── Unfolded phones, tablets ───────────────────────────────────────────── */
+@media (min-width: 560px) {
+  .press.deep {
+    --pad: 32px;
+  }
+  /* One field and its button side by side; two fields stand above it. */
+  .press.deep .ask-fields {
+    grid-template-columns: 1fr auto;
+  }
+  .press.deep .ask-go {
+    width: auto;
+    min-width: 184px;
+    min-height: 64px;
+  }
+  .press.deep .ask-fields:has(.ask-field + .ask-field) :is(.ask-field, .ask-go) {
+    grid-column: 1 / 3;
+  }
+  .press.deep .ask-field + .ask-field ~ .ask-go {
+    justify-self: start;
+    min-width: 200px;
+    min-height: 58px;
+  }
+}
+@media (min-width: 600px) and (min-height: 501px) {
+  .press.deep {
+    --space: 84px;
+  }
+  .deep .hero-title {
+    font-size: 52px;
+  }
+  .deep .hero-sub {
+    font-size: 18px;
+  }
+  .deep .peek-box {
+    font-size: 17px;
+  }
+  .deep .peek-box b {
+    font-size: 64px;
+  }
+  .deep .caps {
+    min-height: 150px;
+  }
+  .deep .cap h2 {
+    font-size: 40px;
+  }
+  .deep .cap p {
+    font-size: 17px;
+  }
+  .deep .counts {
+    height: 74px;
+  }
+  .deep .counts b {
+    font-size: 28px;
+  }
+}
+@media (min-width: 600px) {
+  .deep .bar-acts > .bar-wallet {
+    display: flex;
+  }
+  .deep .bar-ask {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .deep .get-go {
+    justify-self: start;
+    width: auto;
+    padding: 0 28px;
+  }
+}
+@media (min-width: 900px) and (min-height: 501px), (min-width: 1080px) {
+  .deep .bar-nav {
+    display: flex;
+  }
+  .deep .bar-menu {
+    display: none;
+  }
+  .deep .bar-acts {
+    margin-right: 4px;
+  }
+}
+@media (min-width: 900px) {
+  .deep .get-head {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 48px;
+  }
+  .deep [data-field='flat'] .end::before {
+    background: linear-gradient(90deg, var(--paper) 0 42%, #0a0a0ae0 52%, #0a0a0a00 76%);
+  }
+}
+
+/* ── Low and wide: a phone on its side, or a laptop zoomed in ───────────── */
+@media (max-height: 500px) and (min-width: 560px) {
+  .press.deep {
+    --shape: low;
+    --bar: 52px;
+    --space: 48px;
+  }
+  .deep .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: 36px;
+    padding-top: calc(var(--safe-top) + var(--bar));
+    padding-bottom: var(--safe-bottom);
+  }
+  .deep .hero .kicker {
+    grid-area: 2 / 1;
+    margin-bottom: 8px;
+  }
+  .deep .hero-title {
+    grid-area: 3 / 1;
+    font-size: clamp(27px, 4.3vw, 38px);
+  }
+  .deep .hero-sub {
+    grid-area: 4 / 1;
+    max-width: 24em;
+    margin: 10px 0 0;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .deep .hero .ask-box {
+    grid-area: 1 / 2 / 6 / 3;
+    align-self: center;
+  }
+  .deep .hero .ask-else,
+  .deep .peek {
+    display: none;
+  }
+  .press.deep .hero .ask-fields {
+    grid-template-columns: 1fr;
+  }
+  .press.deep .hero .ask-fields:has(.ask-field + .ask-field) :is(.ask-field, .ask-go) {
+    grid-column: auto;
+  }
+  .press.deep .hero .ask .ask-go {
+    width: 100%;
+    min-height: 52px;
+  }
+  .deep .pin {
+    padding: 0;
+  }
+  .deep .caps {
+    position: absolute;
+    left: var(--left);
+    top: calc(var(--safe-top) + var(--bar) + 8px);
+    width: min(38%, 340px);
+    min-height: 0;
+    margin: 0;
+  }
+  .deep .cap .cap-kicker {
+    margin-bottom: 4px;
+  }
+  .deep .cap h2 {
+    font-size: clamp(24px, 3.4vw, 30px);
+  }
+  .deep .cap p {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+  .deep .dial {
+    position: absolute;
+    top: var(--bar);
+    right: var(--safe-right);
+    bottom: calc(var(--safe-bottom) + 56px);
+    left: calc(var(--left) + min(38%, 340px) + 8px);
+    min-height: 0;
+  }
+  .deep .console {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: max(0px, calc(var(--safe-bottom) - 8px));
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 20px;
+  }
+  .deep .counts {
+    height: 52px;
+  }
+  .deep .counts span {
+    line-height: 1.1;
+  }
+  .deep .counts b {
+    font-size: 19px;
+    line-height: 1.05;
+  }
+  .deep .source {
+    margin: 0;
+  }
+  .deep .if-room {
+    display: none;
+  }
+  .deep .end {
+    padding-bottom: 60px;
+  }
+  .deep .menu-link {
+    min-height: 48px;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 720px) {
+  .deep .kicker-2 {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 640px) {
+  .deep .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 250px);
+    column-gap: 24px;
+  }
+  .deep .kicker-3 {
+    display: none;
+  }
+}
+/* With the browser's own bars open a phone on its side leaves about 280 px. */
+@media (max-height: 340px) and (min-width: 560px) {
+  .press.deep {
+    --bar: 46px;
+  }
+  .deep .hero .kicker {
+    margin-bottom: 5px;
+  }
+  .deep .hero-title {
+    font-size: clamp(25px, 3.6vw, 31px);
+  }
+  .deep .hero-sub {
+    margin-top: 8px;
+    font-size: 15px;
+  }
+  .press.deep .hero .ask-go {
+    min-height: 48px;
+  }
+  .deep .caps {
+    top: calc(var(--safe-top) + var(--bar) + 5px);
+  }
+  .deep .cap .cap-kicker {
+    margin-bottom: 1px;
+  }
+  .deep .cap h2 {
+    font-size: clamp(22px, 2.9vw, 26px);
+  }
+  .deep .cap p {
+    margin-top: 4px;
+    font-size: 15px;
+  }
+  .deep .counts {
+    height: 46px;
+  }
+  .deep .dial {
+    bottom: calc(var(--safe-bottom) + 44px);
+  }
+}
+@media (max-height: 340px) and (min-width: 720px) {
+  .deep .console {
+    bottom: max(0px, calc(var(--safe-bottom) - 12px));
+  }
+  .deep .counts {
+    height: 40px;
+  }
+  .deep .counts button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+  }
+  /* Still 48 px to the finger. */
+  .deep .counts button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  .deep .counts span {
+    line-height: 1.2;
+  }
+}
+
+/* ── Laptops and up ─────────────────────────────────────────────────────── */
+@media (min-width: 1080px) and (min-height: 501px) and (min-aspect-ratio: 1/1) {
+  .press.deep {
+    --shape: wide;
+    --pad: 44px;
+    --space: clamp(80px, 13vh, 150px);
+    --words: clamp(400px, 32vw, 620px);
+  }
+  .deep .hero {
+    padding-top: calc(var(--safe-top) + clamp(86px, 14.4vh, 190px));
+  }
+  .deep .hero-title {
+    max-width: 9em;
+    font-size: clamp(54px, min(5vw, 10.1vh), 104px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .deep .hero-sub {
+    max-width: 29em;
+    margin: clamp(16px, 2.6vh, 28px) 0 clamp(20px, 3.4vh, 34px);
+    font-size: clamp(18px, 1.32vw, 22px);
+  }
+  .deep .kicker {
+    margin-bottom: 14px;
+    font-size: 16px;
+  }
+  /* Beside the threads, not on them. */
+  .deep .peek-box {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .deep .peek-box b {
+    font-size: clamp(56px, min(5.6vw, 9.4vh), 104px);
+  }
+  .deep .pin {
+    padding: 0;
+  }
+  .deep .caps {
+    position: absolute;
+    left: var(--left);
+    top: clamp(96px, 15vh, 190px);
+    width: var(--words);
+    min-height: 0;
+    margin: 0;
+  }
+  .deep .cap .cap-kicker {
+    margin-bottom: 10px;
+    font-size: 16px;
+  }
+  .deep .cap h2 {
+    font-size: clamp(44px, min(3.7vw, 7.8vh), 70px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .deep .cap p {
     margin-top: 16px;
+    font-size: clamp(18px, 1.3vw, 22px);
+  }
+  .deep .dial {
+    position: absolute;
+    top: 84px;
+    right: max(24px, calc(var(--right) - 90px));
+    bottom: 102px;
+    left: calc(var(--left) + var(--words) + 20px);
+    min-height: 0;
+  }
+  .deep .console {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 600px) 1fr;
+    align-items: center;
+    column-gap: 40px;
+  }
+  .deep .source {
+    margin: 0;
+    text-align: right;
+    text-wrap: balance;
+  }
+  .deep .end {
+    padding-top: clamp(120px, 17vh, 220px);
+  }
+}
+/* Laptop windows are low: question, form and the counted answer still share the first screen. */
+@media (min-width: 600px) and (min-height: 501px) and (max-height: 859px) {
+  .deep .hero-title {
+    font-size: clamp(41px, min(5vw + 12px, 8.4vh), 72px);
+  }
+  .deep .peek {
+    padding: 14px 0 calc(var(--safe-bottom) + 14px);
+  }
+  .deep .peek-box {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    max-width: 540px;
+  }
+  .deep .peek-box b {
+    font-size: clamp(48px, 8.6vh, 74px);
+  }
+  .deep .peek-text {
+    margin: 0;
+    font-size: 15px;
+  }
+  .deep .peek-lines {
+    display: block;
+  }
+}
+@media (min-width: 600px) and (min-height: 501px) and (max-height: 779px) {
+  .deep .hero {
+    padding-top: calc(var(--safe-top) + clamp(70px, 11.8vh, 92px));
+  }
+  .deep .hero-sub {
+    margin: clamp(10px, 2vh, 16px) 0 clamp(13px, 2.4vh, 20px);
+    font-size: 17px;
+  }
+  .deep .hero .ask-else {
+    display: none;
+  }
+}
+@media (min-width: 600px) and (min-height: 501px) and (max-height: 549px) {
+  .deep .hero .kicker {
+    display: none;
+  }
+}
+@media (min-width: 1800px) and (min-height: 700px) and (min-aspect-ratio: 1/1) {
+  .press.deep {
+    --column: 1520px;
+    font-size: 18px;
+  }
+  .press.deep .ask,
+  .press.deep .ask--both,
+  .press.deep .ask:has(.ask-field + .ask-field),
+  .deep :is(.ask-note, .ask-safe, .end .ask-box) {
+    max-width: 610px;
+  }
+  .deep :is(.get-how p, .group-foot p, .call-says p, .call-more, .tally p, .asked details p) {
+    font-size: 20px;
+  }
+  .deep :is(.ask-note, .ask-safe p, .source, .cap-kicker, .bar) {
+    font-size: 16px;
+  }
+}
+
+@media (hover: hover) {
+  .deep .big:hover {
+    background: #21201f;
+  }
+  .deep .big--main:hover,
+  .press.deep .ask-go:not([aria-busy='true']):hover,
+  .deep .bar .bar-ask:hover {
+    border-color: transparent;
+    background: var(--thread-hover);
+  }
+  .deep .bar-wallet:hover {
+    color: var(--bright);
+  }
+  .deep .bar-nav a:hover {
+    background: #ffffff0d;
+    color: var(--bright);
+  }
+  .deep .open > ul a:hover,
+  .deep .asked summary:hover {
+    color: var(--oxblood);
+  }
+  .deep .counts button:hover {
+    color: var(--bright);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .night .torch {
-    animation: none;
-    transform: translate3d(46cqw, 32cqw, 0);
+  .press.deep *,
+  .press.deep ::before,
+  .press.deep ::after {
+    animation: none !important;
+    transition: none !important;
   }
-  .night .ask-field + .ask-field {
-    animation: none;
+}
+/* A reader's own colours: the page stands still (viewport.ts), and what is only a background gets a colour of theirs. */
+@media (forced-colors: active) {
+  .deep .stage {
+    display: none;
+  }
+  .deep .bar-menu span::before,
+  .deep .bar-menu span::after {
+    background: ButtonText;
+  }
+  .deep .link-paid {
+    background: CanvasText;
+  }
+  .deep .crowd {
+    forced-color-adjust: none;
+    --dot: CanvasText;
+  }
+  .press.deep .ask-field > input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media print {
+  .press.deep {
+    --paper: #ffffff;
+    --bright: #000000;
+    --ink: #000000;
+    --ink-mid: #000000;
+    --ink-soft: #333333;
+    --ink-faint: #555555;
+    --rule: #bbbbbb;
+    --rule-strong: #888888;
+    --line: #bbbbbb;
+    --oxblood: #b01c27;
+  }
+  /* Printers drop backgrounds, and the line between two wallets and the first mark are backgrounds. */
+  .deep :is(.cap-still, .mark-own, .link i) {
+    print-color-adjust: exact;
+  }
+  html:has(.press.deep) {
+    background: #ffffff;
+  }
+  .deep :is(.skip, .stage, .bar, .peek, .ask, .lx-go),
+  .deep .end::before {
+    display: none;
+  }
+  .deep :is(.hero, .end) {
+    min-height: 0;
+  }
+  .deep :is(.cap, .group-fig, .call, .ties li, .tally li, .link) {
+    break-inside: avoid;
+  }
+  .deep .ask-safe {
+    break-inside: avoid;
+    background: none;
+  }
+  .deep .get-go {
+    border: 1px solid #b01c27;
+    background: none;
+    color: #000000;
+  }
+  /* The answers too, not only the questions. */
+  .deep .asked details::details-content {
+    block-size: auto;
+    content-visibility: visible;
+  }
+  /* As wide as the paper, in their own shape. */
+  .deep .cap-still {
+    height: auto !important;
+  }
+  /* Also what the reader hasn't been to yet. */
+  .press.deep [data-reveal] :is(.rv, .rise span, .lx-still, .link-paid, .projects-ring) {
+    opacity: 1 !important;
+    clip-path: none !important;
+    stroke-dashoffset: 0 !important;
+    transform: none !important;
   }
 }

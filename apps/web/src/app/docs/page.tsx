@@ -97,9 +97,10 @@ export default function DocsPage() {
         Paying points, an airdrop or trading rewards to a list of wallets? Send the list before the
         money goes out: tell us which project is paying at <a href="/#ask">chainward.ai/#ask</a>, or email the list
         to <a href="mailto:hello@chainward.ai">hello@chainward.ai</a>, one wallet per line, on Base or
-        BNB Chain. Within 48 hours of the list you get the groups of wallets that are linked, with the
-        transactions that tie each group together, and any wallet on the US sanctions list. The first
-        check is free. Nothing you send is published. A shared funder is a sign, not proof, that one
+        BNB Chain. Within 48 hours of sending it you get one page: how many wallets are linked, what ties them, and
+        what you could do about them. A very long list can take longer, and we tell you first. The first check is
+        free. The full check names every wallet and its group, the transactions behind each link, and any wallet on
+        the US sanctions list. Nothing you send is published. A shared funder is a sign, not proof, that one
         person runs the wallets. <a href="/screen">What you send and what you get</a>.
       </p>
 

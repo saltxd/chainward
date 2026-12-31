@@ -85,7 +85,7 @@ export interface ThreadCase extends CaseCommon {
   kind: 'threads';
   /** The whole program: what we flagged, of what. */
   flagged: { usd: number; ofUsd: number; wallets: number; ofWallets: number };
-  linked: Linked & { wallets: number; threads: Thread[] };
+  linked: Linked & { wallets: number; jobs: number; threads: Thread[] };
   flow: {
     verdict: string;
     from: NamedAddress;

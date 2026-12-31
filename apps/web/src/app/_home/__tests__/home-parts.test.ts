@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invitedProgram, readContact, sendAsk } from '../ask';
 import { getAsked, getInvited, onAsked, setAsked, setInvited } from '../asked';
-import { BETWEEN, CIRCLES, layoutField, ORDINARY, parseField, STRIDE } from '../field';
-import { CIRCLED, peoplePath, READ, STRAIGHT, threadThrough } from '../queues';
-import { sceneAt } from '../ring';
-import { threadPath } from '../thread';
+import { restAt, ringsAt, shoot, VIEW_AT, type Measures } from '../camera';
+import { layOut } from '../crowd';
+import { CLEAN, LINKED, READ } from '../december';
+import { BETWEEN, CIRCLES, ORDINARY, parseField } from '../field';
+import { createPacer } from '../pace';
+import { heldScreen } from '../viewport';
 
 describe('contact field', () => {
   it.each([
@@ -63,7 +65,7 @@ describe('sending the ask', () => {
   });
 });
 
-describe('the wallets in the ring', () => {
+describe('the wallets in the picture', () => {
   const file = readFileSync(join(process.cwd(), 'public/story/termix-field.bin'));
   const field = parseField(new Uint8Array(file).buffer);
   const of = (group: number) => field.groups.filter((g) => g === group).length;
@@ -85,28 +87,130 @@ describe('the wallets in the ring', () => {
     expect(() => parseField(new Uint8Array(file).buffer.slice(0, -4))).toThrow('wrong size');
   });
 
-  it('lays them out the same way every time', () => {
-    const a = layoutField(field);
-    expect(a).toHaveLength(field.count * STRIDE);
-    expect(a.every(Number.isFinite)).toBe(true);
-    expect(layoutField(field)).toEqual(a);
+  const crowd = layOut(field, 1.6);
+
+  it('gives every wallet a place in the field, or a little outside it, and the same one on every visit', () => {
+    expect(crowd.wallets).toHaveLength(field.count);
+    expect(crowd.wallets.every((w) => Number.isFinite(w.x + w.y + w.ringX + w.ringY + w.angle + w.turn))).toBe(true);
+    const outside = crowd.wallets.filter((w) => Math.abs(w.x) > crowd.halfWidth * 1.05 || Math.abs(w.y) > 1.05);
+    expect(outside.length).toBeLessThan(field.count / 10); // its loose edge
+    expect(outside.every((w) => Math.abs(w.x) < crowd.halfWidth * 1.7 && Math.abs(w.y) < 1.7)).toBe(true);
+    expect(layOut(field, 1.6)).toEqual(crowd);
+  });
+
+  it('puts exactly the wallets that pay each other on rings', () => {
+    crowd.wallets.forEach((w, i) => expect(w.ringR > 0).toBe(field.groups[i] === CIRCLES));
   });
 });
 
-describe('the scene follows the scroll', () => {
-  it('goes from the picture to the crowd, the ring and the rest', () => {
-    expect(sceneAt(0)).toEqual({ photo: 1, show: 0, burst: 0, bind: 0, rest: 0 });
-    expect(sceneAt(1)).toEqual({ photo: 0, show: 1, burst: 1, bind: 0, rest: 0 });
-    expect(sceneAt(2)).toEqual({ photo: 0, show: 1, burst: 1, bind: 1, rest: 0 });
-    expect(sceneAt(3)).toEqual({ photo: 0, show: 1, burst: 1, bind: 1, rest: 1 });
+describe('the picture follows the scroll', () => {
+  // The three counts lead to 0.02, 0.5 and 0.985 of the pinned case.
+  it('pulls the rings together first, holds them, and then takes them away', () => {
+    expect([ringsAt(VIEW_AT[0]), restAt(VIEW_AT[0])]).toEqual([0, 0]);
+    expect([ringsAt(VIEW_AT[1]), restAt(VIEW_AT[1])]).toEqual([1, 0]);
+    expect([ringsAt(VIEW_AT[2]), restAt(VIEW_AT[2])]).toEqual([1, 1]);
+  });
+
+  const phone: Measures = {
+    width: 402,
+    height: 956,
+    screen: 756,
+    shape: 'tall',
+    flat: false,
+    dial: { x: 0, y: 214, w: 402, h: 425 },
+    fit: 190,
+    caseTop: 756,
+    caseLength: 3_000,
+    afterTop: 4_600,
+    endTop: 9_000,
+    footTop: 9_700,
+    caption: { top: 68, bottom: 214, right: 382 },
+    countsTop: 640,
+    hero: { bottom: 520, right: 382 },
+    ask: { bottom: 9_500, right: 382 },
+  };
+
+  it('keeps the picture dark behind the words of the first screen, and clear below them', () => {
+    const start = shoot(phone, { halfWidth: 0.95, gap: 0.01, count: 19_900 }, { near: 0, rings: 0, rest: 0, time: 1 }, { y: 0, end: false });
+    const [dark, clear] = start.veil.fromTop;
+    expect(dark).toBeGreaterThan(phone.hero.bottom - 60);
+    expect(clear).toBeGreaterThan(dark);
+    expect(clear).toBeLessThan(phone.screen);
+  });
+
+  it('puts the rings in the middle of the space left for them', () => {
+    const y = phone.caseTop + 0.5 * phone.caseLength;
+    const { camera } = shoot(phone, { halfWidth: 0.95, gap: 0.01, count: 19_900 }, { near: 1, rings: 1, rest: 0, time: 9 }, { y, end: false });
+    expect(camera.x).toBeCloseTo(phone.dial.x + phone.dial.w / 2, -1);
+    expect(camera.y).toBeCloseTo(phone.dial.y + phone.dial.h / 2, -1);
+    expect(camera.scale * 0.95).toBeLessThanOrEqual(phone.width / 2);
   });
 });
 
-describe('the thread', () => {
-  it('runs through its knots, straight down at each one', () => {
-    expect(threadPath([[0.5, 0], [0.2, 0.5], [0.8, 1]], 100, 200)).toBe(
-      'M50.0 0.0 C50.0 50.0 20.0 50.0 20.0 100.0 C20.0 150.0 80.0 150.0 80.0 200.0',
-    );
+describe('a phone that cannot keep up', () => {
+  const run = (pacer: ReturnType<typeof createPacer>, seconds: number, frames = 45) => {
+    for (let i = 0; i < frames; i++) pacer.took(seconds);
+    return pacer.quality;
+  };
+
+  it('keeps the full picture on a phone that can', () => {
+    expect(run(createPacer(), 1 / 60, 600)).toEqual({ ratio: 2, streaks: true, glow: true });
+  });
+
+  it('draws less as long as that helps', () => {
+    const pacer = createPacer();
+    expect(run(pacer, 0.06).ratio).toBe(1.5);
+    expect(run(pacer, 0.04).ratio).toBe(1.15);
+    // The payments are what the page is about, so the glow goes first.
+    expect(run(pacer, 0.016)).toEqual({ ratio: 1.15, streaks: true, glow: false });
+  });
+
+  // On an ordinary screen fewer pixels than two per pixel is no less. That step made nothing faster, and the search ended.
+  it('leaves out the steps that would change nothing on this screen', () => {
+    expect(run(createPacer(1), 0.06)).toEqual({ ratio: 1, streaks: false, glow: false });
+    expect(run(createPacer(1.5), 0.06)).toEqual({ ratio: 1.15, streaks: true, glow: false });
+  });
+
+  // Low power mode holds every page at 30 frames a second. Drawing less can't change that.
+  it('goes back to the better picture when drawing less makes nothing faster', () => {
+    const pacer = createPacer();
+    expect(run(pacer, 1 / 30).ratio).toBe(1.5);
+    expect(run(pacer, 1 / 30).ratio).toBe(2);
+    expect(run(pacer, 1 / 30, 500).ratio).toBe(2);
+  });
+
+  it('takes a tab in the background for what it is', () => {
+    expect(run(createPacer(), 3).ratio).toBe(2);
+  });
+});
+
+// Seen in iPhone Safari on 2026-12-30, in 5 of about 60 openings: 100svh was the whole screen for as long as the page
+// was open, and the three counts of the pinned case lay under the toolbar.
+describe('a browser that forgets its own toolbar', () => {
+  it('is believed as long as its screen fits into what shows', () => {
+    expect(heldScreen(756, 756)).toBeNull();
+    expect(heldScreen(756, 796)).toBeNull(); // the toolbar has folded away
+    expect(heldScreen(756, 755.4)).toBeNull(); // zoomed in and rounded
+  });
+
+  it('gets the height that shows, and keeps it when the toolbar folds away', () => {
+    const held = heldScreen(874, 756)!;
+    expect(held).toEqual({ claimed: 874, to: 756 });
+    expect(heldScreen(874, 796, held)).toEqual(held);
+  });
+
+  it('is believed again once it knows better, and asked anew after a turn', () => {
+    const held = heldScreen(874, 756)!;
+    expect(heldScreen(756, 756, held)).toBeNull();
+    const turned = heldScreen(402, 282, held)!;
+    expect(turned).toEqual({ claimed: 402, to: 282 });
+    expect(heldScreen(874, 756, turned)).toEqual(held);
+  });
+
+  it('is left alone while nothing sensible shows, as in a tab opened in the background', () => {
+    expect(heldScreen(874, 0)).toBeNull();
+    const held = heldScreen(874, 756)!;
+    expect(heldScreen(874, 0, held)).toEqual(held);
   });
 });
 
@@ -131,28 +235,8 @@ describe('two forms on one page', () => {
   });
 });
 
-describe('the projects we read, as queues', () => {
-  const points = (d: string) => [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]) + 0, Number(m[2]) + 0] as const);
-
-  it('draws one mark per project and fills its rows once the empty place is added', () => {
-    expect(READ).toMatch(/^[o|]+$/);
-    expect([CIRCLED, STRAIGHT, READ.length]).toEqual([15, 8, 23]);
-    expect((READ.length + 1) % 6).toBe(0); // desktop columns
-    expect((READ.length + 1) % 4).toBe(0); // phone columns
-  });
-
-  it('starts as a straight queue and ends as a closed circle around the same middle', () => {
-    expect(new Set(points(threadThrough(0)).map(([, y]) => y))).toEqual(new Set([0]));
-    const ring = points(threadThrough(1));
-    expect(ring[0]).toEqual(ring.at(-1));
-    for (const [x, y] of ring) expect(Math.hypot(x, y)).toBeCloseTo(21, 0);
-    for (const t of [0, 0.3, 0.7, 1]) {
-      const people = points(peoplePath(t));
-      expect(people).toHaveLength(9);
-      for (const axis of [0, 1] as const) {
-        expect(Math.abs(people.reduce((sum, p) => sum + p[axis], 0) / 9)).toBeLessThan(2);
-      }
-      for (const [x, y] of people) expect(Math.max(Math.abs(x) - 50, Math.abs(y) - 27)).toBeLessThan(-1);
-    }
+describe('the projects we read', () => {
+  it('are the ones with linked wallets and the ones with nothing found, and no others', () => {
+    expect([LINKED, CLEAN, READ]).toEqual([15, 8, 23]);
   });
 });

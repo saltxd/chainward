@@ -2,8 +2,8 @@ import { ReactNode } from 'react';
 
 interface PressShellProps {
   children: ReactNode;
-  /** `night` keeps the page black in light mode too (the home page's film needs it). */
-  tone?: 'night';
+  /** `deep` is the home page: the same look, dark in light mode too (app/_home/home.css). */
+  tone?: 'deep';
 }
 
 /**

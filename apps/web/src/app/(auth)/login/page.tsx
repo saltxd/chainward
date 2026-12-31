@@ -29,7 +29,7 @@ export default function LoginPage() {
       // Read at click time, not via useSearchParams, so the page needs no Suspense boundary.
       router.push(postLoginPath(new URLSearchParams(window.location.search).get('next')));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed');
+      setError(err instanceof Error ? err.message : 'That didn\'t work. Please try again.');
     } finally {
       setSigning(false);
     }
@@ -40,7 +40,7 @@ export default function LoginPage() {
       <Masthead plain />
 
       <main className="auth">
-        <h1 className="press-display auth-title">{isConnected ? 'One signature and you are in.' : 'Sign in with your wallet.'}</h1>
+        <h1 className="press-display auth-title">{isConnected ? 'One signature and you are in.' : 'Connect your wallet.'}</h1>
         <p className="auth-lede">{LOGIN_PITCH}</p>
 
         {/* The line you sign on is the thread. */}
@@ -56,7 +56,7 @@ export default function LoginPage() {
 
         {isConnected ? (
           <button type="button" className="press-btn" onClick={handleSignIn} disabled={signing}>
-            {signing ? 'Check your wallet…' : 'Sign in'}
+            {signing ? 'Check your wallet…' : 'Sign the message'}
           </button>
         ) : (
           <button type="button" className="press-btn" onClick={openConnectModal}>
