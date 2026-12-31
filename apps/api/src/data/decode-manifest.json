@@ -36,11 +36,7 @@
         "0x0ba5ed0c6aa8c49038f819e587e2633c4a9f428a",
         "0x2faeb0760d4230ef2ac21496bb4f0b47d634fd4c",
         "0xbbd1b99822d03a1c46f8b4c063dd1a66fcca1d47",
-        "0x8bf5b18b733a864c17cd92615cd45d833fcfe105",
-        "0xa1392c6af726975769720fcec0d5d0663379fd05",
-        "0x8fe8724cd897bcd2b20a0ac6d4c5dab99a412def",
-        "0x9d77a018d80ca6fe0793832c62896f294725d369",
-        "0x6be4870e13c0668433df755a1c5defbcff0d2baa"
+        "0x8bf5b18b733a864c17cd92615cd45d833fcfe105"
       ]
     },
     {
@@ -50,12 +46,7 @@
       "date": "2026-11-01",
       "url": "https://chainward.ai/decodes/anthropic-token-220k-pool",
       "addresses": [
-        "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea",
-        "0x6d5a76d1e0e9ff1d39e84a8ac8365770290f6715",
-        "0xabdab1f958150afc18c5f2f917a9eb542fb73450",
-        "0xeb2018cb61953898e049f24d7439f95d58d92e75",
-        "0xc733c04fe93866ad5a7aa8e7018a07aba11db9f1",
-        "0x5d9f8263936fcea944b72f2b51fe02f6e70f0b94"
+        "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea"
       ]
     },
     {
@@ -67,7 +58,6 @@
       "addresses": [
         "0x09b177e2227c7f351488c182c9b935d7ef7cb194",
         "0x09b1f2b8662adf1aa17581e119acf6265d21b194",
-        "0xb8c47c38455c92cad28ba40569d0ff409c649cb1",
         "0x00000000219ab540356cbb839cbe05303d7705fa",
         "0xe6b97aa1490c93c28a14d86c13c9dc9c950643ed"
       ]
@@ -89,19 +79,8 @@
       "date": "2026-10-30",
       "url": "https://chainward.ai/decodes/ax1-console-x402-demand",
       "addresses": [
-        "0x0e15b2ad2b48171487c6c368b7c7146ddb7281b6",
         "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
-        "0x10ba273982ddf5f2a35bc97725848b9dc1d82bb0",
-        "0x162f10a4a373a291d55b04dc1d312779215019bc",
-        "0xea8bbe4f9c4ef9fbaaccafe8ee2e5e5c176995d9",
-        "0xc4e807b8218036d322f70e77d31f0003af0c9fb5",
-        "0xd1a39ec29bb9e3f21c15653c5903a5183669e986",
-        "0xfadc10cbe04085a75df944795caabfcfb75a46f4",
         "0xf79b27ed5b97bc8b11b1a6f4908aa552b8f04078",
-        "0xa70ffa6bc3407010828ed5fcd918a8b57d3df1d6",
-        "0x85b2e6b53f05f4289b07062bf9f30cfc8808a13a",
-        "0x7cd01dd1956b135755cdce0b07c9decefaa9fbc3",
-        "0xeed165e3a6142f7e1b5720cf97d4a33ba808a06b",
         "0x3dd6f35c88f3ae22feccbde524caf9874aab1af7",
         "0x23d137182e9debfe42ceed9f07f2fa7d8460d224"
       ]
@@ -113,17 +92,12 @@
       "date": "2026-10-30",
       "url": "https://chainward.ai/decodes/binance-7702-delegation",
       "addresses": [
-        "0x53bd38b816c23e74134786c29a8c18d792777998",
         "0x7c8601d4645b93cea45f71e118a729332e6b5ca0",
         "0x28c6c06298d514db089934071355e5743bf21d60",
         "0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c",
-        "0xef010063e842b054bd624a465454d533c33f573e",
         "0x63e842b054bd624a465454d533c33f573e9c6fae",
-        "0xafbf94c92a8d749988411669fa14d4f8866d9b44",
         "0x0000000000000000000000000000000000000000",
-        "0xad99264d5532ae0dd04b2004eebda05f25657e70",
         "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
-        "0xd4e08d3ef0cb02a75922913c61984fbf7fe4bbc4",
         "0xee7ae85f2fe2239e27d9c1e23fffe168d63b4055",
         "0x0000000000be226afde21672a5e4adc45692e69d",
         "0x8532fa14acaf483729c449b8458aeddb900543d4",
@@ -143,11 +117,9 @@
       "url": "https://chainward.ai/decodes/four-agents-one-wallet",
       "addresses": [
         "0x476fff09a555c223e98c1e8571676fcca7af9849",
-        "0x3296142323ef5fce90bec4533e8f0dc0f1a2df49",
         "0xd4d1e8f000bce71b2fe89d59989fcd2cd5128275",
         "0xa6c9ba866992cfd7fd6460ba912bfa405ada9df0",
         "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-        "0x7fda8679875f5ef882ecb8c3115964b14fbb477d",
         "0x9c690c267f20c385f8a053f62bc8c7e2d4b83744"
       ]
     },
@@ -175,35 +147,8 @@
       "url": "https://chainward.ai/decodes/address-poisoning-base",
       "addresses": [
         "0x43b2f01186fda9814c5f40770554ac68fd8304bd",
-        "0xcec19f99cfdaf19108dc7313855f2fe0eff23b9f",
-        "0x49652a25ec3aadf5b4abe30fcb3c61777593989d",
-        "0xfb329dcb45f3e01ef2d65ac9b5404dad3513c57e",
-        "0xd317b0263ae08a0983e45bc8fe4f049f8d861f26",
-        "0xaab62106e03a4a6b5cd7cc0dfc8a76bcb35514aa",
-        "0x5bf08d61e2504f9061a550af8d59a9446c584129",
-        "0x37e06e9414f47c276689e03cac4c1fbf83582080",
-        "0xf66a2af625a26275632cd61ce58531802e306d3c",
-        "0xe181e9466726e97c0d8515d2a26fb0cb8c9995d8",
-        "0xcbd4ce20181059d649a166b68d4152c62bdb355b",
-        "0x5866df92aecf2a262742e36110632735a529e98f",
-        "0x365cfe467f25fd6c46f34fa1dcae39e613a0b975",
-        "0x00045b02d01c66c6262b4fd355180bf9736c52ec",
-        "0xe0a9e6e7e8758a63e5e694480f24e9b19ae78716",
-        "0xda5eaccfd930f5533cdfa4e017e88727fedbf223",
-        "0x4972c8308f3103c9c4f1fe68b47b74daa4d1cd0f",
-        "0xb8ce0d7d9563e21da826d10b14ccd7e079196f49",
-        "0xfc2d416d91198b7e8fde0c2a052a8ebc9372c208",
-        "0x1762abd83b883d68a6d5feb9c2362f90d8ea6944",
-        "0x4660ae05016acc1e28bacad235c645cac831fde2",
-        "0x9a5281d6792e06f010b5f827c16b5ca71bc8f06b",
-        "0x3d8adf8d9abbc822eee3dd5ca2bd2144211091c2",
-        "0xb29fc5f3a4b5bb485fcfc7de5eeaeb53bffce1c7",
-        "0xe594c7dff5130f39aa7f38d946df7fb735f9e5ef",
         "0x1b1d2149d656f8ca33fb633e6f642b5a2426b53d",
-        "0xd8a366b83fe08be62efec0a3ea548be75c68a070",
-        "0xf9a316b8044e757cf709f390583e671e0c087338",
-        "0x3363ca1cd47afdc1a324572b214be13964e150d5",
-        "0x4f6cc4efbb7d6dbf9bc0fb839e397d373361d75f"
+        "0xf9a316b8044e757cf709f390583e671e0c087338"
       ]
     },
     {
@@ -212,10 +157,7 @@
       "subtitle": "A viral chart says Venice's API calls are up 400% since July. On Base, the swaps Venice runs to burn VVV for credit purchases grew about 2.35x in the same months. Its x402 payments stayed small and uneven, and staked DIEM stayed flat.",
       "date": "2026-10-21",
       "url": "https://chainward.ai/decodes/venice-on-chain",
-      "addresses": [
-        "0x4d65504418147bfa6c58c0cc070b46d6762bf225",
-        "0x35bc2414335180e2faf6bef3f85c79e5e24a6370"
-      ]
+      "addresses": []
     },
     {
       "slug": "px402-private-payments",
@@ -225,18 +167,11 @@
       "url": "https://chainward.ai/decodes/px402-private-payments",
       "addresses": [
         "0xdd31c57e8f7cac78090a516292f0c9dea6c6119f",
-        "0xf48758770e9633cda7ca261ef59c41aecdad0023",
         "0xa116959ffe4f64b82e294ef2209b34423c078e9f",
         "0xb1025af12f16dce40b27057d22d0518674857ab8",
         "0x3a647497dc0d0806991ada9752cafeee34553d1e",
         "0x6f890cc63aa57da9695528c9f5e3434897b32b8e",
-        "0x6e3e7840ba3b991072eb09482513b17e51591a87",
-        "0x47e5499c44ecf8c78da82b9b64183df1e301a0b4",
-        "0x941204003dae596af0b78ac36d33fb8b9bd8bbc9",
-        "0x4f4ef46861ce93cc42a9352921130a85982561d2",
-        "0xd8f4212c2d13f77d29f7ce791182df8f765d20ce",
-        "0xe17bdf42f57d7050210a3ea9b7b30a98ad263f7e",
-        "0xa4416674f9cbd4b8986b315be5ef3a08a4c08285"
+        "0x47e5499c44ecf8c78da82b9b64183df1e301a0b4"
       ]
     },
     {
@@ -257,27 +192,17 @@
         "0x213c8d7434e2ae7aa1c392767c5120778d413215",
         "0x44adc7d3199486730d6346f2dc2424de97124700",
         "0xf5c85318e4818c64e3900a65a26666d61e6d0cf7",
-        "0xabef61c5629d5bb709618759f09adc2a82e29bb1",
         "0xe5d93bb133ff91869c36c23ecc8fd5b9f15825a6",
         "0x27db658d7c1d7b0ced8fda96e2ea1dbd8a4ed0fe",
         "0x33cbc2ca8a838f07779d70a0cb927177b0767e87",
         "0x6eda34d6e08a96915799608b3eadcb0c9b1b3f48",
         "0x589a2911c68932a396bf354fb130979ba89cb3d8",
-        "0xc034588fb8257c4ae022abdef610de65037f8921",
         "0xc7a535883766f0d1de1dd5af0fbc8fd690559d78",
         "0x940648591641027f025b37a33a5769261d344420",
-        "0xa7a57268acc9c6cacb3effb38282ecf427828094",
         "0x993f7d661c394ea6b66be9017c09216120b15d3a",
         "0x8736ae11c1f3c6eba0a023baa455b2372fca2aab",
-        "0xeae5d185bf3505fdf87d59b3e7dbbd856ef88b2a",
-        "0xee1349447c302401fe3a105f89c8492d84252217",
-        "0x430afd700802d5acec07fb90375ddc59ebf83cdd",
         "0x103040545ac5031a11e8c03dd11324c7333a13c7",
-        "0x16c1315f537d3c916d4a14edc95e4c1dbd773bef",
         "0xcc1984e79726e7a0ae2b9df2ac9e79fb4983930e",
-        "0x96de2002a13c8e2ef3444192a7cabb7b1eacfc53",
-        "0x20ed59ba16bb9d5600c68ba19b7deffe50eb92e4",
-        "0x8094fb79556bb4f20f8eccda6a4e1b11c51d7676",
         "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
       ]
     },
@@ -297,18 +222,9 @@
         "0xe55eb84c37e90dfb7304969e5c6bff02c600f748",
         "0x51dbd97fa14f4d78f8afc2e92a692a9e087efb5c",
         "0x2e2d22bf1a796049648cd83dbf1602ebc05fd43c",
-        "0x488d3271c45bc95230144b8461c917d8483bfe57",
-        "0x4862c0e4b015cf73e716dadc20fd4a4cd78aae88",
-        "0x0740d9c9eee1a6b25f600a16b779b33c7852c339",
-        "0x12e32d02154b9061c4a5d572666be29d35759816",
-        "0x2db4eb269985a3ecdf951d11208ee1113bef1993",
-        "0x1c3ab1babc7f1cd1a96b660906d34e4c1fb55be0",
-        "0x788473b0836310f194b850fb37594d6668469618",
         "0xc1d8a0f4f78f946f582116045486784f2ef83aaf",
-        "0x3d5a87152469779b3a20a6dc56466402c82a25d0",
         "0xc2204317799b521cd1ff1f7c6cab84d3ac5f774e",
         "0x1cfffac9aa5590338f2650f1461b70feddad0fcb",
-        "0x0085d9a8d555b23d522a31f97a47ae4291c79586",
         "0xf7ee65130fb2b3bb42cc5cbfed085d7d482667cd"
       ]
     },
@@ -322,10 +238,6 @@
         "0xfb0ce70ad5bcce56567ee66bd11955ec10ba9741",
         "0x8894e0a0c962cb723c1976a4421c95949be2d4e3",
         "0xe2fc31f816a9b94326492132018c3aecc4a93ae1",
-        "0x4a9f36116e113be9ce74a30bcdedfe1aba425b4d",
-        "0xeb99d951ba80ed8dade4c32f5d96e494e45c41d2",
-        "0x505098f5077c3addb518864454738306a0209b1c",
-        "0x94e6927eaf8e96e046103281958ea8a85088656a",
         "0x5f68f040ce9c7e4980b3a4d3a5dde17ea9db9fb6",
         "0x26c6be753ae99d6982aa06ae40c325dfe65e9edf",
         "0x0d8c9ad8eebb6879fefa218f0799219bcaabe999",
@@ -333,15 +245,8 @@
         "0x494ae5cf2729e662cc05dbd63d2107d707fd00de",
         "0x0b306a358aef8c391779bcc62a8253aabf524993",
         "0x37fc1f942085c2ef2be4f6c0b6b9aba426d7bd68",
-        "0x805600c2297e15ae9fa1f472a355182a23de06d4",
-        "0x785d52874b0273144bff467bfffacd2791370d81",
-        "0x342b8e9277ea1a6b53b3a6f4560c04bf05ae8f21",
-        "0x677a5904e712537d3aa93c4c8c1b498bf4d0e3cb",
         "0xc5e62c8a854d2df11a17a59429d3bd4a9c5414d9",
-        "0x60ef148485c2a5119fa52ca13c52e9fd98f28e87",
-        "0x8eb372d863949d2464213dc96a5f39cae34310a1",
-        "0x538f021dc158c57ceb12b8a9ce4ecd1f9d1e10d2",
-        "0x26e7bb5a54f4f00a5a5fd11444bbc024e60018f4"
+        "0x60ef148485c2a5119fa52ca13c52e9fd98f28e87"
       ]
     },
     {
@@ -354,16 +259,10 @@
         "0x88470240ff0663faefa68b1d7621b472ddd9584a",
         "0x042455f9990098e11592be1fbd72e6dc68419b13",
         "0x5f8da8f88ec81e27f2e22fcb9ca5d926c595e508",
-        "0x12eb364a5ad1ad6c29b56ba7ac26773994dfe143",
-        "0xe65c028634f1adf0e423fac67d63166624a8f24b",
-        "0xc4bb37ac3e1bb17907d4f1fc8734f7b1a9dd28c3",
-        "0x619b93c061a4bf937067841d4082f0c0f187db3e",
         "0xe85458669e58c9440c0045a034edf6d3110609c5",
         "0x2aa0ecc698278f4d46e4c2390e9dd9a57511ed09",
         "0xac619976d2a369eabd0e61021dec86fc8291df31",
-        "0x99ffe5f4093f51d30ed6e78d859e31058da2542e",
-        "0xb67ce169d4cd68da36f18c83100e295d7b0bb42f",
-        "0x6daf035ccd9fcdd5e88058adf9a31df034383f5d"
+        "0x99ffe5f4093f51d30ed6e78d859e31058da2542e"
       ]
     },
     {
@@ -375,14 +274,7 @@
       "addresses": [
         "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432",
         "0xfb0ce70ad5bcce56567ee66bd11955ec10ba9741",
-        "0x9708738b65a866def24973f5d916dd8a8816208b",
-        "0xf1062dce05a93b08b776a549c89fafb0d47eb3ac",
-        "0xe768e8649a134d3e63f2c9870a84e1a1444d32c2",
-        "0x63371a6517d1fef17770763419101198009113ca",
-        "0xeeacff03ebb0d54dc9d69b992d6c48e6a2cc0e22",
-        "0x498b22f28c93fa1ef28bb704c3e03b6ed9e7b4c4",
-        "0xe0a522c0523f30a0068b5fae93be6f4f655013ce",
-        "0x7924f2d668dd7ab7d34329d8df3e9041b1898650"
+        "0x9708738b65a866def24973f5d916dd8a8816208b"
       ]
     },
     {
@@ -394,49 +286,25 @@
       "addresses": [
         "0x68396bd35874695ad86cd29410bd80a550991a2b",
         "0x0a4135f9b7af754033bb7af6dc581ec0dc6e15d5",
-        "0x69eb9479983fc9fb5496334384ad19308b198278",
         "0xdab0581c75f069a13f2cfc1378018c9710fadf92",
-        "0x73880567ba50b6fc6977913e0a6c6eae547449d7",
         "0xa390b343115cb1aedf14d502e26b88528c280159",
-        "0x211eb3af5e3ad4c66b7cd16c2250eae7b5ce689e",
-        "0xe7cde08395b6b27ca04279bacfb0b12792777820",
-        "0x1d5bf7baa9d48e5da170d7f7c134a25e8e26d9af",
         "0x13db4caf175f23f1429c2df6b333350c24705192",
         "0xa6a90366a307080bccb859642d3378121fe8809d",
         "0xc2204317799b521cd1ff1f7c6cab84d3ac5f774e",
         "0x1cfffac9aa5590338f2650f1461b70feddad0fcb",
-        "0x0085d9a8d555b23d522a31f97a47ae4291c79586",
-        "0x0beade8a82de601ba91a39330cd163fd9aa7514a",
         "0xee7ae85f2fe2239e27d9c1e23fffe168d63b4055",
         "0xacc7aebf890612432522c7971cf3882272cdb406",
         "0x1f9fd037b19a20e4f36790c4e4d992c54fccd61a",
-        "0x604c844d22e8fb6b6354813b26738520226db30a",
-        "0xbe733c53f9f2fdb5301175232baa2a6d093163e9",
         "0x15eae0792636b3dca7b5002f673b66d27c9d7aff",
         "0xfa02300b1a598daba1b27b2bf79f9775355dac82",
-        "0x98de74eafb3627e3c6b352ba767a122d794dce9e",
-        "0x0522f70d8374bc7fc176f10c9b29d766e394bb81",
         "0xce2646d8b6ab269987f3c8823022ed4a0ce31318",
-        "0xb4586a6e772cd57aace8929352de77229e8da2d9",
-        "0x6f7f6cbb9ef2449c48a46bc04b0b6108d70b21ad",
         "0x6d3d6df3f5394d588e4a4ce798fe59820b901ace",
-        "0xb93483f279f75117049554f2384cd42fe6a1ddae",
         "0x1a199cd404b4eea21678fe6713c8bc807f9dacf4",
-        "0x9925516e616f0ef3e3018418646f575a22738df2",
         "0x63f103304ed9f0f1b47b90b10b30e47b639c46c9",
-        "0x03a7080f8c3ba05a14bfce42f3d2789bae397d58",
         "0xe0f54e20ecd4829a8a80526173531132c1e48873",
-        "0x81c6ed2e014d18ecdb00fce69cdca5b293d771ba",
-        "0xcd85ef923861cdfa45d843ca88a101d985aa827f",
         "0xba6018c96b41761a3a48b6d371445ddf912bce48",
-        "0x636f43f658dda752068830832285c1f1ff08278f",
         "0xe2768dfdb47fb0237c6079b967fbbbd10cb16723",
-        "0x1a1a3aa4ab3a4d215f8e4cc674207e2de7faa623",
-        "0x3284879861b6e275602a3a57821a92a09a24b072",
-        "0xc5320eae2a6f3cb56d5fd80ac63c85711b29cb4e",
         "0x17cd53c04d707ef0dd615ef56c633f02915a7905",
-        "0xfcb9025017611600dce7fce699a820c86938ea65",
-        "0xdecada676485bd8a23808335aec0ff0ed290c045",
         "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "0x2588c78ddb0015f033fba8485beeae8e9a05db63",
         "0x8a12157b27c22fb239e558dc3cb43c7d1a8c0881"
@@ -451,11 +319,6 @@
       "addresses": [
         "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432",
         "0x9708738b65a866def24973f5d916dd8a8816208b",
-        "0x498b22f28c93fa1ef28bb704c3e03b6ed9e7b4c4",
-        "0x5da8354fbfc06a92609b9a8387c59be5c21e2e38",
-        "0xfb9ed2b853f154cfc84021c632adef0992fc28ab",
-        "0x5759cda1e0fd71f954b1011d3f00eee22d4e79ab",
-        "0xefc91b64d00addd5586093ae628dfc3dee343ea2",
         "0x6a52ba4c84b348faeae13ddc7a97b4f6af23913c",
         "0xce02f987d8b8af694e13c8a843db9c77cabf544c",
         "0xea4daa3100a767e86fded867729ae7446476eba6",
@@ -470,21 +333,11 @@
         "0xd6a4217588f6b1f5657a92a3e94e6422ad771cea",
         "0x15d08640aeefbdce11930d9c9a30884011f654f6",
         "0x4e276b4db12447254134b45e5add170993df5ad2",
-        "0xbd31cf49e41e7b6b337399d26458238245676aa7",
-        "0x0257c9ccd00d016c1a6efbca3c8820fa0806d680",
         "0x99f88c4cae19f858052236f808b75967eece5bd0",
-        "0xca129aba49138f7136ad0ab3117eaf19aa5e632f",
-        "0x61816ae7d49619934d17074b498b7d1fcc350e5a",
-        "0x260ebe8efff64f273feea425842fe1dd3c4a3d7d",
-        "0x236d70b9beb20230c3a341754681e8129ab11c2f",
         "0xc5e62c8a854d2df11a17a59429d3bd4a9c5414d9",
-        "0x329fddb153de52e956992f037cae246bac6358dc",
-        "0x8bb0d158b15b93952d71ca14d0526b8d648819b1",
         "0xe7ee2a3fcd936fd148ed563144beeeb3e46bd80b",
-        "0x7fd59f0ded5380212989abbb3e12994c15641639",
         "0x592b9b9be02bd5a5d97a7db770b4c4dca1b98af5",
         "0xf8a14ce6d8c1d09397f7f10b22a73e94e8c61a7a",
-        "0xe47ccc6801812f65c731c6dde004801770df82ca",
         "0x60ef148485c2a5119fa52ca13c52e9fd98f28e87",
         "0xaa25aa7a19f9c426e07dee59b12f944f4d9f1dd3",
         "0x651445d54e00075cf91d3f52bf937af239efef91",
@@ -497,11 +350,8 @@
         "0x1bc8751cee3cca2f65cd624e7925558aa6f9af34",
         "0x004c7ae8077560c75fe5687da39e7be0697ddbfd",
         "0x003911a1dd39d21de18a4a54a8af8692cb62a301",
-        "0x5ec5093a75a857912932a0531fe64f68ff7194d0",
         "0x73809f69916fcf7ddc5bb1315fbdf96a569a5963",
         "0xbfaa69233741924ed5b9d5daa9b4bf7b84567f0a",
-        "0xeec49d097c1306da51ca42d8ac8762a53fc0feb4",
-        "0x581d903814f4f2479177e7664d92043922149f0f",
         "0x0d8c9ad8eebb6879fefa218f0799219bcaabe999",
         "0x99186e9a933fd83c0813d7ee694464ca55aeb7f9",
         "0x795009bb38a32348344a36a4cfcb36e4e84cb8d8",
@@ -517,15 +367,6 @@
       "date": "2026-10-03",
       "url": "https://chainward.ai/decodes/bankr-on-chain",
       "addresses": [
-        "0x9eb7814904de8a594779d1c57b836036941ed45e",
-        "0xf99c984255bd1ffa6f38bac7ae362dbea9bb3755",
-        "0x284c3fc5040aab8ba64658a4fa51b90b4cd1fa26",
-        "0x74eb26b55b751a1c2411d10f53443a33ddd72f6d",
-        "0xc3bc151b8a548b0584c18da1aa3c16528e28f597",
-        "0xc4bb37ac3e1bb17907d4f1fc8734f7b1a9dd28c3",
-        "0xf240cad9fdfc2aceeb4d9e87208f72025bc1f8eb",
-        "0x12eb364a5ad1ad6c29b56ba7ac26773994dfe143",
-        "0xe65c028634f1adf0e423fac67d63166624a8f24b",
         "0xf60633d02690e2a15a54ab919925f3d038df163e",
         "0x042455f9990098e11592be1fbd72e6dc68419b13",
         "0x5f8da8f88ec81e27f2e22fcb9ca5d926c595e508"
@@ -540,20 +381,7 @@
       "addresses": [
         "0xc3d963e0856a2c2d6f75c83c1355f680fd8f9f10",
         "0x6a52ba4c84b348faeae13ddc7a97b4f6af23913c",
-        "0x1095ded95cb6e81c01204f7a94950dd559195e42",
-        "0x5df551f8cd4531218be2c55689d01d0b79f485c2",
-        "0x9a60d9d2848df94553c15fc887610bdfb6b61822",
-        "0x5dbc4ad83441f592cdf4c6ce62138e9296e1a301",
-        "0xe6e20a7e009f3c62e58063b6603e8510141e2981",
-        "0x314867a07e1318dd506d2ec57b34adce6acb7f95",
-        "0x411fd453700e925e4a919565fb34d0c21e2b48bd",
-        "0x70573b7c858255396ef4a0b439c7176036287647",
-        "0x2423e10d17626dff30b9ad93bac4c8b8e62fff09",
-        "0xf150c3678d05c4f68323549a42379ad775ac13c4",
-        "0x54fa5dbb850ec43bc49010bb1f358af3486a49d2",
-        "0xdc05666cfd6f1af5a1a28002aaa8d7be37ce1946",
-        "0x4b85caedde5c964fcbc69dcd15498687156670ef",
-        "0x9007c373423c9db4cad7896eb69c73a4aff20506"
+        "0x1095ded95cb6e81c01204f7a94950dd559195e42"
       ]
     },
     {
@@ -562,10 +390,7 @@
       "subtitle": "VIRTUAL is still the #2 AI-agent token. On-chain, the agent-to-agent marketplace behind its headline numbers ran on one month of deposits and six weeks of incentives, then went quiet.",
       "date": "2026-09-30",
       "url": "https://chainward.ai/decodes/virtuals-top-dog",
-      "addresses": [
-        "0x8ee4a1c32335be59778aba32b878abc0ca58dc7c",
-        "0xca1e1b4a4e58d3f9779685d53124fce6a75e3226"
-      ]
+      "addresses": []
     },
     {
       "slug": "base-mcp-find-the-tag",
@@ -574,15 +399,7 @@
       "date": "2026-09-28",
       "url": "https://chainward.ai/decodes/base-mcp-find-the-tag",
       "addresses": [
-        "0xc2e346ca220255225fcfb38e2b0d1c1ca83b245d",
-        "0x8fcbd85ece6bf02bbb811837a95b71beccb965c5",
-        "0x942a1f717627f5b794f18e8f4e6c630a5877c598",
-        "0xdcda0814759eba5f6f699c68c2c1fbf07a3c9933",
-        "0xcea4a97d4b39e8ca0a03ddd7c80ef275eda3cef5",
-        "0x8b51a3e8e693fce4ed2d3ffcfa89ffdd8d68a3ea",
-        "0x9cb57d33723bf26bef4dbd71d6b443aa621c8fcd",
         "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789",
-        "0xef1b073bd71013bd7cae38c112805fa0ea4dc3df",
         "0x000000bc7e6457e610fe52dcc0ca5b3ce59c8e80"
       ]
     },
@@ -595,29 +412,17 @@
       "addresses": [
         "0x68396bd35874695ad86cd29410bd80a550991a2b",
         "0x0a4135f9b7af754033bb7af6dc581ec0dc6e15d5",
-        "0x9a7c172a908c0f6bb89cfa89c6dbd7a8f83de416",
         "0x82b551e820efc3503a3a27fc450e07e328daf91c",
-        "0xa88238e8ea666cdae41466c59c30b82cfc8ac736",
         "0x6eb0e84ed094b41659cf8e2e95dbc9554b8d3034",
-        "0xcd4dbfe1ea06e4932e9fe6d1b277a0cf976e2d5c",
-        "0xe6a4d0b8c27c17e88a0b2d30ccf8e0d5f12375e9",
-        "0x36b70906d04d3d984a97b3e47e49440a5b0b618f",
         "0x475436ef0a97286081d0fc2a762ad6296949327b",
         "0x1cec447da1915f018bd74006ff6d695468b68dd4",
-        "0xa60fb201b4144456684f8eee1f69a17d8235dd15",
-        "0xe289d41efb500ef2cc8b51aa0378a07e454a7000",
         "0x15eae0792636b3dca7b5002f673b66d27c9d7aff",
         "0xfa02300b1a598daba1b27b2bf79f9775355dac82",
         "0xee7ae85f2fe2239e27d9c1e23fffe168d63b4055",
-        "0x2a77866b6faa77545fb409ab1c94b3772b421f3d",
-        "0x32b9ce9331823fa5d0d092f9e6f90b1ef194b1c9",
         "0x8736ae11c1f3c6eba0a023baa455b2372fca2aab",
         "0xcc1984e79726e7a0ae2b9df2ac9e79fb4983930e",
         "0x17cd53c04d707ef0dd615ef56c633f02915a7905",
-        "0x8d1e2ce4af9cc0fd872c1f4de2cc0a393e63545a",
-        "0x29f850e6da67d32554aed0d75de51652cbcf26aa",
         "0x66c40946b0dffd04be467e18309857307ecd37cb",
-        "0x171edde4606c9d517282abf105208bcadf37f67b",
         "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
         "0x3dd6f35c88f3ae22feccbde524caf9874aab1af7",
         "0x93862e5b2b1fa10a01772e7e9ca7cdc7deb5ca25",
@@ -661,10 +466,8 @@
       "date": "2026-07-09",
       "url": "https://chainward.ai/decodes/butlerliquid-on-chain",
       "addresses": [
-        "0x0b2b0883f344b6d7b6c7094a13a656ba03b9bfa4",
         "0xa6c9ba866992cfd7fd6460ba912bfa405ada9df0",
-        "0xf70da97812cb96acdf810712aa562db8dfa3dbef",
-        "0x85cfecba7516be4862ecb195c33fd780b27cec7f"
+        "0xf70da97812cb96acdf810712aa562db8dfa3dbef"
       ]
     },
     {
@@ -675,16 +478,12 @@
       "url": "https://chainward.ai/decodes/degen-claw-on-chain",
       "addresses": [
         "0xd478a8b40372db16ca8045f28c6fe07228f3781a",
-        "0x4cce37351b338f9986fdac7d4768dfe8f78d5b48",
         "0x000000000000c5a9089039570dd36455b5c07383",
         "0x45b27f069b1639a70c2bc3097ff37f5adf78ca64",
         "0x00000000000099de0bf6fa90deb851e2a2df7d83",
         "0xa6c9ba866992cfd7fd6460ba912bfa405ada9df0",
         "0x361deccfc381aca339218d2a148bc08943d02cdb",
-        "0x9547e85f3016303a2996271314bde78b02021a28",
-        "0x401b6568b78a440d0eb043a643e8ab9adb41ecef",
-        "0x653b1d8fb4c7d2b921c9d765ff8c478cc13082ed",
-        "0xacb6146dbf1e5cf137fa5b237ac3ce7be394691c"
+        "0x9547e85f3016303a2996271314bde78b02021a28"
       ]
     },
     {
@@ -694,15 +493,12 @@
       "date": "2026-05-21",
       "url": "https://chainward.ai/decodes/bankr-hack-trace",
       "addresses": [
-        "0x019d8eaa00e0dc19d78a917940ea3e0172e5949d",
         "0xf60633d02690e2a15a54ab919925f3d038df163e",
         "0x9fab8c51f911f0ba6dab64fd6e979bcf6424ce82",
-        "0x6fc7eb7da9379383efda4253e4f599bbc3a99afe",
         "0xb1058c959987e3513600eb5b4fd82aeee2a0e4f9",
         "0x3ec2156d4c0a9cbdab4a016633b7bcf6a8d68ea2",
         "0xe8e476bdd78b0aa6669509ec8d3e1c542d5a686b",
         "0x35ddfc1cf8835b3b1ea960d892a82963d3386d19",
-        "0x1361dd6975e8f2b6c6f5800bb5130b37977af091",
         "0x50d2280441372486beecdd328c1854743ebacb07"
       ]
     },
@@ -729,9 +525,7 @@
       "addresses": [
         "0x70434389e58f5afcf8e43b9eef066472af3044fb",
         "0xfbc2051ae2265686a469421b2c5a2d5462fbf5eb",
-        "0xd714ef959dc071f3957f48819d0ce6e81af71939",
         "0x2b75b90fb01e5fc87d4d263033841397b015ceeb",
-        "0x19861e1767bfd930b462b9412f1ca34b03b413a7",
         "0x5715907d94aa5176764960a022dbe95f548d23cd",
         "0xaad47ce76851a12bddbe38f05d7a3ff2d877a9ad",
         "0x2f6ba6f4bba4d84f1c499b83b66435d8e94230f6",
@@ -766,7 +560,6 @@
       "date": "2026-04-29",
       "url": "https://chainward.ai/decodes/acp-leaderboard-audit",
       "addresses": [
-        "0x4c111e27464e5eb01c848607ff82c0495b1a2195",
         "0xd152f549545093347a162dce210e7293f1452150",
         "0xfa31f55b07b9fa29ad909fa744b4f96cf8839457"
       ]
@@ -786,20 +579,15 @@
       "date": "2026-04-28",
       "url": "https://chainward.ai/decodes/axelrod-on-chain",
       "addresses": [
-        "0xfda92df3da60dbe92a9d9fc98ae96d7e6d617a78",
-        "0xd4e2083974d467713ff9629ef3cd85bb81797ea8",
         "0x999a1b6033998a05f7e37e4bd471038df46624e1",
         "0x000000000000c5a9089039570dd36455b5c07383",
         "0xffc60852775193e3b72758bac4f7c6e3050d82de",
-        "0x47296c5760e27813e41d8c09e1f7464c70cc1f5d",
         "0xaa3189f41127a41e840caf2c1d467eb8ccf197d8",
-        "0xe06cf0e9e189539d22973fcbb2d62c39bf407072",
         "0x58db197e91bc8cf1587f75850683e4bd0730e6bf",
         "0x52af56e5811a3456981a09a704b20ba5da0dbf67",
         "0x6d5df1d155d79279abd65a98815f7853c2b3a005",
         "0xf706d49a839cdef08b10a46da1ac55bc986fe037",
         "0x8e0253da409faf5918fe2a15979fd878f4495d0e",
-        "0x6f3c2a3ba9322f5b5d69c5513545062c4cad659d",
         "0x9547e85f3016303a2996271314bde78b02021a28",
         "0xc31cf1168b2f6745650d7b088774041a10d76d55"
       ]
@@ -900,43 +688,13 @@
     "0x8bf5b18b733a864c17cd92615cd45d833fcfe105": [
       "erc8004-base-registry"
     ],
-    "0xa1392c6af726975769720fcec0d5d0663379fd05": [
-      "erc8004-base-registry"
-    ],
-    "0x8fe8724cd897bcd2b20a0ac6d4c5dab99a412def": [
-      "erc8004-base-registry"
-    ],
-    "0x9d77a018d80ca6fe0793832c62896f294725d369": [
-      "erc8004-base-registry"
-    ],
-    "0x6be4870e13c0668433df755a1c5defbcff0d2baa": [
-      "erc8004-base-registry"
-    ],
     "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea": [
-      "anthropic-token-220k-pool"
-    ],
-    "0x6d5a76d1e0e9ff1d39e84a8ac8365770290f6715": [
-      "anthropic-token-220k-pool"
-    ],
-    "0xabdab1f958150afc18c5f2f917a9eb542fb73450": [
-      "anthropic-token-220k-pool"
-    ],
-    "0xeb2018cb61953898e049f24d7439f95d58d92e75": [
-      "anthropic-token-220k-pool"
-    ],
-    "0xc733c04fe93866ad5a7aa8e7018a07aba11db9f1": [
-      "anthropic-token-220k-pool"
-    ],
-    "0x5d9f8263936fcea944b72f2b51fe02f6e70f0b94": [
       "anthropic-token-220k-pool"
     ],
     "0x09b177e2227c7f351488c182c9b935d7ef7cb194": [
       "fbi-608-wallets-that-never-spent"
     ],
     "0x09b1f2b8662adf1aa17581e119acf6265d21b194": [
-      "fbi-608-wallets-that-never-spent"
-    ],
-    "0xb8c47c38455c92cad28ba40569d0ff409c649cb1": [
       "fbi-608-wallets-that-never-spent"
     ],
     "0x00000000219ab540356cbb839cbe05303d7705fa": [
@@ -948,45 +706,12 @@
     "0x3be45f576696a2fd5a93c1330cd19f1607ab311d": [
       "x402-one-platforms-own-volume"
     ],
-    "0x0e15b2ad2b48171487c6c368b7c7146ddb7281b6": [
-      "ax1-console-x402-demand"
-    ],
     "0x7284d41b5b852f2bd4c99bdf95043d84452d299c": [
       "ax1-console-x402-demand",
       "x402-top-ten-self-funded",
       "x402-on-base"
     ],
-    "0x10ba273982ddf5f2a35bc97725848b9dc1d82bb0": [
-      "ax1-console-x402-demand"
-    ],
-    "0x162f10a4a373a291d55b04dc1d312779215019bc": [
-      "ax1-console-x402-demand"
-    ],
-    "0xea8bbe4f9c4ef9fbaaccafe8ee2e5e5c176995d9": [
-      "ax1-console-x402-demand"
-    ],
-    "0xc4e807b8218036d322f70e77d31f0003af0c9fb5": [
-      "ax1-console-x402-demand"
-    ],
-    "0xd1a39ec29bb9e3f21c15653c5903a5183669e986": [
-      "ax1-console-x402-demand"
-    ],
-    "0xfadc10cbe04085a75df944795caabfcfb75a46f4": [
-      "ax1-console-x402-demand"
-    ],
     "0xf79b27ed5b97bc8b11b1a6f4908aa552b8f04078": [
-      "ax1-console-x402-demand"
-    ],
-    "0xa70ffa6bc3407010828ed5fcd918a8b57d3df1d6": [
-      "ax1-console-x402-demand"
-    ],
-    "0x85b2e6b53f05f4289b07062bf9f30cfc8808a13a": [
-      "ax1-console-x402-demand"
-    ],
-    "0x7cd01dd1956b135755cdce0b07c9decefaa9fbc3": [
-      "ax1-console-x402-demand"
-    ],
-    "0xeed165e3a6142f7e1b5720cf97d4a33ba808a06b": [
       "ax1-console-x402-demand"
     ],
     "0x3dd6f35c88f3ae22feccbde524caf9874aab1af7": [
@@ -995,9 +720,6 @@
     ],
     "0x23d137182e9debfe42ceed9f07f2fa7d8460d224": [
       "ax1-console-x402-demand"
-    ],
-    "0x53bd38b816c23e74134786c29a8c18d792777998": [
-      "binance-7702-delegation"
     ],
     "0x7c8601d4645b93cea45f71e118a729332e6b5ca0": [
       "binance-7702-delegation"
@@ -1008,25 +730,13 @@
     "0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c": [
       "binance-7702-delegation"
     ],
-    "0xef010063e842b054bd624a465454d533c33f573e": [
-      "binance-7702-delegation"
-    ],
     "0x63e842b054bd624a465454d533c33f573e9c6fae": [
-      "binance-7702-delegation"
-    ],
-    "0xafbf94c92a8d749988411669fa14d4f8866d9b44": [
       "binance-7702-delegation"
     ],
     "0x0000000000000000000000000000000000000000": [
       "binance-7702-delegation"
     ],
-    "0xad99264d5532ae0dd04b2004eebda05f25657e70": [
-      "binance-7702-delegation"
-    ],
     "0xdfd5293d8e347dfe59e90efd55b2956a1343963d": [
-      "binance-7702-delegation"
-    ],
-    "0xd4e08d3ef0cb02a75922913c61984fbf7fe4bbc4": [
       "binance-7702-delegation"
     ],
     "0xee7ae85f2fe2239e27d9c1e23fffe168d63b4055": [
@@ -1058,9 +768,6 @@
     "0x476fff09a555c223e98c1e8571676fcca7af9849": [
       "four-agents-one-wallet"
     ],
-    "0x3296142323ef5fce90bec4533e8f0dc0f1a2df49": [
-      "four-agents-one-wallet"
-    ],
     "0xd4d1e8f000bce71b2fe89d59989fcd2cd5128275": [
       "four-agents-one-wallet"
     ],
@@ -1076,112 +783,19 @@
       "x402-top-ten-self-funded",
       "bridgekitty-on-chain"
     ],
-    "0x7fda8679875f5ef882ecb8c3115964b14fbb477d": [
-      "four-agents-one-wallet"
-    ],
     "0x9c690c267f20c385f8a053f62bc8c7e2d4b83744": [
       "four-agents-one-wallet"
     ],
     "0x43b2f01186fda9814c5f40770554ac68fd8304bd": [
       "address-poisoning-base"
     ],
-    "0xcec19f99cfdaf19108dc7313855f2fe0eff23b9f": [
-      "address-poisoning-base"
-    ],
-    "0x49652a25ec3aadf5b4abe30fcb3c61777593989d": [
-      "address-poisoning-base"
-    ],
-    "0xfb329dcb45f3e01ef2d65ac9b5404dad3513c57e": [
-      "address-poisoning-base"
-    ],
-    "0xd317b0263ae08a0983e45bc8fe4f049f8d861f26": [
-      "address-poisoning-base"
-    ],
-    "0xaab62106e03a4a6b5cd7cc0dfc8a76bcb35514aa": [
-      "address-poisoning-base"
-    ],
-    "0x5bf08d61e2504f9061a550af8d59a9446c584129": [
-      "address-poisoning-base"
-    ],
-    "0x37e06e9414f47c276689e03cac4c1fbf83582080": [
-      "address-poisoning-base"
-    ],
-    "0xf66a2af625a26275632cd61ce58531802e306d3c": [
-      "address-poisoning-base"
-    ],
-    "0xe181e9466726e97c0d8515d2a26fb0cb8c9995d8": [
-      "address-poisoning-base"
-    ],
-    "0xcbd4ce20181059d649a166b68d4152c62bdb355b": [
-      "address-poisoning-base"
-    ],
-    "0x5866df92aecf2a262742e36110632735a529e98f": [
-      "address-poisoning-base"
-    ],
-    "0x365cfe467f25fd6c46f34fa1dcae39e613a0b975": [
-      "address-poisoning-base"
-    ],
-    "0x00045b02d01c66c6262b4fd355180bf9736c52ec": [
-      "address-poisoning-base"
-    ],
-    "0xe0a9e6e7e8758a63e5e694480f24e9b19ae78716": [
-      "address-poisoning-base"
-    ],
-    "0xda5eaccfd930f5533cdfa4e017e88727fedbf223": [
-      "address-poisoning-base"
-    ],
-    "0x4972c8308f3103c9c4f1fe68b47b74daa4d1cd0f": [
-      "address-poisoning-base"
-    ],
-    "0xb8ce0d7d9563e21da826d10b14ccd7e079196f49": [
-      "address-poisoning-base"
-    ],
-    "0xfc2d416d91198b7e8fde0c2a052a8ebc9372c208": [
-      "address-poisoning-base"
-    ],
-    "0x1762abd83b883d68a6d5feb9c2362f90d8ea6944": [
-      "address-poisoning-base"
-    ],
-    "0x4660ae05016acc1e28bacad235c645cac831fde2": [
-      "address-poisoning-base"
-    ],
-    "0x9a5281d6792e06f010b5f827c16b5ca71bc8f06b": [
-      "address-poisoning-base"
-    ],
-    "0x3d8adf8d9abbc822eee3dd5ca2bd2144211091c2": [
-      "address-poisoning-base"
-    ],
-    "0xb29fc5f3a4b5bb485fcfc7de5eeaeb53bffce1c7": [
-      "address-poisoning-base"
-    ],
-    "0xe594c7dff5130f39aa7f38d946df7fb735f9e5ef": [
-      "address-poisoning-base"
-    ],
     "0x1b1d2149d656f8ca33fb633e6f642b5a2426b53d": [
-      "address-poisoning-base"
-    ],
-    "0xd8a366b83fe08be62efec0a3ea548be75c68a070": [
       "address-poisoning-base"
     ],
     "0xf9a316b8044e757cf709f390583e671e0c087338": [
       "address-poisoning-base"
     ],
-    "0x3363ca1cd47afdc1a324572b214be13964e150d5": [
-      "address-poisoning-base"
-    ],
-    "0x4f6cc4efbb7d6dbf9bc0fb839e397d373361d75f": [
-      "address-poisoning-base"
-    ],
-    "0x4d65504418147bfa6c58c0cc070b46d6762bf225": [
-      "venice-on-chain"
-    ],
-    "0x35bc2414335180e2faf6bef3f85c79e5e24a6370": [
-      "venice-on-chain"
-    ],
     "0xdd31c57e8f7cac78090a516292f0c9dea6c6119f": [
-      "px402-private-payments"
-    ],
-    "0xf48758770e9633cda7ca261ef59c41aecdad0023": [
       "px402-private-payments"
     ],
     "0xa116959ffe4f64b82e294ef2209b34423c078e9f": [
@@ -1196,25 +810,7 @@
     "0x6f890cc63aa57da9695528c9f5e3434897b32b8e": [
       "px402-private-payments"
     ],
-    "0x6e3e7840ba3b991072eb09482513b17e51591a87": [
-      "px402-private-payments"
-    ],
     "0x47e5499c44ecf8c78da82b9b64183df1e301a0b4": [
-      "px402-private-payments"
-    ],
-    "0x941204003dae596af0b78ac36d33fb8b9bd8bbc9": [
-      "px402-private-payments"
-    ],
-    "0x4f4ef46861ce93cc42a9352921130a85982561d2": [
-      "px402-private-payments"
-    ],
-    "0xd8f4212c2d13f77d29f7ce791182df8f765d20ce": [
-      "px402-private-payments"
-    ],
-    "0xe17bdf42f57d7050210a3ea9b7b30a98ad263f7e": [
-      "px402-private-payments"
-    ],
-    "0xa4416674f9cbd4b8986b315be5ef3a08a4c08285": [
       "px402-private-payments"
     ],
     "0x589a2314a2e05f45e40c4823da3ba58d421db3d8": [
@@ -1251,9 +847,6 @@
     "0xf5c85318e4818c64e3900a65a26666d61e6d0cf7": [
       "x402-top-ten-self-funded"
     ],
-    "0xabef61c5629d5bb709618759f09adc2a82e29bb1": [
-      "x402-top-ten-self-funded"
-    ],
     "0xe5d93bb133ff91869c36c23ecc8fd5b9f15825a6": [
       "x402-top-ten-self-funded"
     ],
@@ -1269,16 +862,10 @@
     "0x589a2911c68932a396bf354fb130979ba89cb3d8": [
       "x402-top-ten-self-funded"
     ],
-    "0xc034588fb8257c4ae022abdef610de65037f8921": [
-      "x402-top-ten-self-funded"
-    ],
     "0xc7a535883766f0d1de1dd5af0fbc8fd690559d78": [
       "x402-top-ten-self-funded"
     ],
     "0x940648591641027f025b37a33a5769261d344420": [
-      "x402-top-ten-self-funded"
-    ],
-    "0xa7a57268acc9c6cacb3effb38282ecf427828094": [
       "x402-top-ten-self-funded"
     ],
     "0x993f7d661c394ea6b66be9017c09216120b15d3a": [
@@ -1288,33 +875,12 @@
       "x402-top-ten-self-funded",
       "x402-on-base"
     ],
-    "0xeae5d185bf3505fdf87d59b3e7dbbd856ef88b2a": [
-      "x402-top-ten-self-funded"
-    ],
-    "0xee1349447c302401fe3a105f89c8492d84252217": [
-      "x402-top-ten-self-funded"
-    ],
-    "0x430afd700802d5acec07fb90375ddc59ebf83cdd": [
-      "x402-top-ten-self-funded"
-    ],
     "0x103040545ac5031a11e8c03dd11324c7333a13c7": [
-      "x402-top-ten-self-funded"
-    ],
-    "0x16c1315f537d3c916d4a14edc95e4c1dbd773bef": [
       "x402-top-ten-self-funded"
     ],
     "0xcc1984e79726e7a0ae2b9df2ac9e79fb4983930e": [
       "x402-top-ten-self-funded",
       "x402-on-base"
-    ],
-    "0x96de2002a13c8e2ef3444192a7cabb7b1eacfc53": [
-      "x402-top-ten-self-funded"
-    ],
-    "0x20ed59ba16bb9d5600c68ba19b7deffe50eb92e4": [
-      "x402-top-ten-self-funded"
-    ],
-    "0x8094fb79556bb4f20f8eccda6a4e1b11c51d7676": [
-      "x402-top-ten-self-funded"
     ],
     "0x30c2282e7e238a977ec710cf67a5d1e1a1bfe85f": [
       "x402-closed-six"
@@ -1347,31 +913,7 @@
     "0x2e2d22bf1a796049648cd83dbf1602ebc05fd43c": [
       "x402-closed-six"
     ],
-    "0x488d3271c45bc95230144b8461c917d8483bfe57": [
-      "x402-closed-six"
-    ],
-    "0x4862c0e4b015cf73e716dadc20fd4a4cd78aae88": [
-      "x402-closed-six"
-    ],
-    "0x0740d9c9eee1a6b25f600a16b779b33c7852c339": [
-      "x402-closed-six"
-    ],
-    "0x12e32d02154b9061c4a5d572666be29d35759816": [
-      "x402-closed-six"
-    ],
-    "0x2db4eb269985a3ecdf951d11208ee1113bef1993": [
-      "x402-closed-six"
-    ],
-    "0x1c3ab1babc7f1cd1a96b660906d34e4c1fb55be0": [
-      "x402-closed-six"
-    ],
-    "0x788473b0836310f194b850fb37594d6668469618": [
-      "x402-closed-six"
-    ],
     "0xc1d8a0f4f78f946f582116045486784f2ef83aaf": [
-      "x402-closed-six"
-    ],
-    "0x3d5a87152469779b3a20a6dc56466402c82a25d0": [
       "x402-closed-six"
     ],
     "0xc2204317799b521cd1ff1f7c6cab84d3ac5f774e": [
@@ -1379,10 +921,6 @@
       "x402-on-base-two-weeks-later"
     ],
     "0x1cfffac9aa5590338f2650f1461b70feddad0fcb": [
-      "x402-closed-six",
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x0085d9a8d555b23d522a31f97a47ae4291c79586": [
       "x402-closed-six",
       "x402-on-base-two-weeks-later"
     ],
@@ -1397,18 +935,6 @@
       "set-and-earn-week-one-closed"
     ],
     "0xe2fc31f816a9b94326492132018c3aecc4a93ae1": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0x4a9f36116e113be9ce74a30bcdedfe1aba425b4d": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0xeb99d951ba80ed8dade4c32f5d96e494e45c41d2": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0x505098f5077c3addb518864454738306a0209b1c": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0x94e6927eaf8e96e046103281958ea8a85088656a": [
       "set-and-earn-week-one-closed"
     ],
     "0x5f68f040ce9c7e4980b3a4d3a5dde17ea9db9fb6": [
@@ -1437,18 +963,6 @@
       "set-and-earn-week-one-closed",
       "set-and-earn-week-one"
     ],
-    "0x805600c2297e15ae9fa1f472a355182a23de06d4": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0x785d52874b0273144bff467bfffacd2791370d81": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0x342b8e9277ea1a6b53b3a6f4560c04bf05ae8f21": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0x677a5904e712537d3aa93c4c8c1b498bf4d0e3cb": [
-      "set-and-earn-week-one-closed"
-    ],
     "0xc5e62c8a854d2df11a17a59429d3bd4a9c5414d9": [
       "set-and-earn-week-one-closed",
       "set-and-earn-week-one"
@@ -1456,15 +970,6 @@
     "0x60ef148485c2a5119fa52ca13c52e9fd98f28e87": [
       "set-and-earn-week-one-closed",
       "set-and-earn-week-one"
-    ],
-    "0x8eb372d863949d2464213dc96a5f39cae34310a1": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0x538f021dc158c57ceb12b8a9ce4ecd1f9d1e10d2": [
-      "set-and-earn-week-one-closed"
-    ],
-    "0x26e7bb5a54f4f00a5a5fd11444bbc024e60018f4": [
-      "set-and-earn-week-one-closed"
     ],
     "0x88470240ff0663faefa68b1d7621b472ddd9584a": [
       "bankr-staking-who-earns"
@@ -1476,21 +981,6 @@
     "0x5f8da8f88ec81e27f2e22fcb9ca5d926c595e508": [
       "bankr-staking-who-earns",
       "bankr-on-chain"
-    ],
-    "0x12eb364a5ad1ad6c29b56ba7ac26773994dfe143": [
-      "bankr-staking-who-earns",
-      "bankr-on-chain"
-    ],
-    "0xe65c028634f1adf0e423fac67d63166624a8f24b": [
-      "bankr-staking-who-earns",
-      "bankr-on-chain"
-    ],
-    "0xc4bb37ac3e1bb17907d4f1fc8734f7b1a9dd28c3": [
-      "bankr-staking-who-earns",
-      "bankr-on-chain"
-    ],
-    "0x619b93c061a4bf937067841d4082f0c0f187db3e": [
-      "bankr-staking-who-earns"
     ],
     "0xe85458669e58c9440c0045a034edf6d3110609c5": [
       "bankr-staking-who-earns"
@@ -1504,37 +994,9 @@
     "0x99ffe5f4093f51d30ed6e78d859e31058da2542e": [
       "bankr-staking-who-earns"
     ],
-    "0xb67ce169d4cd68da36f18c83100e295d7b0bb42f": [
-      "bankr-staking-who-earns"
-    ],
-    "0x6daf035ccd9fcdd5e88058adf9a31df034383f5d": [
-      "bankr-staking-who-earns"
-    ],
     "0x9708738b65a866def24973f5d916dd8a8816208b": [
       "bsc-erc8004-registry",
       "set-and-earn-week-one"
-    ],
-    "0xf1062dce05a93b08b776a549c89fafb0d47eb3ac": [
-      "bsc-erc8004-registry"
-    ],
-    "0xe768e8649a134d3e63f2c9870a84e1a1444d32c2": [
-      "bsc-erc8004-registry"
-    ],
-    "0x63371a6517d1fef17770763419101198009113ca": [
-      "bsc-erc8004-registry"
-    ],
-    "0xeeacff03ebb0d54dc9d69b992d6c48e6a2cc0e22": [
-      "bsc-erc8004-registry"
-    ],
-    "0x498b22f28c93fa1ef28bb704c3e03b6ed9e7b4c4": [
-      "bsc-erc8004-registry",
-      "set-and-earn-week-one"
-    ],
-    "0xe0a522c0523f30a0068b5fae93be6f4f655013ce": [
-      "bsc-erc8004-registry"
-    ],
-    "0x7924f2d668dd7ab7d34329d8df3e9041b1898650": [
-      "bsc-erc8004-registry"
     ],
     "0x68396bd35874695ad86cd29410bd80a550991a2b": [
       "x402-on-base-two-weeks-later",
@@ -1544,40 +1006,16 @@
       "x402-on-base-two-weeks-later",
       "x402-on-base"
     ],
-    "0x69eb9479983fc9fb5496334384ad19308b198278": [
-      "x402-on-base-two-weeks-later"
-    ],
     "0xdab0581c75f069a13f2cfc1378018c9710fadf92": [
       "x402-on-base-two-weeks-later"
     ],
-    "0x73880567ba50b6fc6977913e0a6c6eae547449d7": [
-      "x402-on-base-two-weeks-later"
-    ],
     "0xa390b343115cb1aedf14d502e26b88528c280159": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x211eb3af5e3ad4c66b7cd16c2250eae7b5ce689e": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0xe7cde08395b6b27ca04279bacfb0b12792777820": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x1d5bf7baa9d48e5da170d7f7c134a25e8e26d9af": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x0beade8a82de601ba91a39330cd163fd9aa7514a": [
       "x402-on-base-two-weeks-later"
     ],
     "0xacc7aebf890612432522c7971cf3882272cdb406": [
       "x402-on-base-two-weeks-later"
     ],
     "0x1f9fd037b19a20e4f36790c4e4d992c54fccd61a": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x604c844d22e8fb6b6354813b26738520226db30a": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0xbe733c53f9f2fdb5301175232baa2a6d093163e9": [
       "x402-on-base-two-weeks-later"
     ],
     "0x15eae0792636b3dca7b5002f673b66d27c9d7aff": [
@@ -1588,70 +1026,25 @@
       "x402-on-base-two-weeks-later",
       "x402-on-base"
     ],
-    "0x98de74eafb3627e3c6b352ba767a122d794dce9e": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x0522f70d8374bc7fc176f10c9b29d766e394bb81": [
-      "x402-on-base-two-weeks-later"
-    ],
     "0xce2646d8b6ab269987f3c8823022ed4a0ce31318": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0xb4586a6e772cd57aace8929352de77229e8da2d9": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x6f7f6cbb9ef2449c48a46bc04b0b6108d70b21ad": [
       "x402-on-base-two-weeks-later"
     ],
     "0x6d3d6df3f5394d588e4a4ce798fe59820b901ace": [
       "x402-on-base-two-weeks-later"
     ],
-    "0xb93483f279f75117049554f2384cd42fe6a1ddae": [
-      "x402-on-base-two-weeks-later"
-    ],
     "0x1a199cd404b4eea21678fe6713c8bc807f9dacf4": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x9925516e616f0ef3e3018418646f575a22738df2": [
       "x402-on-base-two-weeks-later"
     ],
     "0x63f103304ed9f0f1b47b90b10b30e47b639c46c9": [
       "x402-on-base-two-weeks-later"
     ],
-    "0x03a7080f8c3ba05a14bfce42f3d2789bae397d58": [
-      "x402-on-base-two-weeks-later"
-    ],
     "0xe0f54e20ecd4829a8a80526173531132c1e48873": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x81c6ed2e014d18ecdb00fce69cdca5b293d771ba": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0xcd85ef923861cdfa45d843ca88a101d985aa827f": [
       "x402-on-base-two-weeks-later"
     ],
     "0xba6018c96b41761a3a48b6d371445ddf912bce48": [
       "x402-on-base-two-weeks-later"
     ],
-    "0x636f43f658dda752068830832285c1f1ff08278f": [
-      "x402-on-base-two-weeks-later"
-    ],
     "0xe2768dfdb47fb0237c6079b967fbbbd10cb16723": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x1a1a3aa4ab3a4d215f8e4cc674207e2de7faa623": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0x3284879861b6e275602a3a57821a92a09a24b072": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0xc5320eae2a6f3cb56d5fd80ac63c85711b29cb4e": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0xfcb9025017611600dce7fce699a820c86938ea65": [
-      "x402-on-base-two-weeks-later"
-    ],
-    "0xdecada676485bd8a23808335aec0ff0ed290c045": [
       "x402-on-base-two-weeks-later"
     ],
     "0x2588c78ddb0015f033fba8485beeae8e9a05db63": [
@@ -1659,18 +1052,6 @@
     ],
     "0x8a12157b27c22fb239e558dc3cb43c7d1a8c0881": [
       "x402-on-base-two-weeks-later"
-    ],
-    "0x5da8354fbfc06a92609b9a8387c59be5c21e2e38": [
-      "set-and-earn-week-one"
-    ],
-    "0xfb9ed2b853f154cfc84021c632adef0992fc28ab": [
-      "set-and-earn-week-one"
-    ],
-    "0x5759cda1e0fd71f954b1011d3f00eee22d4e79ab": [
-      "set-and-earn-week-one"
-    ],
-    "0xefc91b64d00addd5586093ae628dfc3dee343ea2": [
-      "set-and-earn-week-one"
     ],
     "0x6a52ba4c84b348faeae13ddc7a97b4f6af23913c": [
       "set-and-earn-week-one",
@@ -1715,46 +1096,16 @@
     "0x4e276b4db12447254134b45e5add170993df5ad2": [
       "set-and-earn-week-one"
     ],
-    "0xbd31cf49e41e7b6b337399d26458238245676aa7": [
-      "set-and-earn-week-one"
-    ],
-    "0x0257c9ccd00d016c1a6efbca3c8820fa0806d680": [
-      "set-and-earn-week-one"
-    ],
     "0x99f88c4cae19f858052236f808b75967eece5bd0": [
       "set-and-earn-week-one"
     ],
-    "0xca129aba49138f7136ad0ab3117eaf19aa5e632f": [
-      "set-and-earn-week-one"
-    ],
-    "0x61816ae7d49619934d17074b498b7d1fcc350e5a": [
-      "set-and-earn-week-one"
-    ],
-    "0x260ebe8efff64f273feea425842fe1dd3c4a3d7d": [
-      "set-and-earn-week-one"
-    ],
-    "0x236d70b9beb20230c3a341754681e8129ab11c2f": [
-      "set-and-earn-week-one"
-    ],
-    "0x329fddb153de52e956992f037cae246bac6358dc": [
-      "set-and-earn-week-one"
-    ],
-    "0x8bb0d158b15b93952d71ca14d0526b8d648819b1": [
-      "set-and-earn-week-one"
-    ],
     "0xe7ee2a3fcd936fd148ed563144beeeb3e46bd80b": [
-      "set-and-earn-week-one"
-    ],
-    "0x7fd59f0ded5380212989abbb3e12994c15641639": [
       "set-and-earn-week-one"
     ],
     "0x592b9b9be02bd5a5d97a7db770b4c4dca1b98af5": [
       "set-and-earn-week-one"
     ],
     "0xf8a14ce6d8c1d09397f7f10b22a73e94e8c61a7a": [
-      "set-and-earn-week-one"
-    ],
-    "0xe47ccc6801812f65c731c6dde004801770df82ca": [
       "set-and-earn-week-one"
     ],
     "0xaa25aa7a19f9c426e07dee59b12f944f4d9f1dd3": [
@@ -1787,16 +1138,7 @@
     "0x003911a1dd39d21de18a4a54a8af8692cb62a301": [
       "set-and-earn-week-one"
     ],
-    "0x5ec5093a75a857912932a0531fe64f68ff7194d0": [
-      "set-and-earn-week-one"
-    ],
     "0x73809f69916fcf7ddc5bb1315fbdf96a569a5963": [
-      "set-and-earn-week-one"
-    ],
-    "0xeec49d097c1306da51ca42d8ac8762a53fc0feb4": [
-      "set-and-earn-week-one"
-    ],
-    "0x581d903814f4f2479177e7664d92043922149f0f": [
       "set-and-earn-week-one"
     ],
     "0x99186e9a933fd83c0813d7ee694464ca55aeb7f9": [
@@ -1808,24 +1150,6 @@
     "0x161ba15a5f335c9f06bb5bbb0a9ce14076fbb645": [
       "set-and-earn-week-one"
     ],
-    "0x9eb7814904de8a594779d1c57b836036941ed45e": [
-      "bankr-on-chain"
-    ],
-    "0xf99c984255bd1ffa6f38bac7ae362dbea9bb3755": [
-      "bankr-on-chain"
-    ],
-    "0x284c3fc5040aab8ba64658a4fa51b90b4cd1fa26": [
-      "bankr-on-chain"
-    ],
-    "0x74eb26b55b751a1c2411d10f53443a33ddd72f6d": [
-      "bankr-on-chain"
-    ],
-    "0xc3bc151b8a548b0584c18da1aa3c16528e28f597": [
-      "bankr-on-chain"
-    ],
-    "0xf240cad9fdfc2aceeb4d9e87208f72025bc1f8eb": [
-      "bankr-on-chain"
-    ],
     "0xf60633d02690e2a15a54ab919925f3d038df163e": [
       "bankr-on-chain",
       "bankr-hack-trace"
@@ -1836,124 +1160,19 @@
     "0x1095ded95cb6e81c01204f7a94950dd559195e42": [
       "termix-on-chain"
     ],
-    "0x5df551f8cd4531218be2c55689d01d0b79f485c2": [
-      "termix-on-chain"
-    ],
-    "0x9a60d9d2848df94553c15fc887610bdfb6b61822": [
-      "termix-on-chain"
-    ],
-    "0x5dbc4ad83441f592cdf4c6ce62138e9296e1a301": [
-      "termix-on-chain"
-    ],
-    "0xe6e20a7e009f3c62e58063b6603e8510141e2981": [
-      "termix-on-chain"
-    ],
-    "0x314867a07e1318dd506d2ec57b34adce6acb7f95": [
-      "termix-on-chain"
-    ],
-    "0x411fd453700e925e4a919565fb34d0c21e2b48bd": [
-      "termix-on-chain"
-    ],
-    "0x70573b7c858255396ef4a0b439c7176036287647": [
-      "termix-on-chain"
-    ],
-    "0x2423e10d17626dff30b9ad93bac4c8b8e62fff09": [
-      "termix-on-chain"
-    ],
-    "0xf150c3678d05c4f68323549a42379ad775ac13c4": [
-      "termix-on-chain"
-    ],
-    "0x54fa5dbb850ec43bc49010bb1f358af3486a49d2": [
-      "termix-on-chain"
-    ],
-    "0xdc05666cfd6f1af5a1a28002aaa8d7be37ce1946": [
-      "termix-on-chain"
-    ],
-    "0x4b85caedde5c964fcbc69dcd15498687156670ef": [
-      "termix-on-chain"
-    ],
-    "0x9007c373423c9db4cad7896eb69c73a4aff20506": [
-      "termix-on-chain"
-    ],
-    "0x8ee4a1c32335be59778aba32b878abc0ca58dc7c": [
-      "virtuals-top-dog"
-    ],
-    "0xca1e1b4a4e58d3f9779685d53124fce6a75e3226": [
-      "virtuals-top-dog"
-    ],
-    "0xc2e346ca220255225fcfb38e2b0d1c1ca83b245d": [
-      "base-mcp-find-the-tag"
-    ],
-    "0x8fcbd85ece6bf02bbb811837a95b71beccb965c5": [
-      "base-mcp-find-the-tag"
-    ],
-    "0x942a1f717627f5b794f18e8f4e6c630a5877c598": [
-      "base-mcp-find-the-tag"
-    ],
-    "0xdcda0814759eba5f6f699c68c2c1fbf07a3c9933": [
-      "base-mcp-find-the-tag"
-    ],
-    "0xcea4a97d4b39e8ca0a03ddd7c80ef275eda3cef5": [
-      "base-mcp-find-the-tag"
-    ],
-    "0x8b51a3e8e693fce4ed2d3ffcfa89ffdd8d68a3ea": [
-      "base-mcp-find-the-tag"
-    ],
-    "0x9cb57d33723bf26bef4dbd71d6b443aa621c8fcd": [
-      "base-mcp-find-the-tag"
-    ],
     "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789": [
-      "base-mcp-find-the-tag"
-    ],
-    "0xef1b073bd71013bd7cae38c112805fa0ea4dc3df": [
       "base-mcp-find-the-tag"
     ],
     "0x000000bc7e6457e610fe52dcc0ca5b3ce59c8e80": [
       "base-mcp-find-the-tag"
     ],
-    "0x9a7c172a908c0f6bb89cfa89c6dbd7a8f83de416": [
-      "x402-on-base"
-    ],
     "0x82b551e820efc3503a3a27fc450e07e328daf91c": [
-      "x402-on-base"
-    ],
-    "0xa88238e8ea666cdae41466c59c30b82cfc8ac736": [
       "x402-on-base"
     ],
     "0x6eb0e84ed094b41659cf8e2e95dbc9554b8d3034": [
       "x402-on-base"
     ],
-    "0xcd4dbfe1ea06e4932e9fe6d1b277a0cf976e2d5c": [
-      "x402-on-base"
-    ],
-    "0xe6a4d0b8c27c17e88a0b2d30ccf8e0d5f12375e9": [
-      "x402-on-base"
-    ],
-    "0x36b70906d04d3d984a97b3e47e49440a5b0b618f": [
-      "x402-on-base"
-    ],
-    "0xa60fb201b4144456684f8eee1f69a17d8235dd15": [
-      "x402-on-base"
-    ],
-    "0xe289d41efb500ef2cc8b51aa0378a07e454a7000": [
-      "x402-on-base"
-    ],
-    "0x2a77866b6faa77545fb409ab1c94b3772b421f3d": [
-      "x402-on-base"
-    ],
-    "0x32b9ce9331823fa5d0d092f9e6f90b1ef194b1c9": [
-      "x402-on-base"
-    ],
-    "0x8d1e2ce4af9cc0fd872c1f4de2cc0a393e63545a": [
-      "x402-on-base"
-    ],
-    "0x29f850e6da67d32554aed0d75de51652cbcf26aa": [
-      "x402-on-base"
-    ],
     "0x66c40946b0dffd04be467e18309857307ecd37cb": [
-      "x402-on-base"
-    ],
-    "0x171edde4606c9d517282abf105208bcadf37f67b": [
       "x402-on-base"
     ],
     "0x93862e5b2b1fa10a01772e7e9ca7cdc7deb5ca25": [
@@ -2023,19 +1242,10 @@
     "0xc08cc91f6ef4cc99a6ede96fac08133848ef89b2": [
       "clankertoken-honeypot-check"
     ],
-    "0x0b2b0883f344b6d7b6c7094a13a656ba03b9bfa4": [
-      "butlerliquid-on-chain"
-    ],
     "0xf70da97812cb96acdf810712aa562db8dfa3dbef": [
       "butlerliquid-on-chain"
     ],
-    "0x85cfecba7516be4862ecb195c33fd780b27cec7f": [
-      "butlerliquid-on-chain"
-    ],
     "0xd478a8b40372db16ca8045f28c6fe07228f3781a": [
-      "degen-claw-on-chain"
-    ],
-    "0x4cce37351b338f9986fdac7d4768dfe8f78d5b48": [
       "degen-claw-on-chain"
     ],
     "0x000000000000c5a9089039570dd36455b5c07383": [
@@ -2055,22 +1265,7 @@
       "degen-claw-on-chain",
       "axelrod-on-chain"
     ],
-    "0x401b6568b78a440d0eb043a643e8ab9adb41ecef": [
-      "degen-claw-on-chain"
-    ],
-    "0x653b1d8fb4c7d2b921c9d765ff8c478cc13082ed": [
-      "degen-claw-on-chain"
-    ],
-    "0xacb6146dbf1e5cf137fa5b237ac3ce7be394691c": [
-      "degen-claw-on-chain"
-    ],
-    "0x019d8eaa00e0dc19d78a917940ea3e0172e5949d": [
-      "bankr-hack-trace"
-    ],
     "0x9fab8c51f911f0ba6dab64fd6e979bcf6424ce82": [
-      "bankr-hack-trace"
-    ],
-    "0x6fc7eb7da9379383efda4253e4f599bbc3a99afe": [
       "bankr-hack-trace"
     ],
     "0xb1058c959987e3513600eb5b4fd82aeee2a0e4f9": [
@@ -2080,9 +1275,6 @@
       "bankr-hack-trace"
     ],
     "0x35ddfc1cf8835b3b1ea960d892a82963d3386d19": [
-      "bankr-hack-trace"
-    ],
-    "0x1361dd6975e8f2b6c6f5800bb5130b37977af091": [
       "bankr-hack-trace"
     ],
     "0x50d2280441372486beecdd328c1854743ebacb07": [
@@ -2103,13 +1295,7 @@
     "0xfbc2051ae2265686a469421b2c5a2d5462fbf5eb": [
       "opengradient-on-chain"
     ],
-    "0xd714ef959dc071f3957f48819d0ce6e81af71939": [
-      "opengradient-on-chain"
-    ],
     "0x2b75b90fb01e5fc87d4d263033841397b015ceeb": [
-      "opengradient-on-chain"
-    ],
-    "0x19861e1767bfd930b462b9412f1ca34b03b413a7": [
       "opengradient-on-chain"
     ],
     "0x5715907d94aa5176764960a022dbe95f548d23cd": [
@@ -2160,28 +1346,13 @@
     "0x0866eff721bc7d9c995188fdc6bbf1910e751849": [
       "live-leaderboard-2026-04"
     ],
-    "0x4c111e27464e5eb01c848607ff82c0495b1a2195": [
-      "acp-leaderboard-audit"
-    ],
     "0xfa31f55b07b9fa29ad909fa744b4f96cf8839457": [
       "acp-leaderboard-audit"
-    ],
-    "0xfda92df3da60dbe92a9d9fc98ae96d7e6d617a78": [
-      "axelrod-on-chain"
-    ],
-    "0xd4e2083974d467713ff9629ef3cd85bb81797ea8": [
-      "axelrod-on-chain"
     ],
     "0xffc60852775193e3b72758bac4f7c6e3050d82de": [
       "axelrod-on-chain"
     ],
-    "0x47296c5760e27813e41d8c09e1f7464c70cc1f5d": [
-      "axelrod-on-chain"
-    ],
     "0xaa3189f41127a41e840caf2c1d467eb8ccf197d8": [
-      "axelrod-on-chain"
-    ],
-    "0xe06cf0e9e189539d22973fcbb2d62c39bf407072": [
       "axelrod-on-chain"
     ],
     "0x58db197e91bc8cf1587f75850683e4bd0730e6bf": [
@@ -2197,9 +1368,6 @@
       "axelrod-on-chain"
     ],
     "0x8e0253da409faf5918fe2a15979fd878f4495d0e": [
-      "axelrod-on-chain"
-    ],
-    "0x6f3c2a3ba9322f5b5d69c5513545062c4cad659d": [
       "axelrod-on-chain"
     ],
     "0xc31cf1168b2f6745650d7b088774041a10d76d55": [
