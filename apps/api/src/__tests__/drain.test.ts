@@ -1,6 +1,7 @@
 import { Agent, createServer, get, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
+import { serve } from '@hono/node-server';
 import { drain } from '../lib/drain.js';
 
 let server: Server | undefined;
@@ -45,6 +46,26 @@ describe('drain', () => {
     const started = Date.now();
     await expect(drain(server!, 5_000)).resolves.toBe(true);
     expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
+  it('answers a request already on its way, and says to let go of the connection', async () => {
+    // Hono's own server, because it is what writes the headers in production.
+    server = serve({ fetch: () => new Response('done'), port: 0, hostname: '127.0.0.1' }) as Server;
+    await new Promise((resolve) => server!.once('listening', resolve));
+    const { port } = server.address() as AddressInfo;
+    // One raw connection, used twice, like the tunnel does. It never asks again on its own.
+    const line = connect(port, '127.0.0.1');
+    const say = () =>
+      new Promise<string>((resolve, reject) => {
+        line.once('data', (chunk) => resolve(String(chunk)));
+        line.once('error', reject).once('close', () => reject(new Error('hung up')));
+        line.write('GET / HTTP/1.1\r\nHost: x\r\n\r\n');
+      });
+    await expect(say()).resolves.toMatch(/^HTTP\/1\.1 200[^]*keep-alive/i);
+    const drained = drain(server, 5_000, 200);
+    await expect(say()).resolves.toMatch(/^HTTP\/1\.1 200[^]*connection: close/i);
+    await expect(drained).resolves.toBe(true);
+    await expect(ask(port)).rejects.toThrow(/ECONNREFUSED/);
   });
 
   it('gives up at the limit', async () => {
