@@ -88,4 +88,14 @@ describe('a hosted tool call', () => {
     expect(res.status).toBe(405);
     expect(res.headers.get('allow')).toBe('POST');
   });
+
+  it('sends a browser to the page that says how to add it, and nobody else', async () => {
+    const app = createApp({ corsOrigins: ['https://chainward.ai'], x402Check: null });
+    const get = (accept?: string) => app.request('/mcp', { headers: accept ? { accept } : {} });
+    const page = await get('text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8');
+    expect(page.status).toBe(302);
+    expect(page.headers.get('location')).toBe('https://chainward.ai/mcp');
+    expect(page.headers.get('cache-control')).toBe('no-store');
+    for (const accept of [undefined, '*/*', 'application/json, text/event-stream']) expect((await get(accept)).status).toBe(405);
+  });
 });
