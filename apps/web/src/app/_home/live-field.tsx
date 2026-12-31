@@ -1,18 +1,36 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { keepPlace, onceAtRest } from './place';
 import { revealOnScroll } from './reveal';
 import { holdToWhatShows } from './viewport';
+
+/** How long the page waits for its picture before it does without, in milliseconds. */
+const PATIENCE = 9000;
 
 /**
  * Pins the case before the page is first painted, so nothing moves when the field arrives. Someone who
  * asked for less motion, or whose browser can't draw the field, keeps the stacked page. So does someone
  * whose scripts never come (an old copy of the page after a deploy): a pinned case without its picture
- * hides most of its words.
+ * hides most of its words. The reader keeps their place, or gets the first words of the case.
  */
 const PIN = `if('WebGL2RenderingContext'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
 const home=document.currentScript.parentElement;home.dataset.field='live';
-setTimeout(()=>{if(!home.querySelector('.stage--on'))home.dataset.field='flat'},9000)}`;
+setTimeout(()=>{if(home.dataset.field==='flat'||home.querySelector('.stage--on'))return;
+const top=s=>home.querySelector(s).getBoundingClientRect().top,was=top('#loop');
+home.dataset.field='flat';home.dataset.late='';
+scrollBy({top:was<innerHeight?top('#loop')-was:Math.min(0,top('.cap')-84),behavior:'instant'})},${PATIENCE})}`;
+
+/** The same once the page's own code runs: the picture isn't coming, or not soon. The words carry the story alone. */
+function giveUp(page: HTMLElement, signal: AbortSignal): void {
+  onceAtRest(() => {
+    if (page.dataset.field === 'flat' || page.querySelector('.stage--on')) return;
+    const place = keepPlace(page);
+    place.note();
+    page.dataset.field = 'flat';
+    place.find();
+  }, signal);
+}
 
 /** Does work that comes in steps without holding the page up. A page nobody sees yet can have it in one go. */
 async function inPassing<T>(work: Generator<void, T>, signal: AbortSignal): Promise<T> {
@@ -51,11 +69,13 @@ export function LiveField({ children }: { children: ReactNode }) {
   const page = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (!page.current) return;
-    holdToWhatShows(page.current);
-    // PIN doesn't run on the way in from another page of the site.
+    const el = page.current;
+    if (!el) return;
+    holdToWhatShows(el);
+    // PIN doesn't run on the way in from another page of the site. Where it ran and gave up, the case stays stacked
+    // until the picture is there.
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!calm && 'WebGL2RenderingContext' in window) page.current.dataset.field = 'live';
+    if (!calm && 'WebGL2RenderingContext' in window && el.dataset.late === undefined) el.dataset.field = 'live';
   }, []);
 
   useEffect(() => {
@@ -64,14 +84,15 @@ export function LiveField({ children }: { children: ReactNode }) {
     const gone = new AbortController();
     let stop = () => {};
     const unreveal = revealOnScroll(el);
+    const late = setTimeout(giveUp, PATIENCE, el, gone.signal);
     bringUp(el, gone.signal)
       .then((stopField) => {
         stop = stopField;
       })
-      .catch(() => {
-        if (!gone.signal.aborted) el.dataset.field = 'flat'; // the words carry the story alone
-      });
+      .catch(() => giveUp(el, gone.signal))
+      .finally(() => clearTimeout(late));
     return () => {
+      clearTimeout(late);
       gone.abort();
       stop();
       unreveal();

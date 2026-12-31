@@ -40,6 +40,10 @@ export function findParts(page: HTMLElement) {
 
 export type Parts = ReturnType<typeof findParts>;
 
+/** How long the case stays pinned, in pixels of scroll. */
+export const pinnedFor = (story: HTMLElement) =>
+  Math.max(1, story.offsetHeight - story.querySelector<HTMLElement>('.pin')!.offsetHeight - SHORT);
+
 /** Nothing can be pinned in a window this small. */
 export function isTiny(parts: Parts): boolean {
   // The first screen is as high as the window with the browser's bars open. What shows changes while scrolling.
@@ -72,7 +76,7 @@ export function measure(page: HTMLElement, parts: Parts, canvas: HTMLElement, fl
       ? { x: 0, y: screen * 0.2, w: width, h: screen * 0.7 }
       : { x: free.left - box.left, y: free.top - box.top, w: free.width, h: free.height },
     caseTop: top(story),
-    caseLength: Math.max(1, story.offsetHeight - screen),
+    caseLength: pinnedFor(story),
     afterTop: top(parts.after),
     endTop: top(parts.last),
     footTop: top(parts.foot),

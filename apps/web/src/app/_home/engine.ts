@@ -12,10 +12,10 @@ import { goneBy, layOut, type Crowd } from './crowd';
 import type { WalletField } from './field';
 import { createPacer } from './pace';
 import { findParts, isTiny, measure } from './parts';
-import { keepPlace } from './place';
+import { keepPlace, onceAtRest } from './place';
 import { createRenderer, SCAN_SPEED, type Renderer } from './renderer';
 import { drawBackdrop, drawView, viewHeight, type View } from './stills';
-import { holdToWhatShows, windowWidth } from './viewport';
+import { holdForKeyboard, holdToWhatShows, keyboardIsUp, windowWidth } from './viewport';
 
 /** Seconds between two passes of the scan line, and before the first. */
 const SCAN_EVERY = 9.6;
@@ -66,9 +66,7 @@ export function startField(page: HTMLElement, field: WalletField, first: Crowd):
 
   /* ── Layout ─────────────────────────────────────────────────────────── */
 
-  const place = keepPlace(page, parts.caption, () =>
-    now && !flat ? { top: now.caseTop, length: now.caseLength } : null,
-  );
+  const place = keepPlace(page);
 
   const setFlat = (next: boolean) => {
     flat = next;
@@ -224,8 +222,8 @@ export function startField(page: HTMLElement, field: WalletField, first: Crowd):
     const turned = windowWidth() !== width;
     width = windowWidth();
     // A phone's keyboard makes the window small for a while. That is no reason to change the page under it.
-    const typing = document.activeElement instanceof HTMLInputElement;
-    if (!typing) holdToWhatShows(page);
+    const typing = document.activeElement instanceof HTMLInputElement || keyboardIsUp(page);
+    if (turned || !typing) holdToWhatShows(page);
     if (still) {
       if (!turned) return;
       standStill();
@@ -233,9 +231,10 @@ export function startField(page: HTMLElement, field: WalletField, first: Crowd):
       return;
     }
     const tiny = isTiny(parts);
-    if (turned || (tiny !== flat && !typing)) setFlat(tiny);
+    const anew = turned || (tiny !== flat && !typing);
+    if (anew) setFlat(tiny);
     measureAll();
-    if (turned) {
+    if (anew) {
       place.find();
       settle();
     }
@@ -271,9 +270,9 @@ export function startField(page: HTMLElement, field: WalletField, first: Crowd):
       if (windowWidth() === width && !document.querySelector('dialog[open]')) place.note();
     }, 140);
   };
-  /** The reader takes over from a ride. */
-  const onTouch = (e: Event) => {
-    if (ride && !(e.target instanceof Element && e.target.closest('.counts, .peek-box'))) ride = null;
+  /** The reader takes over from a ride. A press on a count ends one too, and its click starts the next. */
+  const onTouch = () => {
+    ride = null;
   };
 
   const passive = { signal, passive: true };
@@ -284,6 +283,8 @@ export function startField(page: HTMLElement, field: WalletField, first: Crowd):
   window.addEventListener('afterprint', fromPaper, { signal });
   document.addEventListener('visibilitychange', wake, { signal });
   for (const type of ['wheel', 'touchstart', 'keydown', 'mousedown']) window.addEventListener(type, onTouch, passive);
+  page.addEventListener('focusin', (e) => e.target instanceof HTMLInputElement && holdForKeyboard(page), { signal });
+  page.addEventListener('focusout', relaySoon, { signal });
   parts.count.forEach((el, i) => el.addEventListener('click', () => rideTo(STOPS[i]!), { signal }));
   parts.peekLink.addEventListener(
     'click',
@@ -321,7 +322,11 @@ export function startField(page: HTMLElement, field: WalletField, first: Crowd):
     } else {
       // A canvas that was asked for WebGL can't be drawn on any other way.
       canvas.replaceWith((canvas = document.createElement('canvas')));
-      standStill();
+      onceAtRest(() => {
+        place.note();
+        standStill();
+        place.find();
+      }, signal);
     }
     parts.stage.classList.add('stage--on');
   };

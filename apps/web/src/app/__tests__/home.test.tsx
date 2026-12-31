@@ -332,7 +332,9 @@ describe('home page picture and motion', () => {
   it('stops its own animations under Reduce Motion', () => {
     const reduce = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(reduce).toMatch(/\.press\.deep :is\(\*, ::before, ::after\) \{\s*animation: none !important;\s*transition: none !important/);
+    expect(reduce).toMatch(
+      /\.press\.deep \*,\s*\.press\.deep ::before,\s*\.press\.deep ::after \{\s*animation: none !important;\s*transition: none !important/,
+    );
   });
 
   it('only names files that exist', () => {

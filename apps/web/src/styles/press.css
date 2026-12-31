@@ -288,6 +288,13 @@
     display: none;
   }
 }
+/* Beside the one action, or a browser's side bar, there is no room for the wallet. The footer has it, and checkout
+   asks for it on its own page. */
+@media (max-width: 560px) {
+  .ph-nav a.ph-nav-signin {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
   .ph-name {
     font-size: 22px;
@@ -297,10 +304,6 @@
   }
   .ph-nav a {
     font-size: 16px;
-  }
-  /* Beside a browser's side bar there is no room for it; checkout signs in on its own page. */
-  .ph-nav a.ph-nav-signin {
-    display: none;
   }
 }
 

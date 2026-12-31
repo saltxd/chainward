@@ -61,6 +61,9 @@
   }
 }
 html:has(.press.deep) {
+  /* The header covers the top of the window: whatever the browser scrolls to by itself stops below it. */
+  --covered: calc(env(safe-area-inset-top, 0px) + 72px);
+  scroll-padding-top: var(--covered);
   background: #0c0c14;
 }
 
@@ -838,7 +841,7 @@ html:has(.press.deep) {
   transition: color 0.4s;
 }
 .deep .counts .zero {
-  color: #6c7491;
+  color: #7a829f;
 }
 .deep .counts [aria-pressed='true'],
 .deep .counts [aria-pressed='true'] b {
@@ -1421,9 +1424,9 @@ html:has(.press.deep) {
   padding-top: calc(var(--safe-top) + var(--bar) + var(--space) - 10px);
   padding-bottom: clamp(96px, 24vh, 280px);
 }
-/* The section brings its own room for the bar. */
+/* The section brings its own room for the header. */
 .press.deep #ask {
-  scroll-margin-top: 0;
+  scroll-margin-top: calc(-1 * var(--covered));
 }
 .deep #ask h2 {
   max-width: 9em;
@@ -1544,7 +1547,9 @@ html:has(.press.deep) {
   filter: none;
   transform: none;
 }
-.deep [data-field='flat'] :is(.dial, .counts, .console::before, .after::before, .peek-down, .peek-how) {
+.deep [data-field='flat'] :is(.dial, .counts, .peek-down, .peek-how),
+.deep [data-field='flat'] .console::before,
+.deep [data-field='flat'] .after::before {
   display: none;
 }
 .deep [data-field='flat'] .console {
@@ -2201,7 +2206,9 @@ html:has(.press.deep) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .press.deep :is(*, ::before, ::after) {
+  .press.deep *,
+  .press.deep ::before,
+  .press.deep ::after {
     animation: none !important;
     transition: none !important;
   }
@@ -2223,6 +2230,12 @@ html:has(.press.deep) {
   /* Printers drop backgrounds, and the filled dots are backgrounds. */
   .deep :is(.cap-still, .dots i, .marks i, .call-do) {
     print-color-adjust: exact;
+  }
+  html:has(.press.deep) {
+    background: #fff;
+  }
+  .deep .ph-colophon {
+    background: none;
   }
   .deep :is(.skip, .stage, .bar, .peek, .ask) {
     display: none;

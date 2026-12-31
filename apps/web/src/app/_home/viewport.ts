@@ -25,12 +25,32 @@ export function heldScreen(claimed: number, shows: number, before?: Held): Held 
 }
 
 const held = new WeakMap<HTMLElement, Held>();
+/** The window as it was when somebody on a touch screen went to a field. */
+const before = new WeakMap<HTMLElement, { width: number; height: number }>();
+
+/**
+ * Inside other apps Android's keyboard makes the window itself lower, and 100svh with it: everything above the field
+ * would shrink and take the field away from the thumb that just tapped it. So the page keeps its height from then on,
+ * until the keyboard has left. Call it when a field gets the focus.
+ */
+export function holdForKeyboard(page: HTMLElement): void {
+  if (before.has(page) || !navigator.maxTouchPoints) return;
+  before.set(page, { width: windowWidth(), height: windowHeight() });
+  page.style.setProperty('--screen', getComputedStyle(page.querySelector('.hero')!).minHeight);
+}
+
+/** The keyboard may be up although no field has the focus any more: it takes a moment to leave. */
+export function keyboardIsUp(page: HTMLElement): boolean {
+  const was = before.get(page);
+  return was !== undefined && was.width === windowWidth() && windowHeight() < was.height - ROUNDING;
+}
 
 /**
  * Now and then iPhone Safari opens a page as if it had no toolbar. 100svh is then the whole screen, and the bottom of
  * the pinned case, with its three counts, lies under the toolbar. This sets the page's --screen to what shows instead.
  */
 export function holdToWhatShows(page: HTMLElement): void {
+  before.delete(page);
   page.style.removeProperty('--screen');
   const claimed = parseFloat(getComputedStyle(page.querySelector('.hero')!).minHeight);
   const now = heldScreen(claimed, windowHeight(), held.get(page));
