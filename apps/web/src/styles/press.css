@@ -440,6 +440,43 @@
 .list-ask-else a:hover {
   color: var(--oxblood);
 }
+.ask-private {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 14px;
+  max-width: 660px;
+  margin: 26px 0 0;
+  padding: 16px 20px 17px 18px;
+  border: 1px solid var(--rule-strong);
+  border-left: 3px solid var(--thread);
+}
+.ask-private svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--thread);
+  stroke-width: 1.5;
+}
+.ask-private p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1.45;
+}
+.ask-private b {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+}
+.ask-private a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-underline-offset: 3px;
+}
 .ask-terms {
   display: flex;
   flex-wrap: wrap;

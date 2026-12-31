@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { AskForm } from '../_home/ask-form';
 import { PressShell, Masthead, Colophon } from '@/components/press';
-import { AskTerms, RecentFindings } from '@/components/press/Proof';
+import { AskTerms, PrivateNote, RecentFindings } from '@/components/press/Proof';
 import { X_HANDLE, X_URL } from '@/lib/siteCopy';
 import { SamplePage } from './sample-page';
 
@@ -43,13 +43,12 @@ export default function ScreenPage() {
             <p className="da-sub">
               Paying out prizes, rewards, cashback, an airdrop or trading profits? Send us the list of wallets
               first. We run a sybil check: which wallets are linked, the transactions that tie each group
-              together, and which are on the US sanctions list (OFAC). We don&apos;t publish or sell your list, your
-              project&apos;s name or what we find. The companies whose tools we use are on the{' '}
-              <Link href="/privacy">privacy page</Link>.
+              together, and which are on the US sanctions list (OFAC).
             </p>
             <div id="ask">
               <AskForm placement="screen" />
             </div>
+            <PrivateNote />
             <AskTerms />
             <p className="da-reply">
               Did Marley write to you from{' '}

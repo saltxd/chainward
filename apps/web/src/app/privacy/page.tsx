@@ -1,6 +1,6 @@
 /**
  * Who runs ChainWard and what it keeps. Every line describes what the code does
- * today, so a change to the form, the analytics proxy (app/a), sign-in, the
+ * today, so a change to the form or what the API keeps of it, the analytics proxy (app/a), sign-in, the
  * payment routes or the companies behind the list check has to change this page too.
  */
 
@@ -38,8 +38,8 @@ export default function PrivacyPage() {
               <h2>If you ask us to check a project or a list</h2>
               <ul>
                 <li>
-                  The form sends your project&apos;s name and your contact to a private channel on Discord. The website
-                  keeps no other copy.
+                  The form sends your project&apos;s name, your contact and what you asked for to a private channel on
+                  Discord. We also keep a copy in our own database for a year, so no request gets lost.
                 </li>
                 <li>
                   We use your list to check it for you. We don&apos;t publish it or sell it, and the results go only to
@@ -53,6 +53,19 @@ export default function PrivacyPage() {
                   Some companies handle this because we work with their tools: Apple for email, Discord for the form, X
                   or Telegram if you write to us there, Alchemy for looking up wallets, and Anthropic, whose AI model
                   Claude helps with the analysis and the writing.
+                </li>
+              </ul>
+
+              <h2>How we look after your list</h2>
+              <ul>
+                <li>
+                  You send it by email or message. The form only takes a name and a contact, so the list is never kept
+                  on this website.
+                </li>
+                <li>We work on it on our own computers. The one that keeps the files has an encrypted disk.</li>
+                <li>
+                  Public wallet addresses are all we need. Please don&apos;t send keys, passwords, or your users&apos;
+                  names and email addresses.
                 </li>
               </ul>
 
@@ -98,7 +111,7 @@ export default function PrivacyPage() {
                 stays in our own backup. What is on a blockchain is public, and nobody can delete it.
               </p>
 
-              <p>Last changed December 24, 2026.</p>
+              <p>Last changed December 30, 2026.</p>
             </div>
           </div>
         </article>
