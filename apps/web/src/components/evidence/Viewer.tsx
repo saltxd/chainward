@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Spots } from './spots';
+import type { Spot, Spots } from './spots';
 import { Stage, type Mark, type Picture, type StageHandle } from './Stage';
 import type { Shape } from './threads';
 import { TxLink } from './TxLink';
@@ -17,15 +17,19 @@ const LYING = '(orientation: landscape)';
 export function Viewer({
   pictures,
   seen,
-  spots,
+  spots: named,
+  more,
   other,
   apart,
+  hint = 'Drag to move, pinch or scroll to zoom. Open a wallet to see its address and its payments.',
   verdict,
   onClose,
 }: Spots & {
   pictures: Record<Shape, Picture>;
   /** How it stood on the page, and which of the two drawings that was. */
   seen: Seen & { shape: Shape };
+  /** Brings what the other dots say. Until it has, or if it can't, they all say the same. */
+  more?: () => Promise<Spot[]>;
   verdict: string;
   onClose: () => void;
 }) {
@@ -37,9 +41,14 @@ export function Viewer({
   const [picked, setPicked] = useState<Mark | null>(null);
   /** Turned over, the other drawing has its dots in other places, and shows all of itself first. */
   const [turned, setTurned] = useState(false);
+  const [rest, setRest] = useState<Spot[]>([]);
+  const spots = useMemo(() => [...named, ...rest], [named, rest]);
   const picture = pictures[shape];
 
   useCover(dialog);
+  useEffect(() => {
+    more?.().then(setRest, () => {});
+  }, [more]);
   useEffect(() => {
     dialog.current!.showModal();
     // Not on the first button, which would open with a ring around it.
@@ -62,8 +71,8 @@ export function Viewer({
   const marks = useMemo((): Mark[] => {
     const named = spots.map((spot) => ({ at: spot.at[shape], size: spot.size[shape], spot }));
     const taken = new Set(named.map((m) => m.at.join()));
-    const rest = dotsIn(picture.inside).filter((at) => !taken.has(at.join()));
-    return [...named, ...rest.map((at) => ({ at, size: shape === 'wide' ? 2.7 : 1.9 }))];
+    const unnamed = dotsIn(picture.inside).filter((at) => !taken.has(at.join()));
+    return [...named, ...unnamed.map((at) => ({ at, size: shape === 'wide' ? 2.7 : 1.9 }))];
   }, [spots, shape, picture]);
 
   // On a phone the wallets stand in one row, and the one the money led to comes to its middle.
@@ -87,7 +96,7 @@ export function Viewer({
 
   const spot = picked?.spot;
   const unnamed = apart?.find((a) => a.at[shape].some((at) => at.join() === picked?.at.join()))?.text ?? other;
-  const rows = [...new Set(spots.map((s) => s.row))];
+  const rows = [...new Set(named.map((s) => s.row))];
 
   return (
     <dialog className="lx" ref={dialog} tabIndex={-1} aria-label={verdict} onClose={onClose} onKeyDown={(e) => stage.current!.keys(e)}>
@@ -114,7 +123,7 @@ export function Viewer({
                 </p>
               ))}
               {spot.text && <p>{spot.text}</p>}
-              {spot.next && (
+              {spot.next && spots.some((s) => s.id === spot.next!.id) && (
                 <div className="lx-on">
                   <button type="button" className="lx-next" onClick={() => goTo(spot.next!.id)}>
                     {spot.next.text}
@@ -123,14 +132,14 @@ export function Viewer({
               )}
             </>
           ) : (
-            <p>{picked ? unnamed : 'Drag to move, pinch or scroll to zoom. Open a wallet to see its address and its payments.'}</p>
+            <p>{picked ? unnamed : hint}</p>
           )}
         </div>
         <div className="lx-rows" ref={strip}>
           {rows.map((row) => (
             <div key={row ?? ''} className={row ? 'lx-row lx-row--numbers' : 'lx-row'} role="group" aria-label={row}>
               {row && <span>{row}</span>}
-              {spots
+              {named
                 .filter((s) => s.row === row)
                 .map((s) => (
                   <button key={s.id} type="button" aria-label={row && s.title} aria-pressed={s === spot} onClick={() => goTo(s.id)}>

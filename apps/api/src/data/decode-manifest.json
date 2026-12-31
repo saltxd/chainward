@@ -42,11 +42,17 @@
     {
       "slug": "anthropic-token-220k-pool",
       "title": "A Token Named 'Anthropic' Showed $55.7M of Volume. One Wallet Was Behind 99.99% of It.",
-      "subtitle": "Trackers showed $10.3M of liquidity and $55.7M of volume. The real USDC was $220k, the operator's own, and it was withdrawn on Nov 1.",
+      "subtitle": "Trackers showed $10.3M of liquidity and $55.7M of volume. The real USDC was $220k, and the wallet that had put it in took it out again on Nov 1.",
       "date": "2026-11-01",
       "url": "https://chainward.ai/decodes/anthropic-token-220k-pool",
       "addresses": [
-        "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea"
+        "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea",
+        "0xaa41f85e50a5b53889f01546d6c751ea9b7336a1",
+        "0x017c6044af12d5ccbfd9c4ba3639b5557be2095d",
+        "0x969f5efc408400048e921bd8d5b0a148167a77a9",
+        "0x95b81e69cc6c2822af77d001278a054f2e318880",
+        "0xad119ceaeb022ccc6d420c0a0f83313343114d34",
+        "0x5025208892b3da70d56d0ccb88c9676e75523d85"
       ]
     },
     {
@@ -689,6 +695,24 @@
       "erc8004-base-registry"
     ],
     "0xf7b9cf4dab32ce42f1e08c05f561ccc0e7b44cea": [
+      "anthropic-token-220k-pool"
+    ],
+    "0xaa41f85e50a5b53889f01546d6c751ea9b7336a1": [
+      "anthropic-token-220k-pool"
+    ],
+    "0x017c6044af12d5ccbfd9c4ba3639b5557be2095d": [
+      "anthropic-token-220k-pool"
+    ],
+    "0x969f5efc408400048e921bd8d5b0a148167a77a9": [
+      "anthropic-token-220k-pool"
+    ],
+    "0x95b81e69cc6c2822af77d001278a054f2e318880": [
+      "anthropic-token-220k-pool"
+    ],
+    "0xad119ceaeb022ccc6d420c0a0f83313343114d34": [
+      "anthropic-token-220k-pool"
+    ],
+    "0x5025208892b3da70d56d0ccb88c9676e75523d85": [
       "anthropic-token-220k-pool"
     ],
     "0x09b177e2227c7f351488c182c9b935d7ef7cb194": [

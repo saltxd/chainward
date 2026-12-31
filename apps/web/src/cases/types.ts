@@ -59,6 +59,8 @@ interface Linked {
   verdict: string;
   /** Who is tied together, as the line under the verdict starts: "326 wallets". */
   who: string;
+  /** What the big number is called. Trades add up to it with the same money over and over, so those aren't "flagged" dollars. */
+  flaggedLabel?: string;
   flaggedUsd: number;
   flaggedText: string;
   /** Counts for the panel, in order. */
@@ -150,5 +152,31 @@ export interface AgentCase extends CaseCommon {
   proof: { verdict: string; text: string; note: string };
 }
 
+/** One wallet that made nearly all of a token's trading, with money that went round and round. */
+export interface TradeCase extends CaseCommon {
+  kind: 'trades';
+  linked: Linked;
+  wheel: {
+    /** Dollars of every large trade in the order they were made. Below zero it sold. */
+    trades: number[];
+    /** The most they were made with, and what they were made with after that. */
+    money: { usd: number; then: number; owner: NamedAddress; trader: NamedAddress; got: Payment; lent: Payment[]; returned: Payment[] };
+    others: { usd: number; trades: number; pool: NamedAddress };
+  };
+  /** The token's traders, and how many of them lead back to one wallet. */
+  crowd: {
+    verdict: string;
+    sub: string;
+    text: string;
+    note: string;
+    /** The wallets in between, and how many traders each of them paid. */
+    payers: { node: NamedAddress; paid: number }[];
+    /** Large trades of the second wallet, as in the wheel. */
+    second: number;
+    /** Everybody else who got the tokens or gave them. */
+    outsiders: number;
+  };
+}
+
 /** The evidence behind a published finding, for the diagrams on its page and in the sample report. */
-export type CaseFile = ThreadCase | AgentCase;
+export type CaseFile = ThreadCase | AgentCase | TradeCase;

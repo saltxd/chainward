@@ -7,6 +7,7 @@ import { ConfidenceBlock } from './ConfidenceBlock';
 import { LookCloser } from './LookCloser';
 import { spotsOf } from './spots';
 import { TALL, WIDE, drawThreads, type Shape, type Thread } from './threads';
+import { TradeWheel } from './TradeWheel';
 import { WalletChip } from './WalletChip';
 import './evidence.css';
 
@@ -86,11 +87,9 @@ function Agents({ file, shape, label }: { file: AgentCase; shape: Shape; label: 
 
 /** The drawing alone, in the shape for a wide or a narrow screen. */
 export function Drawing({ file, shape, label }: { file: CaseFile; shape: Shape; label: string }) {
-  return file.kind === 'agents' ? (
-    <Agents file={file} shape={shape} label={label} />
-  ) : (
-    <Threads threads={file.linked.threads} shape={shape} label={label} />
-  );
+  if (file.kind === 'agents') return <Agents file={file} shape={shape} label={label} />;
+  if (file.kind === 'trades') return <TradeWheel file={file} shape={shape} label={label} />;
+  return <Threads threads={file.linked.threads} shape={shape} label={label} />;
 }
 
 const KEYS: Record<CaseFile['kind'], [string, string][]> = {
@@ -103,6 +102,12 @@ const KEYS: Record<CaseFile['kind'], [string, string][]> = {
     ['key-dot', 'A buyer that paid all four agents'],
     ['key-dot key-dot--some', 'A buyer that skipped at least one'],
     ['key-sweep', 'One payment to the owner'],
+  ],
+  trades: [
+    ['key-dot key-dot--hot', 'It bought'],
+    ['key-dot key-dot--sold', 'It sold'],
+    ['key-dot', 'The money it had for that'],
+    ['key-none', 'Every dot is as large as its dollars'],
   ],
 };
 
@@ -149,7 +154,7 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
         <div className="lw-panel">
           <dl className="lw-facts">
             <div className="lw-fact--money">
-              <dt>Dollars flagged</dt>
+              <dt>{linked.flaggedLabel ?? 'Dollars flagged'}</dt>
               <dd>
                 {wholeDollars(linked.flaggedUsd)}
                 <span>{linked.flaggedText}</span>

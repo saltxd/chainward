@@ -2,11 +2,16 @@
 
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { track } from '@/lib/track';
-import type { Spots } from './spots';
+import type { Spot, Spots } from './spots';
 import type { Picture } from './Stage';
 import type { Shape } from './threads';
 import type { Seen } from './view';
 import { Viewer } from './Viewer';
+
+/** Drawings in which every dot opens bring the rest of what they say when they are opened. */
+const EVERY_DOT: Record<string, () => Promise<Spot[]>> = {
+  'anthropic-token-220k-pool': () => import('./everyTrade').then((m) => m.everyTrade()),
+};
 
 type Opened = { pictures: Record<Shape, Picture>; seen: Seen & { shape: Shape } };
 
@@ -54,7 +59,7 @@ export function LookCloser({ finding, verdict, children, ...spots }: Spots & { f
         </svg>
         Look closer
       </button>
-      {opened && <Viewer {...opened} {...spots} verdict={verdict} onClose={() => setOpened(null)} />}
+      {opened && <Viewer {...opened} {...spots} more={EVERY_DOT[finding]} verdict={verdict} onClose={() => setOpened(null)} />}
     </>
   );
 }

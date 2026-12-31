@@ -56,7 +56,7 @@ export function Stage({
         <svg ref={svg} className={picture.className} aria-hidden="true">
           {drawing}
           {marks.map(({ at, size, spot }) =>
-            spot && size < 5 ? (
+            spot && size < 5 && !spot.quiet ? (
               <circle key={spot.id} className="lx-opens lw-pin" style={{ transformOrigin: `${at[0]}px ${at[1]}px` }} cx={at[0]} cy={at[1]} r={size * 1.75} />
             ) : null,
           )}

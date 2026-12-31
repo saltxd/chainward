@@ -33,7 +33,7 @@ BUILD = """([shape]) => {
   const card = el('div', 'ev card card--' + shape + ' card--' + fig.dataset.kind,
     el('div', 'c-head', el('p', 'c-program', fig.dataset.program), take('.ev-verdict'), take('.ev-sub')),
     el('div', 'c-plot', take('.lw-svg--' + shape), step(0), step(2)),
-    el('div', 'c-facts', fact('Dollars flagged', money, 'is-money'), fact('Confidence', fig.querySelector('.conf-level').textContent)),
+    el('div', 'c-facts', fact(fig.querySelector('.lw-fact--money dt').textContent, money, 'is-money'), fact('Confidence', fig.querySelector('.conf-level').textContent)),
     el('div', 'c-foot', document.querySelector('.ph-name').cloneNode(true), take('.checked')));
   document.querySelector('.press').replaceChildren(card);
 }"""
@@ -81,6 +81,10 @@ nextjs-portal { display: none; }
 .press .card--wide.card--agents .c-step--0 { display: grid; top: 66px; left: 0; width: 294px; text-align: center; }
 .press .card--wide.card--agents .c-step--2 { top: 398px; right: -8px; width: 150px; }
 
+/* The wheel says itself what everybody else traded. */
+.press .card--trades .c-step--2 { display: none; }
+.press .card--wide.card--trades .c-program { font-size: 22px; white-space: nowrap; }
+
 .press .card--tall { width: 1080px; height: 1350px; padding: 52px 68px 48px; }
 .press .card--tall .c-program { margin-bottom: 18px; font-size: 34px; }
 .press .card--tall .ev-verdict { max-width: 15em; font-size: 66px; line-height: 1.05; }
@@ -95,6 +99,8 @@ nextjs-portal { display: none; }
 .press .card--tall .c-foot { position: absolute; right: 68px; bottom: 44px; left: 68px; justify-content: space-between; }
 .press .card--tall .c-foot .ph-name { font-size: 38px; }
 .press .card--tall .checked { font-size: 25px; }
+.press .card--tall.card--trades .c-plot { top: 410px; left: 380px; width: 620px; }
+.press .card--tall.card--trades .c-step--0 { top: 48px; left: -312px; }
 """
 
 

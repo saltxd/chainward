@@ -1,8 +1,9 @@
-import type { AgentCase, CaseFile, NamedAddress, Payment, ThreadCase, TwinWallet } from '@/cases/types';
+import type { AgentCase, CaseFile, NamedAddress, Payment, ThreadCase, TradeCase, TwinWallet } from '@/cases/types';
 import { count, dollars, wholeDollars } from '@/lib/money';
 import { AGENTS_TALL, AGENTS_WIDE, drawAgents } from './agents';
 import { TALL, WIDE, drawThreads, type Shape } from './threads';
 import type { Point } from './view';
+import { WHEEL_TALL, WHEEL_WIDE, radiusOf } from './wheel';
 
 /** A sentence about one payment, with the amount leading to the transaction. */
 export interface Line {
@@ -17,7 +18,7 @@ export interface Spot {
   id: string;
   title: string;
   /** On its button: a name, or a number in a row of wallets. */
-  button: string;
+  button?: string;
   row?: string;
   at: Record<Shape, Point>;
   /** Half its width. */
@@ -27,6 +28,8 @@ export interface Spot {
   lines: Line[];
   /** Where its money went next. */
   next?: { id: string; text: string };
+  /** One of very many: it opens, but gets no button and no ring to say so. */
+  quiet?: boolean;
 }
 
 export interface Spots {
@@ -35,6 +38,8 @@ export interface Spots {
   other: string;
   /** Dots that stay unnamed for another reason than the rest. */
   apart?: { at: Record<Shape, Point[]>; text: string }[];
+  /** What to do, before anything is open. */
+  hint?: string;
 }
 
 export const when = (iso: string) =>
@@ -140,7 +145,53 @@ function onAgents({ linked, agents, flow }: AgentCase): Spots {
   };
 }
 
+/** The trades themselves come with everyTrade.ts, once the drawing is opened. */
+function onTrades({ linked, wheel: { trades, money, others } }: TradeCase): Spots {
+  // There and back, there and back: in the order it happened, so nobody adds the two sums up.
+  const round = (there: string, back: string) =>
+    [...money.lent.map((p) => line(there, p)), ...money.returned.map((p) => line(back, p))].sort((a, b) => (a.after < b.after ? -1 : 1));
+  const size = (usd: number) => ({ wide: radiusOf(usd, WHEEL_WIDE), tall: radiusOf(usd, WHEEL_TALL) });
+  return {
+    spots: [
+      {
+        id: 'owner',
+        title: money.owner.label,
+        button: money.owner.label,
+        at: { wide: WHEEL_WIDE.owner, tall: WHEEL_TALL.owner },
+        size: END,
+        node: money.owner,
+        lines: [line('Got', money.got), ...round('Handed the second wallet', 'Got back')],
+        next: { id: 'money', text: 'Follow the money into the wheel' },
+      },
+      {
+        id: 'money',
+        title: 'The money it traded with',
+        button: 'The money',
+        at: { wide: WHEEL_WIDE.centre, tall: WHEEL_TALL.centre },
+        size: size(money.usd),
+        node: money.trader,
+        lines: round('Got', 'Gave back'),
+        next: { id: 'trade-1', text: 'Follow it into its first trade' },
+      },
+      {
+        id: 'others',
+        title: "Outsiders' trades",
+        button: 'Outsiders',
+        at: { wide: WHEEL_WIDE.others, tall: WHEEL_TALL.others },
+        // The ring around it, not the speck: nobody could tap that.
+        size: { wide: 15, tall: 11 },
+        node: others.pool,
+        lines: [],
+        text: `${others.trades} purchases and sales came to ${dollars(others.usd)} in all. The dot is that sum, on the same scale as the ${trades.length} around the money. The address is the pool they all traded in.`,
+      },
+    ],
+    other: `One of the ${trades.length} trades of ${linked.flaggedLabel ? 'the second wallet' : 'one wallet'}.`,
+    hint: 'Drag to move, pinch or scroll to zoom. Open a dot to see the trade and its transaction.',
+  };
+}
+
 /** What opens in a finding's drawing, and what it says. */
 export function spotsOf(file: CaseFile): Spots {
+  if (file.kind === 'trades') return onTrades(file);
   return file.kind === 'agents' ? onAgents(file) : onThreads(file);
 }
