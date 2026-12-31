@@ -126,7 +126,7 @@ describe('asking for a look', () => {
     for (let i = 0; i < LOOKS_PER_DAY; i++) expect((await ask({ list: listOf(3) })).status).toBe(200);
     const res = await ask({ list: listOf(3) });
     expect(res.status).toBe(429);
-    expect(res.error.message).toMatch(/used today's 5 free quick looks.*send us the list/);
+    expect(res.error.message).toMatch(/Today's 5 free quick looks for this internet address are used up.*send us the list/);
     expect(Number(res.retryAfter)).toBeGreaterThan(80_000);
     expect(lookups()).toBe(LOOKS_PER_DAY * 3);
     expect((await ask({ list: listOf(3) }, '203.0.113.8')).status).toBe(200);

@@ -55,7 +55,7 @@ async function spendOne(c: Context): Promise<() => Promise<void>> {
     return await perClient.spend(c);
   } catch (err) {
     if (!(err instanceof AppError) || err.statusCode !== 429) throw err;
-    throw new AppError(429, 'FREE_LOOKS_USED_UP', `You have used today's ${LOOKS_PER_DAY} free quick looks. Try again tomorrow, or ${SEND_IT}`, undefined, await perClient.refusalHeaders(c));
+    throw new AppError(429, 'FREE_LOOKS_USED_UP', `Today's ${LOOKS_PER_DAY} free quick looks for this internet address are used up. An assistant on the web shares its address with other people. Try again tomorrow, or ${SEND_IT}`, undefined, await perClient.refusalHeaders(c));
   }
 }
 

@@ -83,7 +83,7 @@ describe('check_payout_list', () => {
   it('passes on what the API says is wrong with a list, or where to go when the free looks are used up', async () => {
     const refusals = [
       { status: 400, message: 'One address was copied wrong: 0x12. Copy it again.' },
-      { status: 429, message: "You have used today's 5 free quick looks. Try again tomorrow, or send us the list." },
+      { status: 429, message: "Today's 5 free quick looks for this internet address are used up. Try again tomorrow, or send us the list." },
       { status: 404, message: 'There is no look with this check_id. Send the list again.' },
     ];
     for (const refusal of refusals) {
