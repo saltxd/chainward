@@ -1,10 +1,14 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { track } from '@/lib/track';
 import type { Spots } from './spots';
+import type { Picture } from './Stage';
 import type { Shape } from './threads';
-import { Viewer, type Picture } from './Viewer';
+import type { Seen } from './view';
+import { Viewer } from './Viewer';
+
+type Opened = { pictures: Record<Shape, Picture>; seen: Seen & { shape: Shape } };
 
 /**
  * The drawing on the page stays a still picture, so nothing catches a reader who scrolls past.
@@ -12,16 +16,30 @@ import { Viewer, type Picture } from './Viewer';
  */
 export function LookCloser({ finding, verdict, spots, other, children }: Spots & { finding: string; verdict: string; children: ReactNode }) {
   const still = useRef<HTMLDivElement>(null);
-  const [pictures, setPictures] = useState<Record<Shape, Picture> | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
 
-  const open = () => {
+  const open = (e: MouseEvent) => {
+    const find = (shape: Shape) => still.current!.querySelector<SVGSVGElement>(`.lw-svg--${shape}`)!;
     // Taken from the page instead of sent a second time.
     const take = (shape: Shape): Picture => {
-      const svg = still.current!.querySelector<SVGSVGElement>(`.lw-svg--${shape}`)!;
+      const svg = find(shape);
       const { width, height } = svg.viewBox.baseVal;
       return { className: svg.getAttribute('class')!, frame: [width, height], inside: svg.innerHTML };
     };
-    setPictures({ wide: take('wide'), tall: take('tall') });
+    const pictures = { wide: take('wide'), tall: take('tall') };
+    // Only one of the two shows. It opens closer than that, at the place that was tapped.
+    const shape: Shape = find('wide').getBoundingClientRect().width ? 'wide' : 'tall';
+    const [svg, [width, height]] = [find(shape), pictures[shape].frame];
+    const box = svg.getBoundingClientRect();
+    const tapped = svg.contains(e.target as Node);
+    setOpened({
+      pictures,
+      seen: {
+        shape,
+        size: Math.sqrt(box.width * box.height),
+        at: tapped ? [((e.clientX - box.left) / box.width) * width, ((e.clientY - box.top) / box.height) * height] : undefined,
+      },
+    });
     track('drawing_open', { finding });
   };
 
@@ -36,7 +54,7 @@ export function LookCloser({ finding, verdict, spots, other, children }: Spots &
         </svg>
         Look closer
       </button>
-      {pictures && <Viewer pictures={pictures} spots={spots} other={other} verdict={verdict} onClose={() => setPictures(null)} />}
+      {opened && <Viewer {...opened} spots={spots} other={other} verdict={verdict} onClose={() => setOpened(null)} />}
     </>
   );
 }
