@@ -2,6 +2,27 @@ import Link from 'next/link';
 import { getAllDecodes } from '@/lib/decodes';
 import { count } from '@/lib/money';
 
+/**
+ * Who sees it, right under the form. "Private" is about the results: a list passes through other
+ * companies' tools, so the note leads to the page that names them.
+ */
+export function PrivateNote() {
+  return (
+    <div className="ask-private">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M4.5 9h11v8h-11zM7 9V6a3 3 0 0 1 6 0v3M10 12v2" />
+      </svg>
+      <p>
+        <b>Private: the results go only to you.</b> We don&apos;t publish or sell your list, your project&apos;s name or
+        what we find. No keys, no wallet connection.{' '}
+        <Link href="/privacy" prefetch={false}>
+          What we keep, and who handles it
+        </Link>
+      </p>
+    </div>
+  );
+}
+
 /** What a careful visitor wants to know before typing in a project's name. */
 export function AskTerms() {
   return (
@@ -9,7 +30,6 @@ export function AskTerms() {
       <li>First check free</li>
       <li>No account, no token</li>
       <li>One fixed price after that</li>
-      <li>We don&apos;t publish or sell your list</li>
     </ul>
   );
 }

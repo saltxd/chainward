@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -35,6 +37,14 @@ describe('privacy page', () => {
   it('says that single address checks are public and names who else handles a list', () => {
     expect(text).toContain('The result is public.');
     for (const name of ['Apple', 'Discord', 'Alchemy', 'Anthropic', 'Cloudflare', 'Umami']) expect(text).toContain(name);
+  });
+
+  // The page once said "no other copy" while the API had begun to keep one.
+  it('says what the API keeps of a request, and for how long', () => {
+    const store = readFileSync(join(process.cwd(), '../api/src/lib/screenRequestStore.ts'), 'utf8');
+    expect(store).toContain("interval '1 year'");
+    expect(text).toContain('We also keep a copy in our own database for a year');
+    expect(text).not.toContain('no other copy');
   });
 
   // Backups are not cleaned when something is deleted, so the page must not say a copy goes away.

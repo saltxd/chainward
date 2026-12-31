@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AskForm } from '@/app/_home/ask-form';
-import { AskTerms, RecentFindings } from './Proof';
+import { AskTerms, PrivateNote, RecentFindings } from './Proof';
 
 /** The free first check, offered to a reader who has just seen what one finds. */
 export function ListAsk({ slug, recent = true }: { slug?: string; recent?: boolean }) {
@@ -14,6 +14,7 @@ export function ListAsk({ slug, recent = true }: { slug?: string; recent?: boole
         the list are linked, and the transactions that tie them together.
       </p>
       <AskForm placement="decode" />
+      <PrivateNote />
       <AskTerms />
       {recent && <RecentFindings except={slug} />}
       <p className="list-ask-else">
