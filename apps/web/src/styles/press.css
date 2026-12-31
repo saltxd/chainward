@@ -273,8 +273,8 @@
 .ph-nav a.ph-nav-signin:hover {
   color: var(--ink);
 }
-/* The full menu needs about 818px with the button beside it. */
-@media (max-width: 820px) {
+/* The full menu with the button beside it needs about 780px, and the page keeps 40px free on each side. */
+@media (max-width: 860px) {
   .ph-nav a.ph-nav-hide {
     display: none;
   }
