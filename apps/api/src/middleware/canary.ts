@@ -57,7 +57,8 @@ export const routeNotFound = (c: Context) => c.json(NOT_FOUND_BODY, 404);
 // Never blocked, whatever the request says: LAN, the cluster, Tailscale (CGNAT
 // range and fd7a:115c:a1e0::/48 in fc00::/7), loopback, link-local, and Cloudflare
 // itself. A Cloudflare address in CF-Connecting-IP (a Worker's own subrequest)
-// would stand for every visitor at once.
+// would stand for every visitor at once. So does an assistant's shared address:
+// one person could point it at a decoy and lock everybody else on it out.
 const NEVER_BLOCK_V4: Array<[string, number]> = [
   ['0.0.0.0', 8],
   ['10.0.0.0', 8],
@@ -82,6 +83,9 @@ const NEVER_BLOCK_V4: Array<[string, number]> = [
   ['104.24.0.0', 14],
   ['172.64.0.0', 13],
   ['131.0.72.0', 22],
+  // Anthropic: what claude.ai's connectors call from, https://platform.claude.com/docs/en/api/ip-addresses (2026-12-31)
+  ['160.79.104.0', 21],
+  ['153.61.208.0', 20],
 ];
 const NEVER_BLOCK_V6: Array<[string, number]> = [
   ['::', 128],

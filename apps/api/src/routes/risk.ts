@@ -44,7 +44,8 @@ import { getDb } from '../lib/db.js';
 import { getRedis } from '../lib/redis.js';
 import { getQueues } from '../lib/queue.js';
 import { logger } from '../lib/logger.js';
-import { WalletLookupService } from '../services/walletLookupService.js';
+import { freeWalletLookup } from '../lib/freeWalletLookup.js';
+import { WalletLookupService, type WalletLookupResult } from '../services/walletLookupService.js';
 import { extractProvenance, type ReportProvenance } from '../lib/reportProvenance.js';
 import { buildCoverage, sourcesUnavailable, type ReportCoverage } from '../lib/reportCoverage.js';
 import { reportVerdict } from '../lib/reportVerdict.js';
@@ -371,14 +372,12 @@ function hexToNumber(hex: string | null | undefined): bigint {
  * history counter we already fetched + one ACP presence check). NO flags — the
  * teaser never runs the risk classifier.
  */
-async function buildTeaser(
+function buildTeaser(
   address: string,
   txCount: number,
   acpAgent: boolean,
-  prefetchedLookup?: Awaited<ReturnType<WalletLookupService['lookup']>>,
-): Promise<TeaserPayload> {
-  const lookup = prefetchedLookup ?? (await new WalletLookupService(getRedis()).lookup(address));
-
+  lookup: WalletLookupResult,
+): TeaserPayload {
   const native = lookup.balances.find((b) => b.contractAddress === 'native');
   const usdc = lookup.balances.find((b) => b.contractAddress.toLowerCase() === USDC_ADDRESS);
 
@@ -615,13 +614,11 @@ risk.post(
     const history = rpcFixtures
       ? { transactions_count: parseInt(rpcFixtures.sentinel_nonce.result, 16) || 0, token_transfers_count: 1 }
       : await checkHistory(address);
-    let prefetchedLookup: Awaited<ReturnType<WalletLookupService['lookup']>> | undefined;
+    let lookup: WalletLookupResult | null = null;
     if (!rpcFixtures && !sanctioned && history.transactions_count === 0 && history.token_transfers_count === 0) {
-      prefetchedLookup = await new WalletLookupService(getRedis()).lookup(address);
-      const hasNodeActivity =
-        prefetchedLookup.transactions.length > 0 ||
-        prefetchedLookup.balances.some((b) => hexToNumber(b.tokenBalance) > 0n);
-      if (!hasNodeActivity) {
+      // Without a lookup nobody knows that the address is empty: it gets the full check.
+      lookup = await freeWalletLookup(c, address);
+      if (lookup && lookup.transactions.length === 0 && !lookup.balances.some((b) => hexToNumber(b.tokenBalance) > 0n)) {
         return c.json({ success: true, data: { status: 'no_history' } });
       }
     }
@@ -657,8 +654,10 @@ risk.post(
     if (rpcFixtures) {
       return c.json({ success: true, data: { status: 'teaser', teaser: rpcTeaser(address, rpcFixtures) } });
     }
-    const acpAgent = await isAcpAgent(address);
-    const teaser = await buildTeaser(address, history.transactions_count, acpAgent, prefetchedLookup);
+    lookup ??= await freeWalletLookup(c, address);
+    // No preview then: the caller follows the check itself.
+    if (!lookup) return c.json({ success: true, data: { status: 'queued', check_id: checkId } }, 202);
+    const teaser = buildTeaser(address, history.transactions_count, await isAcpAgent(address), lookup);
     return c.json({ success: true, data: { status: 'teaser', teaser } });
   },
 );

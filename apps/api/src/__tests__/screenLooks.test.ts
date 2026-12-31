@@ -114,7 +114,7 @@ describe('asking for a look', () => {
     ['no list', { chain: 'base' }, 'INVALID_REQUEST', /one wallet on each line/],
     ['a chain it cannot read', { list: listOf(3), chain: 'solana' }, 'INVALID_REQUEST', /"base" or "bsc"/],
     ['an address that was copied wrong', { list: `${a(1)}\n${a(2).slice(0, -1)}` }, 'INVALID_LIST', /copied wrong/],
-    ['a list that is too long', { list: listOf(101) }, 'INVALID_LIST', /up to 100.*chainward\.ai\/#ask/],
+    ['a list that is too long', { list: listOf(101) }, 'INVALID_LIST', /up to 100.*Don't cut it into pieces.*the user can ask ChainWard.*chainward\.ai\/#ask/],
   ])('refuses %s, and it costs the caller nothing', async (_name, body, code, message) => {
     for (let i = 0; i < LOOKS_PER_DAY + 1; i++) {
       const res = await ask(body);
@@ -131,7 +131,7 @@ describe('asking for a look', () => {
     for (let i = 0; i < LOOKS_PER_DAY; i++) expect((await ask({ list: listOf(3) })).status).toBe(200);
     const res = await ask({ list: listOf(3) });
     expect(res.status).toBe(429);
-    expect(res.error.message).toMatch(/Today's 5 free quick looks for this internet address are used up.*send us the list/);
+    expect(res.error.message).toMatch(/Today's 5 free quick looks for this internet address are used up.*the user can send us the list/);
     expect(Number(res.retryAfter)).toBeGreaterThan(80_000);
     expect(lookups()).toBe(LOOKS_PER_DAY * aside(3));
     expect((await ask({ list: listOf(3) }, '203.0.113.8')).status).toBe(200);

@@ -163,7 +163,7 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
   if (n < LOOK_MIN_WALLETS) return refuse(`The list has ${n === 0 ? 'no 0x address' : 'only one wallet'} on it. ${SEND_THIS}`);
   if (n > LOOK_MAX_WALLETS) {
     return refuse(
-      `The list has ${fmt(n)} wallets, and this quick look takes up to ${LOOK_MAX_WALLETS}. Send the ${LOOK_MAX_WALLETS} with the largest amounts, or ask ChainWard to check the whole list, the first check is free for up to 1,000 wallets: ${ASK}.`,
+      `The list has ${fmt(n)} wallets, and this quick look takes up to ${LOOK_MAX_WALLETS}. Don't cut it into pieces: links between them would be missed. Send the ${LOOK_MAX_WALLETS} with the largest amounts, or the user can ask ChainWard to check the whole list, the first check is free for up to 1,000 wallets: ${ASK}.`,
     );
   }
   return { ok: true, list };
@@ -329,8 +329,8 @@ function describeLook(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>,
     sanctions: sanctionsLine(r),
     ...(notes.length > 0 ? { notes } : {}),
     how_to_read_it: [
-      'Looking linked is a sign, not proof that one person holds the wallets: teams, families and small services fund wallets too. Open the transactions before anybody is left out of a payout.',
-      `This is a quick look by a machine. It reads only who sent each wallet its first ${coin.native} and its first ${coin.stable} payment of $${MIN_STABLE_USD} or more, so wallets without a link here can still belong together.`,
+      'Looking linked is a sign, not proof that one person holds the wallets: teams, families and small services fund wallets too. Open the transactions before anybody is left out of a payout or named in public.',
+      `This is a quick look by a machine. It reads only who sent each wallet its first ${coin.native} and its first ${coin.stable} payment of $${MIN_STABLE_USD} or more, so wallets without a link here can still belong together. If this is part of a longer list, links to the rest of it are missing.`,
     ],
     next_step: `ChainWard's own check of a list goes further than this, takes longer lists, and somebody goes through the result before you get it. The first check is free: ${ASK}.`,
     chain: name,

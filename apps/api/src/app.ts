@@ -214,6 +214,9 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   // read the public API, like the npm package does, answered in-process as the
   // caller: over the public internet every hosted user counted as this server's
   // one IP and shared its 8 fresh checks an hour.
+  // Its tools count against the caller's 100 a minute above; handshakes and tool lists only
+  // here, with room for the many people who share a web assistant's address.
+  app.use('/mcp', rateLimit({ max: 300, windowSec: 60, prefix: 'rl:mcp' }));
   app.all('/mcp', async (c) => {
     // People tap this address in a message or a post. Only a browser asks for a page.
     if (c.req.method === 'GET' && c.req.header('accept')?.includes('text/html')) {

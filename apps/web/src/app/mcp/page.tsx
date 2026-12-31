@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon, CodeBlock } from '@/components/press';
+import { NotFor } from '@/components/NotFor';
 
 const SERVER = 'https://api.chainward.ai/mcp';
 // Claude's own link for this: its "Add custom connector" window with our name and address filled in
@@ -158,6 +159,13 @@ $ npx -y chainward-mcp-server`}</code>
               </div>
             ))}
           </dl>
+        </section>
+
+        <hr className="press-rule" />
+
+        <section className="mcp-section">
+          <h2 className="mcp-h2 press-display">What it is not for.</h2>
+          <NotFor className="mcp-p" />
         </section>
 
         <hr className="press-rule" />

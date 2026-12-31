@@ -56,7 +56,8 @@ const MAX_MERGED_TXS = 50;
 export class WalletLookupService {
   constructor(private redis: IORedis) {}
 
-  async lookup(address: string): Promise<WalletLookupResult> {
+  /** `beforeMiss` runs only when the cache has no answer, and may refuse the lookup. */
+  async lookup(address: string, beforeMiss?: () => Promise<unknown>): Promise<WalletLookupResult> {
     const cacheKey = `${CACHE_PREFIX}${address.toLowerCase()}`;
 
     const cached = await this.redis.get(cacheKey);
@@ -64,6 +65,7 @@ export class WalletLookupService {
       logger.debug({ address }, 'Wallet lookup cache hit');
       return JSON.parse(cached) as WalletLookupResult;
     }
+    await beforeMiss?.();
 
     logger.info({ address }, 'Wallet lookup cache miss, fetching from chain data provider');
 
@@ -90,9 +92,9 @@ export class WalletLookupService {
         provider.getNativeBalance(address),
       ]);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown provider error';
+      // Provider error text can name the provider and the plan; keep it in the log.
       logger.error({ err, address }, 'Chain data provider error');
-      throw new AppError(502, 'PROVIDER_ERROR', message);
+      throw new AppError(502, 'PROVIDER_ERROR', 'The chain data source did not answer. Try again in a minute.');
     }
 
     const inbound: LookupTransaction[] = inboundTransfers.map((tx) => ({

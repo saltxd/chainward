@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 const limiterKeys = vi.hoisted(() => [] as string[]);
+/** Requests the limiter has already counted for a caller. */
+const counted = vi.hoisted(() => ({ requests: 0 }));
 vi.mock('../lib/redis.js', () => ({
   getRedis: () => ({
     get: async () => null,
@@ -12,7 +14,7 @@ vi.mock('../lib/redis.js', () => ({
         expire: () => p,
         exec: async () => [
           [null, 0],
-          [null, 0],
+          [null, counted.requests],
           [null, 1],
           [null, 1],
         ],
@@ -56,6 +58,19 @@ describe('POST /mcp', () => {
     expect(status).toBe(200);
     const names = json.result.tools.map((t: { name: string }) => t.name);
     expect(names).toEqual(expect.arrayContaining(['check_counterparty', 'lookup_agent']));
+  });
+
+  // The API's own limit never sees a handshake or a tool list.
+  it('stops one caller after 300 requests in a minute, and not at the 100 that one person may use', async () => {
+    const list = (id: number) => rpc({ jsonrpc: '2.0', id, method: 'tools/list', params: {} }, { 'cf-connecting-ip': '203.0.113.9' });
+    try {
+      counted.requests = 299;
+      expect((await list(1)).status).toBe(200);
+      counted.requests = 300;
+      expect((await list(2)).status).toBe(429);
+    } finally {
+      counted.requests = 0;
+    }
   });
 });
 

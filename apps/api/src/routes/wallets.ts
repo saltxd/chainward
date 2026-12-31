@@ -2,8 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { getRedis } from '../lib/redis.js';
-import { WalletLookupService } from '../services/walletLookupService.js';
+import { freeWalletLookup } from '../lib/freeWalletLookup.js';
 
 const addressSchema = z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid Ethereum address');
 
@@ -20,8 +19,8 @@ wallets.get('/:address', async (c) => {
     throw new AppError(400, 'INVALID_ADDRESS', parsed.error.issues[0]?.message ?? 'Invalid Ethereum address');
   }
 
-  const service = new WalletLookupService(getRedis());
-  const result = await service.lookup(parsed.data);
+  const result = await freeWalletLookup(c, parsed.data);
+  if (!result) throw new AppError(429, 'LOOKUPS_USED_UP', "Today's free lookups are used up. Try again tomorrow.");
 
   return c.json({ success: true, data: result });
 });

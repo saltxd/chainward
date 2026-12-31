@@ -16,6 +16,9 @@ interface TxFilter {
   offset?: number;
 }
 
+/** Anybody can send a wallet a token whose symbol is a sentence, and our plugins read it out to agents that can pay. */
+const LONGEST_SYMBOL = 40;
+
 export class TxService {
   constructor(private db: Database) {}
 
@@ -74,7 +77,7 @@ export class TxService {
       .offset(offset);
 
     return {
-      data,
+      data: data.map((tx) => ({ ...tx, tokenSymbol: tx.tokenSymbol?.slice(0, LONGEST_SYMBOL) ?? null })),
       pagination: {
         total,
         limit,

@@ -1,4 +1,5 @@
 import { CounterpartyPay } from '@/components/pay/CounterpartyPay';
+import { NotFor, STRANGERS_WORDS } from '@/components/NotFor';
 import { CodeBlock } from '@/components/press';
 import { LIST_LIMIT } from '@/lib/siteCopy';
 
@@ -438,6 +439,10 @@ export default function DocsPage() {
         <code>find_decodes_for_address</code>. Questions or listing requests:{' '}
         <a href="mailto:hello@chainward.ai">hello@chainward.ai</a>.
       </p>
+
+      <h2>What it is not for</h2>
+      <NotFor />
+      <p>{STRANGERS_WORDS}</p>
 
       <h2>Errors</h2>
       <p>Every error has the same shape. Branch on <code>code</code>; <code>message</code> is for a person.</p>

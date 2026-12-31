@@ -29,7 +29,11 @@ screenRequests.post('/', async (c) => {
   }
 
   const refund = await perClient.spend(c);
-  await everyone.spend(c);
+  await everyone.spend(c).catch(async (err: unknown) => {
+    if (!(err instanceof AppError) || err.statusCode !== 429) throw err;
+    await refund();
+    throw new AppError(429, 'ASKS_USED_UP', 'We are getting a lot of requests right now. Write to hello@chainward.ai.');
+  });
 
   const kept = await keepScreenRequest(parsed.request);
   const message = screenRequestPayload(parsed.request, process.env.LEAD_DISCORD_USER_ID, kept);
