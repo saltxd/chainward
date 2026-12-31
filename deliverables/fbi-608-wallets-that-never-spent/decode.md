@@ -292,4 +292,6 @@ The useful consequence of "all 608 have nonce 0" is that the expensive version o
 - **The poisoning transaction** was read from Blockscout and then re-read from the archive endpoint by hash, and the `from`, `to`, `value` and `input` fields matched.
 - **No ChainWard production RPC key was used**, no production credentials were touched, and nothing in this investigation wrote to any chain or contacted any party.
 
-> Disclosure: ChainWard sells wallet and counterparty checks, including the address-poisoning check this piece demonstrates, and publishes a free rug check at chainward.ai. It has no relationship with Binance and none with any agency named here. This piece reports what the FBI published and what the chain shows; it takes no position on the attribution itself. Corrections are welcome at hello@chainward.ai.
+> Disclosure: ChainWard sells wallet and counterparty checks, including the address-poisoning check this piece demonstrates, and publishes a free rug check at chainward.ai. In October it applied for a grant from BNB Chain, the network Binance started, and offered it a paid check, without an answer to either. It has no relationship with any agency named here. This piece reports what the FBI published and what the chain shows; it takes no position on the attribution itself. Corrections are welcome at hello@chainward.ai.
+
+> **Correction, 2026-12-31.** This note first said ChainWard had no relationship with Binance. It left out the application and the offer.

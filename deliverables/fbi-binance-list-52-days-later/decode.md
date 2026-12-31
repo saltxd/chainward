@@ -47,7 +47,7 @@ On November 1, six wallets held 92% of the listed ETH. Those six are now empty. 
 
 That is 505,664.71 ETH in 48 payments, about $781 million at December 22 prices. No wallet took longer than 16 minutes to empty. Thirty-eight of the 48 payments were exactly 12,000 ETH.
 
-The large November moves were reported at the time, and [Bitquery's investigation](https://bitquery.io/investigations/binance-hack), which reads up to December 1, lists six of these seven wallets: five as emptied, and the December 17 one as still full. The December 17 move came after it.
+The large November moves were reported at the time, by [The Block](https://www.theblock.co/news/markets/2026-11-20-binance-hack-laundering-ramps-up-149-million-bitcoin-mixed-coinjoins-elliptic-444758) and [Cointelegraph](https://cointelegraph.com/news/binance-hacker-600m-eth-routes-thorchain-chainflip) among others. [Bitquery's investigation](https://bitquery.io/investigations/binance-hack), which reads up to December 1, lists six of these seven wallets: five as emptied, and the December 17 one as still full. It also names 41 of the 44 wallets that got the ETH. The December 17 move came after it.
 
 ## Where the ETH went next
 
@@ -143,4 +143,4 @@ In November we wrote that refusing the 628 addresses exactly as published was "c
 - **Prices:** CoinGecko, December 22, 23:48 UTC.
 - **Checked twice:** the wallets, payments and swap notes were recounted from public sources in a separate check before we published, and this article was corrected from it. We corrected it once more on the evening it went up: the first version said Elliptic's list had every wallet we followed the money to, and it lacks the two small ones described above.
 
-> Disclosure: ChainWard checks payout lists for projects and looks at where each wallet's money came from, so the advice above is close to what we sell. None of the companies or agencies named here is a client of ours, and nobody paid for this article. Some of the projects we offer our checks to are connected to Binance. Corrections are welcome at hello@chainward.ai.
+> Disclosure: ChainWard checks payout lists for projects and looks at where each wallet's money came from, so the advice above is close to what we sell. None of the companies or agencies named here is a client of ours, and nobody paid for this article. Some of the projects we offer our checks to are connected to Binance. In October we applied for a grant from BNB Chain, the network Binance started, and offered it a paid check. We haven't had an answer to either. Corrections are welcome at hello@chainward.ai.
