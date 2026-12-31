@@ -130,6 +130,16 @@ describe('reading a pasted list', () => {
     expect(refused('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU, 5\n9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM, 5')).toMatch(/no 0x address.*Base or BNB Chain/);
   });
 
+  // The API reads a list on its one thread, so a hostile one must not take longer than a long one.
+  it('reads 200,000 characters of anything at once', () => {
+    const n = 200_000;
+    const rests = [','.repeat(n), `${'.'.repeat(n)}x`, `${'1'.repeat(n)},1`, `1${','.repeat(n)}1`, '1 '.repeat(n / 2), 'a'.repeat(n), '0x'.repeat(n / 2), '0x1..'.repeat(n / 5)];
+    const started = performance.now();
+    for (const rest of rests) parseLookList(`${a(1)} ${rest}\n${a(2)}`);
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(refused(`${'nobody\n'.repeat(102)}${a(1)}\n${a(2)}`)).toMatch(/More than 100 lines have no 0x address/);
+  });
+
   it('sends a list that is too long to us instead', () => {
     const lines = (n: number) => Array.from({ length: n }, (_, i) => a(i + 1)).join('\n');
     expect(read(lines(LOOK_MAX_WALLETS)).entries).toHaveLength(LOOK_MAX_WALLETS);
@@ -261,7 +271,7 @@ describe('the answer', () => {
   it('names a contract behind several wallets, and leaves the judgment to the reader', async () => {
     const r = await look(entries(6), { stable: from(F, 1, 2, 3, 4, 5), contracts: [F], paid: { [F]: 5 } });
     expect(r.result).toMatch(/^No links found/);
-    expect(r.notes![0]).toMatch(new RegExp(`^5 wallets got their first money from the contract ${F}, which has paid 5 different addresses: .*smart wallet or multisig, these wallets are linked\\.$`));
+    expect(r.notes![0]).toMatch(new RegExp(`^5 wallets \\(${a(1)}, .*\\) got their first money from the contract ${F}, which has paid 5 different addresses\\. .*smart wallet or multisig, these wallets look linked too\\.$`));
     expect(r.notes!.join(' ')).not.toMatch(/strangers/);
   });
 

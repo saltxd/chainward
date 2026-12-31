@@ -80,11 +80,16 @@ export type LookState =
   | { status: 'failed'; error: string };
 
 // ─── The list ─────────────────────────────────────────────────────────────────
+//
+// Anybody can send 200,000 characters, and the API reads them on its one thread: every
+// pattern here has to get through a line in one pass.
 
-/** 0x and hex of any length, with the dots of a shortened address, or an address without its 0x. An address has 40 characters after the 0x. */
-const HEX = /0x[0-9a-fA-F]+(?:…|\.{2,3})?|(?<![0-9a-zA-Z])[0-9a-fA-F]{40}(?![0-9a-zA-Z])/g;
+/** A shortened address with its dots, 0x and hex of any length, or an address without its 0x. An address has 40 characters after the 0x. */
+const HEX = /0x[0-9a-fA-F]{1,39}(?:…|\.{2,3})|0x[0-9a-fA-F]+|(?<![0-9a-zA-Z])[0-9a-fA-F]{40}(?![0-9a-zA-Z])/g;
 /** Shorter hex without dots is a label or a number, not an address. */
 const HEX_WORTH_NAMING = 12;
+
+const SEND_THIS = `This look reads ${LOOK_MIN_WALLETS} to ${LOOK_MAX_WALLETS} wallets on Base or BNB Chain, one on each line, with the amount after it if there is one.`;
 
 /** Upper and lower case in an address are a checksum: a wrong one means a character changed on the way. */
 function copiedWrong(hex: string): boolean {
@@ -99,10 +104,11 @@ function copiedWrong(hex: string): boolean {
  * 1,250 and 1.250,00 and 2.5k and "3, 500" can all be read as another amount than was meant.
  */
 function amountAfter(rest: string): string | null {
-  const numbers = (rest.match(/[\d.,]*\d[\d.,]*/g) ?? []).map((n) => n.replace(/^,+|[.,]+$/g, ''));
+  const numbers = (rest.match(/[\d.,]+/g) ?? []).filter((n) => /\d/.test(n));
   if (numbers.length === 0) return '';
-  const plain = numbers.length === 1 && /^\d*\.?\d+$/.test(numbers[0]!) && !/\d\s?[kmb]\b/i.test(rest);
-  return plain ? numbers[0]! : null;
+  if (numbers.length > 1 || /\d\s?[kmb]\b/i.test(rest)) return null;
+  // Commas before it, and a comma or a full stop after it, belong to the sentence.
+  return /^,*(\d+(?:\.\d+)?|\.\d+)[.,]*$/.exec(numbers[0]!)?.[1] ?? null;
 }
 
 /**
@@ -116,6 +122,7 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
   // parsePayoutList takes a first line without an address for a header. Here that is decided below.
   const kept = ['wallet,amount'];
   const wrong: string[] = [];
+  let skipped = 0;
   let first = true;
   for (const [i, line] of text.split(/\r?\n/).entries()) {
     if (line.trim() === '') continue;
@@ -127,6 +134,7 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
     const [address] = hexes;
     if (!address) {
       if (!header) kept.push(`line ${i + 1}`);
+      if (!header && ++skipped > LOOK_MAX_WALLETS) return refuse(`More than ${LOOK_MAX_WALLETS} lines have no 0x address on them. ${SEND_THIS}`);
       continue;
     }
     if (copiedWrong(address)) {
@@ -145,11 +153,7 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
   }
   const list = parsePayoutList(kept.join('\n'));
   const n = list.entries.length;
-  if (n < LOOK_MIN_WALLETS) {
-    return refuse(
-      `The list has ${n === 0 ? 'no 0x address' : 'only one wallet'} on it. This look reads ${LOOK_MIN_WALLETS} to ${LOOK_MAX_WALLETS} wallets on Base or BNB Chain, one on each line, with the amount after it if there is one.`,
-    );
-  }
+  if (n < LOOK_MIN_WALLETS) return refuse(`The list has ${n === 0 ? 'no 0x address' : 'only one wallet'} on it. ${SEND_THIS}`);
   if (n > LOOK_MAX_WALLETS) {
     return refuse(
       `The list has ${fmt(n)} wallets, and this quick look takes up to ${LOOK_MAX_WALLETS}. Send the ${LOOK_MAX_WALLETS} with the largest amounts, or ask ChainWard to check the whole list, the first check is free: ${ASK}.`,
@@ -259,7 +263,7 @@ function lookNotes(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>, li
   return [
     ...contracts.slice(0, CONTRACTS_NAMED).map(
       (f) =>
-        `${wallets(f.wallets.length)} got their first money from the contract ${f.address}, which has paid ${f.paid?.more ? 'at least ' : ''}${fmt(f.paid?.addresses ?? 0)} different addresses: ${some(f.wallets)}. This look links nobody through a contract, because many are services. Look at this one yourself: if it is somebody's smart wallet or multisig, these wallets are linked.`,
+        `${wallets(f.wallets.length)} (${some(f.wallets)}) got their first money from the contract ${f.address}, which has paid ${f.paid?.more ? 'at least ' : ''}${fmt(f.paid?.addresses ?? 0)} different addresses. This look links nobody through a contract, because many are services. Look at this one yourself: if it is somebody's smart wallet or multisig, these wallets look linked too.`,
     ),
     ...(service.size > 0
       ? [`${wallets(service.size)} got their first money from a sender that pays many strangers too, such as an exchange. That links nobody, so they aren't counted as linked.`]
