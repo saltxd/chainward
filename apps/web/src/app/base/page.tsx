@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ObservatoryPage } from './observatory-page';
 import { getObservatoryInitial, getObservatoryOverview } from '@/lib/observatoryServer';
 import { observatoryDescription } from '@/lib/observatory';
+import { PageAsk } from '@/components/press/ListAsk';
 
 // Rendered per request (the build can't reach the API); each read is cached
 // (summary and lists 5 min, wire 1 min, x402 board 30 min).
@@ -132,6 +133,7 @@ export default async function BasePage() {
             }
           `}</style>
         </section>
+        <PageAsk />
       </ObservatoryPage>
     </>
   );

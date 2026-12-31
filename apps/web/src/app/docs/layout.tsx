@@ -71,7 +71,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
         }
         .docs-sidebar {
           position: sticky;
-          top: 24px;
+          top: 84px;
           border-right: 1px solid var(--rule);
           padding-right: 24px;
           min-height: 240px;

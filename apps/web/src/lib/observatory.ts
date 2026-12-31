@@ -110,6 +110,12 @@ function mostlyVirtuals(overview: ObservatoryOverview, named: number): string {
 
 const n = (v: number) => v.toLocaleString('en-US');
 
+/** What the page found this week; its plain name when the numbers can't be read. */
+export function observatoryTitle(overview: Pick<ObservatoryOverview, 'activeAgents7d' | 'namedAgents'> | null): string {
+  if (!overview?.namedAgents || overview.activeAgents7d == null) return 'Base Agent Observatory';
+  return `${n(overview.activeAgents7d)} of ${n(overview.namedAgents)} AI agents moved money in the last 7 days`;
+}
+
 /** The hero sentence, from real counts. */
 export function observatoryLede(
   overview: ObservatoryOverview | null,

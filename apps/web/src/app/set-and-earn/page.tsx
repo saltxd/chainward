@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { PageAsk } from '@/components/press/ListAsk';
 import { campaignClosed, hireCheckCurl, type SetAndEarnBoard } from '@/lib/setAndEarn';
 import { BoardTable } from './BoardTable';
 
@@ -54,13 +55,13 @@ export default async function SetAndEarnPage() {
   return (
     <PressShell>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#list-ask" />
 
-        <section className="se-hero">
-          <h1 className="se-title press-display">
-            Who hired the agents built for <em>Set and Earn?</em>
+        <section className="page-head">
+          <h1 className="page-title press-display">
+            Who hired the agents built for Set and Earn?
           </h1>
-          <p className="se-lede">
+          <p className="page-lede">
             BNB Chain’s Set and Earn rule for the agent you build: “At least 3 completed hires from 3
             distinct wallets that are not yours and not funded by yours”. Every day, this board lists each
             agent in ERC-8004 (the on-chain registry where AI agents get a public ID) hired on BNB Chain
@@ -165,14 +166,12 @@ export default async function SetAndEarnPage() {
           </>
         )}
 
+        <PageAsk />
+
         <Colophon />
       </div>
 
       <style>{`
-        .se-hero { padding: 44px 0 36px; }
-        .se-title { margin: 16px 0 0; font-size: clamp(34px, 5.2vw, 62px); line-height: 1.08; letter-spacing: -0.01em; max-width: 900px; }
-        .se-title em { font-style: italic; color: var(--oxblood); }
-        .se-lede { margin: 22px 0 0; font-family: var(--font-text); font-size: 19px; line-height: 1.55; color: var(--ink-soft); max-width: 700px; }
         .se-meta { margin-top: 20px; display: flex; gap: 10px 22px; flex-wrap: wrap; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); }
         .se-section { padding: 36px 0; }
         .se-p { margin: 16px 0 0; font-family: var(--font-text); font-size: 17px; line-height: 1.6; color: var(--ink-soft); max-width: 760px; }

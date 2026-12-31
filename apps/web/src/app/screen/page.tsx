@@ -146,6 +146,9 @@ export default function ScreenPage() {
         }
         .da-sub {
           margin: 18px 0 0;
+          max-width: none;
+          font-family: var(--font-text);
+          font-style: normal;
           font-size: clamp(19px, 2.2vw, 22px);
           line-height: 1.45;
           color: var(--ink-soft);

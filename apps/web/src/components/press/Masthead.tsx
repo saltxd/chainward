@@ -9,7 +9,7 @@ export interface MastLink {
   external?: boolean;
   /** Hide on narrow phones (nav collapses to nameplate + a couple links). */
   hideOnMobile?: boolean;
-  /** The one link we most want pressed. */
+  /** The one action: a button at the end of the menu, on a header that stays in view. */
   main?: boolean;
 }
 
@@ -18,33 +18,36 @@ const DEFAULT_LINKS: MastLink[] = [
   { href: '/reports', label: 'Reports', hideOnMobile: true },
   { href: '/base', label: 'Observatory', hideOnMobile: true },
   { href: '/docs', label: 'Docs', hideOnMobile: true },
-  { href: '/screen', label: 'Check your list', main: true },
+  { href: '/screen#ask', label: 'Get a free check', main: true },
 ];
 
 interface MastheadProps {
   links?: MastLink[];
   brandHref?: string;
-  /** On a finding or a report the header stays in view and its main link is the ask: the form it leads to. */
+  /** The form on this page, when there is one: the button leads there instead of to /screen. */
   ask?: string;
+  /** Where the page has its own button to press (checkout, sign-in): no second one in the header. */
+  plain?: boolean;
 }
 
 /** The name and the menu at the top of every public page. */
-export function Masthead({ links = DEFAULT_LINKS, brandHref = '/', ask }: MastheadProps) {
+export function Masthead({ links = DEFAULT_LINKS, brandHref = '/', ask, plain }: MastheadProps) {
+  const main = plain ? undefined : links.find((l) => l.main);
   return (
-    <header className={ask ? 'ph-mast ph-mast--ask' : 'ph-mast'}>
+    <header className={main || ask ? 'ph-mast ph-mast--ask' : 'ph-mast'}>
       <div className="ph-mast-row">
         <Link href={brandHref} className="ph-name" aria-label="ChainWard.ai, home">
           ChainWard<span className="ph-name-tld">.ai</span>
         </Link>
         <nav className="ph-nav" aria-label="Primary">
-          {links.filter((l) => !(ask && l.main)).map((l) =>
+          {links.filter((l) => !l.main).map((l) =>
             l.external ? (
               <a
                 key={l.href}
                 href={l.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={l.hideOnMobile ? 'ph-nav-hide' : l.main ? 'ph-nav-main' : undefined}
+                className={l.hideOnMobile ? 'ph-nav-hide' : undefined}
               >
                 {l.label}
               </a>
@@ -53,14 +56,22 @@ export function Masthead({ links = DEFAULT_LINKS, brandHref = '/', ask }: Masthe
                 key={l.href}
                 href={l.href}
                 prefetch={publicLinkPrefetch(l.href)}
-                className={l.hideOnMobile ? 'ph-nav-hide' : l.main ? 'ph-nav-main' : undefined}
+                className={l.hideOnMobile ? 'ph-nav-hide' : undefined}
               >
                 {l.label}
               </Link>
             ),
           )}
           <MastheadAccount />
-          {ask && <AskButton placement="header" form={ask} className="ph-ask" />}
+          {ask ? (
+            <AskButton placement="header" form={ask} className="ph-ask" />
+          ) : (
+            main && (
+              <Link href={main.href} prefetch={false} className="ph-ask">
+                {main.label}
+              </Link>
+            )
+          )}
         </nav>
       </div>
     </header>

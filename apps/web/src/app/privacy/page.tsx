@@ -24,7 +24,7 @@ export default function PrivacyPage() {
       <div className="press-wrap">
         <Masthead />
         <article className="da">
-          <header className="da-header press-measure">
+          <header className="da-header da-header--rule">
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">What we keep, who else handles it, and how to get it deleted.</p>
           </header>
@@ -120,26 +120,6 @@ export default function PrivacyPage() {
 
       {/* The decode page's header styles (decodes/[slug]/page.tsx), which live inline there too. */}
       <style>{`
-        .da { padding-top: 44px; }
-        .da-header {
-          padding-bottom: 28px;
-          border-bottom: 1px solid var(--rule-strong);
-          margin-bottom: 40px;
-        }
-        .da-title {
-          margin: 16px 0 0;
-          font-size: clamp(30px, 5vw, 52px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
-        }
-        .da-sub {
-          margin: 18px 0 0;
-          font-family: var(--font-display), Georgia, serif;
-          font-style: italic;
-          font-size: clamp(20px, 3vw, 27px);
-          line-height: 1.3;
-          color: var(--ink-soft);
-        }
       `}</style>
     </PressShell>
   );

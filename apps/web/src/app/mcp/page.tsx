@@ -49,11 +49,11 @@ export default function McpPage() {
         <Masthead />
 
         {/* Hero */}
-        <section className="mcp-hero">
-          <h1 className="mcp-title press-display">
+        <section className="page-head">
+          <h1 className="page-title press-display">
             Your AI assistant can now ask who&apos;s on the other side.
           </h1>
-          <p className="mcp-lede">
+          <p className="page-lede">
             <strong>chainward-mcp-server</strong> puts ChainWard&apos;s check inside
             your AI assistant. MCP (Model Context Protocol) is how assistants such as
             Claude Desktop, Cursor, Claude Code and Codex call outside tools. Install
@@ -80,7 +80,7 @@ $ npx -y chainward-mcp-server`}</code>
         {/* What it does */}
         <section className="mcp-section">
           <h2 className="mcp-h2 press-display">
-            Your assistant asks <em>before</em> it pays.
+            Your assistant asks before it pays.
           </h2>
           <p className="mcp-p">
             When your assistant is about to pay an address, it calls{' '}
@@ -215,23 +215,6 @@ $ npx -y chainward-mcp-server`}</code>
       </div>
 
       <style>{`
-        .mcp-hero { padding: 44px 0 40px; }
-        .mcp-title {
-          margin: 16px 0 0;
-          font-size: clamp(36px, 5.6vw, 66px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
-          max-width: 900px;
-        }
-        .mcp-lede {
-          margin: 22px 0 0;
-          font-family: var(--font-text);
-          font-size: 19px;
-          line-height: 1.55;
-          color: var(--ink-soft);
-          max-width: 640px;
-        }
-        .mcp-lede strong { color: var(--ink); font-weight: 640; }
         .mcp-install {
           margin: 28px 0 0;
           background: var(--paper-2);
@@ -287,7 +270,7 @@ $ npx -y chainward-mcp-server`}</code>
           border-bottom: 1px solid var(--rule);
           align-items: baseline;
         }
-        .mcp-tool-name { font-size: 15px; color: var(--oxblood); }
+        .mcp-tool-name { font-size: 15px; color: var(--ink); }
         .mcp-tool-desc {
           margin: 0;
           font-family: var(--font-text);
@@ -311,7 +294,7 @@ $ npx -y chainward-mcp-server`}</code>
           overflow-x: auto;
         }
         .mcp-inline {
-          color: var(--oxblood);
+          color: var(--ink);
           background: var(--oxblood-wash);
           border: 1px solid var(--rule);
           padding: 1px 6px;
@@ -371,7 +354,6 @@ $ npx -y chainward-mcp-server`}</code>
           flex-wrap: wrap;
         }
         @media (max-width: 480px) {
-          .mcp-hero { padding: 32px 0 28px; }
           .mcp-section { padding: 32px 0; }
         }
       `}</style>

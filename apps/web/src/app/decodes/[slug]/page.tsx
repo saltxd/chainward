@@ -188,7 +188,6 @@ export default async function DecodePage({ params }: PageProps) {
       </div>
 
       <style>{`
-        .da { padding-top: 40px; }
         .da-top {
           display: grid;
           gap: 30px 64px;
@@ -204,8 +203,8 @@ export default async function DecodePage({ params }: PageProps) {
         .da-case {
           display: grid;
           gap: 84px;
-          margin-bottom: 76px;
-          padding-bottom: 60px;
+          margin-bottom: 48px;
+          padding-bottom: 40px;
           border-bottom: 1px solid var(--rule-strong);
         }
         .da-case > * { min-width: 0; }
@@ -220,12 +219,6 @@ export default async function DecodePage({ params }: PageProps) {
           text-decoration: underline;
           text-decoration-color: var(--thread);
           text-underline-offset: 5px;
-        }
-        .da-title {
-          margin: 16px 0 0;
-          font-size: clamp(30px, 5vw, 52px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
         }
         .da-sub {
           margin: 18px 0 0;

@@ -6,6 +6,7 @@ import {
   legacyAgentRedirect,
   observatoryDescription,
   observatoryLede,
+  observatoryTitle,
   roundAbout,
   topX402Sellers,
   typicalDailyActive,
@@ -184,5 +185,21 @@ describe('activeSitemapAgents', () => {
       now,
     );
     expect(out).toEqual([{ slug: 'larry', lastActiveAt: new Date('2026-10-11T08:00:00Z') }]);
+  });
+});
+
+describe('observatoryTitle', () => {
+  it('says how many of the watched agents moved money', () => {
+    expect(observatoryTitle({ activeAgents7d: 72, namedAgents: 1491 })).toBe(
+      '72 of 1,491 AI agents moved money in the last 7 days',
+    );
+    expect(observatoryTitle({ activeAgents7d: 0, namedAgents: 491 })).toBe(
+      '0 of 491 AI agents moved money in the last 7 days',
+    );
+  });
+
+  it('falls back to the plain name without numbers', () => {
+    expect(observatoryTitle(null)).toBe('Base Agent Observatory');
+    expect(observatoryTitle({ activeAgents7d: 0, namedAgents: 0 })).toBe('Base Agent Observatory');
   });
 });

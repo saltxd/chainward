@@ -27,3 +27,12 @@ export function ListAsk({ slug, recent = true }: { slug?: string; recent?: boole
     </section>
   );
 }
+
+/** The same offer at the end of a page that is not an investigation. */
+export function PageAsk() {
+  return (
+    <div className="page-ask press-measure">
+      <ListAsk />
+    </div>
+  );
+}

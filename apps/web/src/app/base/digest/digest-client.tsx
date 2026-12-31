@@ -205,7 +205,7 @@ function LeaderboardsSection({
         <SectionHead
           title={
             <>
-              Top <span className="serif">performers.</span>
+              Top performers.
             </>
           }
         />
@@ -259,7 +259,7 @@ function LeaderboardsSection({
       align: 'right',
       width: '140px',
       render: (r) => (
-        <span style={{ color: 'var(--good)' }}>{formatUsd(r.revenue)}</span>
+        <span>{formatUsd(r.revenue)}</span>
       ),
     },
   ];
@@ -328,7 +328,7 @@ function LeaderboardsSection({
       <SectionHead
         title={
           <>
-            Top <span className="serif">performers.</span>
+            Top performers.
           </>
         }
       />
@@ -384,7 +384,7 @@ function SpotlightSection({
         <SectionHead
           title={
             <>
-              Agent <span className="serif">spotlight.</span>
+              Agent spotlight.
             </>
           }
         />
@@ -411,7 +411,7 @@ function SpotlightSection({
       <SectionHead
         title={
           <>
-            Agent <span className="serif">spotlight.</span>
+            Agent spotlight.
           </>
         }
       />
@@ -450,7 +450,7 @@ function SpotlightSection({
         </div>
 
         <div className="v2-digest-spotlight-metrics">
-          <StatTile label="Revenue" value={formatUsd(data.revenue)} size="md" tone="good" />
+          <StatTile label="Revenue" value={formatUsd(data.revenue)} size="md" />
           <StatTile label="Jobs" value={data.jobs.toLocaleString()} size="md" />
           <StatTile label="Success rate" value={`${data.successRate}%`} size="md" />
           <StatTile label="Hirers" value={data.uniqueHirers.toString()} size="md" />
@@ -489,7 +489,7 @@ function ProtocolSection({
         <SectionHead
           title={
             <>
-              Protocol <span className="serif">activity.</span>
+              Protocol activity.
             </>
           }
         />
@@ -552,7 +552,7 @@ function ProtocolSection({
       <SectionHead
         title={
           <>
-            Protocol <span className="serif">activity.</span>
+            Protocol activity.
           </>
         }
       />
@@ -578,7 +578,7 @@ function AnomaliesSection({
         <SectionHead
           title={
             <>
-              Alerts &amp; <span className="serif">anomalies.</span>
+              Alerts &amp; anomalies.
             </>
           }
         />
@@ -598,7 +598,7 @@ function AnomaliesSection({
       <SectionHead
         title={
           <>
-            Alerts &amp; <span className="serif">anomalies.</span>
+            Alerts &amp; anomalies.
           </>
         }
       />
@@ -650,7 +650,7 @@ function QuickStatsSection({
         <SectionHead
           title={
             <>
-              Notable <span className="serif">moments.</span>
+              Notable moments.
             </>
           }
         />
@@ -702,7 +702,7 @@ function QuickStatsSection({
       <SectionHead
         title={
           <>
-            Notable <span className="serif">moments.</span>
+            Notable moments.
           </>
         }
       />
@@ -737,9 +737,7 @@ function ComingSoon() {
           }}
         >
           Weekly agent economy{' '}
-          <span className="serif">
-            digest.
-          </span>
+          digest.
         </h1>
         <p className="v2-digest-soon-sub">
           No digest to show right now. The next one comes out on Monday.
@@ -793,8 +791,9 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
   return (
     <PageShell>
 
-      <div className="v2-shell" style={{ paddingBottom: 80 }}>
-        <div className="press press--bar">
+      <div className="v2-shell v2-shell--public" style={{ paddingBottom: 80 }}>
+        {/* No box of its own, so the header can stay in view for the whole page. */}
+        <div className="press press--bar" style={{ display: 'contents' }}>
           <Masthead />
         </div>
 
@@ -808,9 +807,7 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
                 title={
                   <>
                     Base agent{' '}
-                    <span className="serif">
-                      economy.
-                    </span>
+                    economy.
                   </>
                 }
                 lede={
@@ -893,9 +890,7 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
                     style={{ fontSize: 28, margin: 0, color: 'var(--fg)' }}
                   >
                     Private monitoring for{' '}
-                    <span className="serif">
-                      your agents.
-                    </span>
+                    your agents.
                   </h3>
                   <p
                     style={{

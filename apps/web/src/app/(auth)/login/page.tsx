@@ -37,7 +37,7 @@ export default function LoginPage() {
 
   return (
     <div className="press-wrap">
-      <Masthead />
+      <Masthead plain />
 
       <main className="auth">
         <h1 className="press-display auth-title">{isConnected ? 'One signature and you are in.' : 'Sign in with your wallet.'}</h1>
