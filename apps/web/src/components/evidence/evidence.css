@@ -225,7 +225,7 @@
   fill: none;
   stroke-linecap: round;
 }
-/* Opened up and zoomed, dots and lines grow slower than the room between them: --k and --t, set by Viewer. */
+/* Opened up and zoomed, dots and lines grow slower than the room between them: --k and --t, set by useMoves. */
 .press .lw-pin {
   transform: scale(var(--k, 1));
 }
@@ -517,6 +517,10 @@
 html:has(dialog.lx[open]) {
   overflow: hidden;
 }
+/* Safari shows the page through its own bar, above the dialog and below it. */
+html:has(dialog.lx[open]) body {
+  visibility: hidden;
+}
 .press dialog.lx {
   position: fixed;
   inset: 0;
@@ -533,6 +537,9 @@ html:has(dialog.lx[open]) {
   font-size: 17px;
   line-height: 1.4;
   outline: 0;
+  /* A pinch with one finger beside the drawing would zoom the page, and there is no way back from there. */
+  touch-action: pan-x pan-y;
+  visibility: visible;
 }
 .press dialog.lx[open] {
   display: grid;
@@ -544,13 +551,15 @@ html:has(dialog.lx[open]) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 18px 10px;
+  padding: 12px 18px 10px;
+  touch-action: none;
 }
 .press .lx .lx-head p {
+  align-self: center;
   margin: 0;
   color: var(--ev-ink);
-  font-size: 21px;
-  line-height: 1.12;
+  font-size: clamp(18px, 2.7vw, 24px);
+  line-height: 1.15;
   text-wrap: balance;
 }
 .press .lx button {
@@ -588,6 +597,7 @@ html:has(dialog.lx[open]) {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .press .lx-stage:active {
   cursor: grabbing;
@@ -630,29 +640,46 @@ html:has(dialog.lx[open]) {
   height: 44px;
   padding: 0;
   background: var(--ev-ground);
+  touch-action: manipulation;
 }
 .press .lx .lx-tools button:disabled {
   border-color: var(--ev-line);
   color: var(--ev-faint);
   cursor: default;
 }
+/* Upright, the drawing gets the room: what it says stands under it, and the wallets it names in one row at the thumb. */
 .press .lx-side {
-  display: grid;
+  display: flex;
   grid-area: side;
-  align-content: start;
-  gap: 14px;
-  /* The same height with a card and without, so the drawing doesn't jump. */
-  height: 37dvh;
-  padding: 14px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  max-height: 46dvh;
+  padding: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--ev-line);
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .press .lx-card {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   align-items: flex-start;
   gap: 7px;
+  min-height: 0;
+  padding: 0 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.press .lx-card > * {
+  flex: none;
+}
+.press .lx-rows {
+  display: flex;
+  flex: none;
+  gap: 20px;
+  padding: 0 18px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 .press .lx-card > b {
   font-size: 20px;
@@ -671,8 +698,22 @@ html:has(dialog.lx[open]) {
   text-decoration-color: var(--ev-thread);
   text-underline-offset: 3px;
 }
+/* Always in reach, also under a long text: tap by tap along the money, with the thumb in one place. */
+.press .lx-on {
+  position: sticky;
+  bottom: 0;
+  align-self: stretch;
+  padding-top: 3px;
+  background: var(--ev-ground);
+}
+.press .lx-on::before {
+  position: absolute;
+  inset: auto 0 100%;
+  height: 7px;
+  background: linear-gradient(transparent, var(--ev-ground));
+  content: '';
+}
 .press .lx .lx-next {
-  margin-top: 3px;
   padding: 9px 15px 8px;
   border-color: var(--thread);
   background: var(--thread);
@@ -683,23 +724,22 @@ html:has(dialog.lx[open]) {
 }
 .press .lx-row {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: 7px;
 }
 .press .lx-row > span {
-  flex: 0 0 100%;
-  color: var(--ev-faint);
+  color: var(--ev-soft);
   font-size: 16px;
 }
 .press .lx .lx-row button {
-  min-height: 38px;
+  flex: none;
+  min-height: 40px;
   padding: 5px 12px 4px;
   font-size: 16px;
 }
 .press .lx .lx-row--numbers button {
-  flex: 1 0 32px;
-  max-width: 44px;
+  width: 40px;
   padding-inline: 0;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -708,7 +748,22 @@ html:has(dialog.lx[open]) {
   background: var(--ev-ink);
   color: var(--ev-ground);
 }
-@media (min-width: 760px) and (min-height: 420px), (orientation: landscape) {
+/* Wide enough upright for all of them at once: an unfolded phone, a tablet. */
+@media (orientation: portrait) and (min-width: 600px) {
+  .press .lx-rows {
+    flex-wrap: wrap;
+    gap: 10px 28px;
+  }
+  .press .lx-row {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+  .press .lx-row > span {
+    min-width: 5em;
+  }
+}
+/* On its side, and on a screen: next to each other. Viewer.tsx asks the same question. */
+@media (orientation: landscape) {
   .press dialog.lx[open] {
     grid-template: 'room head' auto 'room side' minmax(0, 1fr) / minmax(0, 1fr) clamp(264px, 30vw, 372px);
   }
@@ -720,13 +775,69 @@ html:has(dialog.lx[open]) {
     padding: 20px 22px 14px;
   }
   .press .lx .lx-head p {
+    align-self: auto;
     font-size: clamp(20px, 2.1vw, 27px);
   }
   .press .lx-side {
-    height: auto;
     gap: 18px;
-    padding: 6px 22px 24px;
+    max-height: none;
+    padding: 6px 22px 0;
     border-top: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .press .lx-card {
+    flex: none;
+    padding: 0;
+    overflow: visible;
+  }
+  .press .lx-on {
+    padding-bottom: 8px;
+  }
+  .press .lx-rows {
+    flex-direction: column;
+    gap: 18px;
+    padding: 0 0 24px;
+    overflow: visible;
+  }
+  .press .lx-row {
+    flex-wrap: wrap;
+  }
+  /* Eight in a row, or twice four. */
+  .press .lx-rows {
+    container-type: inline-size;
+  }
+  .press .lx-row--numbers {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .press .lx-row > span {
+    grid-column: 1 / -1;
+  }
+  .press .lx .lx-row--numbers button {
+    width: auto;
+  }
+  @container (min-width: 280px) {
+    .press .lx-row--numbers {
+      grid-template-columns: repeat(8, 1fr);
+    }
+  }
+}
+/* A phone on its side. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .press .lx-head {
+    gap: 10px;
+    padding: 14px 16px 10px;
+  }
+  .press .lx .lx-head p {
+    font-size: 17px;
+  }
+  .press .lx .lx-close {
+    padding: 6px 11px 5px;
+  }
+  .press .lx-side {
+    gap: 14px;
+    padding: 4px 16px 0;
   }
 }
 @media print {
