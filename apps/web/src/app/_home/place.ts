@@ -12,7 +12,7 @@ const EYE = 0.4;
 /** Pieces small enough to be found again in any layout. */
 const SPOTS = [
   '.hero', "[data-field='flat'] .cap :is(h2, p, .cap-still)", '.sec h2', '.group-fig', '.group-steps li', '.group-foot p',
-  '.get-how p', '.get-go', '.paysheet-bar', '.paysheet-verdict', '.call h3', '.call-says', '.call-more', '.ties li',
+  '.get-how p', '.get-go', '.paysheet-bar', '.paysheet-verdict', '.call h3', '.call-says', '.call-more', '.ties h3', '.ties li',
   '.often-row', '.tally li', '.often-note', '.link', '.cant p', '.open li', '.otr li', '.asked details', '#ask .ask-box',
   '.ph-colophon',
 ].join(', '); // prettier-ignore

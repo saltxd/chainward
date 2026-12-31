@@ -148,7 +148,7 @@ export default function DecodesPage() {
         .press .dx-drawn .lw-no { display: none; }
         .dx-filing-fig { display: none; }
         @media (min-width: 1000px) {
-          .dx-filing-link--fig { grid-template-columns: 150px 1fr 300px; }
+          .dx-filing-link.dx-filing-link--fig { grid-template-columns: 150px 1fr 300px; }
           .dx-filing-fig { display: block; align-self: center; }
           .press .dx-filing-fig .lw-svg { display: block; }
         }

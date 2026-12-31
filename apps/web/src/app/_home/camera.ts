@@ -202,8 +202,10 @@ export function shoot(
       veil.fromLeft = [page.ask.right, page.ask.right + 300];
     } else veil.fromTop = [page.ask.bottom - y - 6, page.ask.bottom - y + 80];
   } else if (beside) {
-    const counts = mix(screen + 400, page.countsTop - (low ? 66 : 20), toCrowd) + gone;
-    const left = mix(page.hero.right - 90, page.caption.right - 30, toCrowd);
+    // While the rings stand the shade keeps off their edge. The crowd before and after them reaches further.
+    const crowd = 1 - toRings + clamp(6 * toRest);
+    const counts = mix(screen + 400, page.countsTop - 20 - (low ? 46 * crowd : 0), toCrowd) + gone;
+    const left = mix(page.hero.right - 90, page.caption.right - 30 - 70 * toRings, toCrowd);
     veil.toBottom = [counts, counts + 70];
     veil.fromLeft = [left, left + mix(340, 260, toCrowd)];
   } else {
