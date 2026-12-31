@@ -699,7 +699,8 @@ html:has(dialog.lx[open]) body {
   text-decoration-color: var(--ev-thread);
   text-underline-offset: 3px;
 }
-/* Always in reach, also under a long text: tap by tap along the money, with the thumb in one place. */
+/* Always in reach, also under a long text: tap by tap along the money, with the thumb in one place. Not where it would
+   take all the room there is (@media (max-height: 300px), below). */
 .press .lx-on {
   position: sticky;
   bottom: 0;
@@ -713,6 +714,11 @@ html:has(dialog.lx[open]) body {
   height: 7px;
   background: linear-gradient(transparent, var(--ev-ground));
   content: '';
+}
+@media (max-height: 300px) {
+  .press .lx-on {
+    position: static;
+  }
 }
 .press .lx .lx-next {
   padding: 9px 15px 8px;
