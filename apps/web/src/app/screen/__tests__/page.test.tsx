@@ -16,20 +16,25 @@ describe('/screen', () => {
 
   // People meet this page as a preview in a chat, before they see the site.
   it('shares its own card, not the wallet check\'s', () => {
-    expect(metadata.openGraph.images[0]!.url).toBe('/story/og-screen.png');
-    expect(metadata.twitter.images).toEqual(['/story/og-screen.png']);
-    expect(existsSync(join(process.cwd(), 'public/story/og-screen.png'))).toBe(true);
+    expect(metadata.openGraph.images[0]!.url).toBe('/story/og-winners.png');
+    expect(metadata.twitter.images).toEqual(['/story/og-winners.png']);
+    expect(existsSync(join(process.cwd(), 'public/story/og-winners.png'))).toBe(true);
+    // Screen readers and X get the picture's number from here.
+    expect(metadata.openGraph.images[0]!.alt).toContain('916 dots, one for each winner of a real payout: 88 look linked');
   });
 
   it('names the offer', () => {
     expect(text).toContain('Check a payout list before you pay it');
   });
 
-  // Same terms as the home page: a free first page, then one fixed price per list.
+  // Same terms as the home page and llms.txt: a free first page, then one price per list.
   // "By the size of the payout" read like a percentage, so the page says it isn't one.
   it('states the free first check and how a list is priced', () => {
     expect(text).toContain('The first check of your first list is free');
-    expect(text).toContain('one fixed price, agreed before we start');
+    const terms = '$125 for one list of up to 1,000 wallets on Base or BNB Chain';
+    const home = renderToStaticMarkup(<HomePage />);
+    for (const place of [text, home, readFileSync(join(process.cwd(), 'public/llms.txt'), 'utf8')]) expect(place).toContain(terms);
+    expect(text).not.toMatch(/costs more/);
     expect(text).toContain('never a cut of the payout');
     expect(text).toContain('paid on delivery');
     expect(text).not.toMatch(/per wallet/);
@@ -52,7 +57,7 @@ describe('/screen', () => {
 
   // The sample is a whole investigation. A list always gets the first-funder check; the rest depends on what we can read.
   it('promises a page like the sample, not the sample itself', () => {
-    expect(text).toContain('a page like the one above, made from your list');
+    expect(text).toContain('a page like the Bankr one above, made from your list');
     expect(text).toContain('We always check which wallets were first funded by the same wallet.');
     expect(text).toContain('We add links by timing, or by where the money ends up, when we can.');
     expect(text).not.toMatch(/record (shows|allows)/);
@@ -83,10 +88,10 @@ describe('/screen', () => {
   });
 
   // Amounts in the sample, its alert and the titles of findings are evidence, not prices.
-  it('names no price in its own words', () => {
-    const own = html.slice(html.indexOf('<article class="da">'), html.indexOf('</article>')).replace(/<div class="paper">[\s\S]*?<p class="sample-after">/, '').replace(/<div class="offer-alert">[\s\S]*?<\/div>/, '').replace(/<div class="recent">[\s\S]*?<\/div>/, '');
+  it('names one price in its own words, and no other', () => {
+    const own = html.slice(html.indexOf('<article class="da">'), html.lastIndexOf('</article>')).replace(/<article class="sheet"[\s\S]*?<\/article>/, '').replace(/<section id="bad"[\s\S]*?<\/section>/, '').replace(/<div class="offer-alert">[\s\S]*?<\/div>/, '').replace(/<div class="recent">[\s\S]*?<\/div>/, '');
     expect(own).toContain('What you send');
-    expect(own).not.toContain('$');
+    expect(new Set(own.match(/\$[\d,.]*\d/g))).toEqual(new Set(['$125']));
   });
 
   it('says that real users can be tied together, with the limit the checker uses', () => {

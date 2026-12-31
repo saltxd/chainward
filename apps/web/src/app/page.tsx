@@ -32,6 +32,8 @@ import type { ReactNode } from 'react';
 import { Colophon, OnTheRecord, PressShell } from '@/components/press';
 import { getAllDecodes } from '@/lib/decodes';
 import {
+  FULL_CHECK_PRICE,
+  FULL_CHECK_TERMS,
   HOME_DESCRIPTION,
   HOME_OG_IMAGE,
   HOME_SEARCH_TITLE,
@@ -119,7 +121,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: 'What does it cost?',
-    a: 'The first check is free. The full check has one fixed price, agreed before we start and paid when it is delivered. Never a cut of the payout. No account, no subscription.',
+    a: `The first check of your first list is free: one page with how many wallets are linked, and the clearest groups. The full check is ${FULL_CHECK_TERMS}, paid when it is delivered. A bigger list or another chain? Ask us first. Never a cut of the payout. No account, no subscription.`,
   },
   {
     q: 'What do you need from us?',
@@ -290,7 +292,7 @@ export default function HomePage() {
                     <b>Free the first time.</b> A very long list can take longer, and we tell you first.
                   </p>
                   <p className="rv">
-                    <b>The full check, at one fixed price,</b> names every wallet and its group, the transactions behind
+                    <b>The full check, {FULL_CHECK_PRICE},</b> names every wallet and its group, the transactions behind
                     each link, and any wallet on the US sanctions list.
                   </p>
                   <AskLink placement="sheet" className="big big--main get-go rv">
@@ -338,7 +340,7 @@ export default function HomePage() {
               </ul>
               <p className="often-note rv">
                 We chose which ones to read, so this is not a survey.{' '}
-                <b>We don&apos;t name them, and we won&apos;t name you.</b>
+                <b>We don&apos;t name these {READ}, and we won&apos;t name you.</b>
               </p>
             </section>
 

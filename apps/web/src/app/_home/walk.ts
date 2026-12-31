@@ -36,7 +36,10 @@ export interface Grounds {
 export const PER_LINE = 140;
 export const PER_COLUMN = 70;
 
-/** How many of the wallets stand in each part of the sheet: its numbers, which add up to 19,900. */
+/**
+ * How many of the wallets stand in each part of the sheet (hold, look, unclear, pay): the decode's "Who paid the fees"
+ * table, with its three small rows in one. They add up to 19,900.
+ */
 export const ROWS = [5_384, 13_417, 611, 488] as const;
 
 /** Numbers per dot: middle (2), offset from it (2), red, light, size, and how fast it goes round the middle. Size 0: it stays in the field. */

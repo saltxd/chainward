@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
       { source: '/', has: [{ type: 'query', key: 'chain' }], destination: '/check', permanent: true },
       // Chats that showed the home page before still ask for the picture it had then.
       { source: '/story/og.png', destination: '/story/og-threads.png', permanent: true },
+      // The same for the payout check's page.
+      { source: '/story/og-screen.png', destination: '/story/og-winners.png', permanent: true },
+      // The sample was the TermiX investigation once, and its file has been passed on.
+      { source: '/story/chainward-sample-result.pdf', destination: '/story/chainward-sample-bankr.pdf', permanent: true },
     ];
   },
   async headers() {

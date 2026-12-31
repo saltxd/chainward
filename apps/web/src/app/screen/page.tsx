@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { AskForm } from '../_home/ask-form';
 import { PressShell, Masthead, Colophon } from '@/components/press';
 import { AskTerms, PrivateNote, RecentFindings } from '@/components/press/Proof';
-import { X_HANDLE, X_URL } from '@/lib/siteCopy';
+import { FULL_CHECK_PRICE, FULL_CHECK_TERMS, X_HANDLE, X_URL } from '@/lib/siteCopy';
+import { bankr } from '@/cases/bankr-season-2';
 import { SamplePage } from './sample-page';
 
 // One offer, sold by email: check a list of wallets before paying them. Fulfilled
@@ -13,10 +14,10 @@ const TITLE = 'Check a payout list before you pay it';
 // What the buyer types into a search box.
 const SEARCH_TITLE = 'Sybil check for a payout list: find linked wallets before you pay';
 const CARD = {
-  url: '/story/og-screen.png',
+  url: '/story/og-winners.png',
   width: 1200,
   height: 630,
-  alt: 'Send the list. Get your page. A page that reads: 18,862 of 19,900 wallets were paying each other.',
+  alt: `Send the list. Get this back. A map of ${bankr.winners} dots, one for each winner of a real payout: ${bankr.linked.wallets} look linked. The list looks mostly clean.`,
 };
 const DESCRIPTION =
   'Before you send rewards, cashback or an airdrop, send ChainWard the wallet list. We find the linked (sybil) wallets and show the transactions behind each group. The first check is free. The full check covers every wallet and any OFAC sanctions hits.';
@@ -42,8 +43,8 @@ export default function ScreenPage() {
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">
               Paying out prizes, rewards, cashback, an airdrop or trading profits? Send us the list of wallets
-              first. We run a sybil check: which wallets are linked, the transactions that tie each group
-              together, and which are on the US sanctions list (OFAC).
+              first. We run a sybil check: which wallets are linked, and the transactions that tie each group
+              together. The full check also marks any wallet on the US sanctions list (OFAC).
             </p>
             <div id="ask">
               <AskForm placement="screen" />
@@ -75,23 +76,25 @@ export default function ScreenPage() {
               </p>
               <p>If you can, add the wallets you pay from, so we don&apos;t take one for a shared funder.</p>
 
-              <h2>What you get, within 48 hours</h2>
+              <h2>What you get</h2>
               <p>
-                <strong>Free the first time:</strong> a page like the one above, made from your list. We always check
-                which wallets were first funded by the same wallet. We add links by timing, or by where the money ends
-                up, when we can. A very long list can take longer, and we tell you first.
+                <strong>Free the first time, within 48 hours of your list:</strong> a page like the Bankr one above, made
+                from your list. We always check which wallets were first funded by the same wallet. We add links by timing,
+                or by where the money ends up, when we can. The Bankr list was also read by hand and checked a second time, so
+                yours can be shorter. It doesn&apos;t cover the sanctions list. A very long list can take longer, and we tell
+                you first.
               </p>
               <p>
-                <strong>The full check, at one fixed price:</strong> a file with every wallet and its group, such as wallets
-                that share a funder, the transactions behind each link, and any wallet on the OFAC sanctions list.
+                <strong>The full check, {FULL_CHECK_PRICE}:</strong> a file with every wallet and its group, such as wallets
+                that share a funder, the transactions behind each link, and any wallet on the OFAC sanctions list. Need it by
+                a date? Write it with the list, and we tell you if we can make it.
               </p>
 
               <h2>Price</h2>
               <p>
-                The first check of your first list is free. The full check has one fixed price, agreed
-                before we start and paid on delivery, in USDC on Base (or USDT or USDC on BNB Chain) to the
-                ChainWard treasury. A bigger payout costs more to check, but it is never a cut of the
-                payout. No account, no subscription.
+                The first check of your first list is free. The full check is {FULL_CHECK_TERMS}, paid on delivery,
+                in USDC on Base (or USDT or USDC on BNB Chain) to the ChainWard treasury. A bigger list or another
+                chain? Ask us first. It is never a cut of the payout. No account, no subscription.
               </p>
 
               <h2>Could you tie two real users together?</h2>
@@ -117,7 +120,7 @@ export default function ScreenPage() {
 
               <h2>How we work</h2>
               <p>
-                Our public decodes show how far this can go: who funded the wallets hiring agents on{' '}
+                Our public investigations show how far this can go: who funded the wallets hiring agents on{' '}
                 <Link href="/decodes/termix-on-chain">TermiX</Link>, and who hired whom in{' '}
                 <Link href="/decodes/set-and-earn-week-one">Set and Earn&apos;s first week</Link>. On
                 your list we always check the first funders, and go further when we can. The results go only to you.

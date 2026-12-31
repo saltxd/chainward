@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Fragment, type CSSProperties } from 'react';
-import { SAMPLE_SPLIT } from '../screen/sample';
+import { count } from '@/lib/money';
 import { Ties } from './ties';
 import { PER_COLUMN, PER_LINE, ROWS } from './walk';
 
@@ -30,7 +30,7 @@ const CALLS = [
 const Fees = ({ paid }: { paid: string }) => <span className="nb">{paid} in fees.</span>;
 
 /** A stroke for each line or column, dashed into one dot per wallet. The last one is as long as the count needs. */
-const strokes = (wallets: number, per: number, start: (row: number) => string) =>
+export const strokes = (wallets: number, per: number, start: (row: number) => string) =>
   Array.from({ length: Math.ceil(wallets / per) }, (_, row) => `M${start(row)}${Math.min(per, wallets - row * per) - 1}.01`).join('');
 
 /**
@@ -68,7 +68,7 @@ export function Sheet() {
         {CALLS.map(({ call, word, part, says, fees, todo, more }) => (
           <section key={call} className={`call call--${call}`}>
             <h3>
-              <span>{word}</span> <b>{SAMPLE_SPLIT[part]!.wallets}</b>
+              <span>{word}</span> <b>{count(ROWS[part]!)}</b>
             </h3>
             <Crowd part={part} />
             <div className="call-says">
@@ -80,7 +80,7 @@ export function Sheet() {
             {more && (
               <Fragment>
                 <p className="call-more">
-                  <b>{SAMPLE_SPLIT[more.part]!.wallets}</b> {more.says} <Fees paid={more.fees} />
+                  <b>{count(ROWS[more.part]!)}</b> {more.says} <Fees paid={more.fees} />
                 </p>
                 <Crowd part={more.part} />
               </Fragment>
@@ -90,7 +90,7 @@ export function Sheet() {
       </div>
       <Ties />
       <footer className="rv">
-        From our published investigation. Yours goes only to you. <Link href="/screen#sample">See the whole sample</Link>
+        From our published investigation. Yours goes only to you. <Link href="/screen#sample">See one that came back mostly clean</Link>
       </footer>
     </article>
   );

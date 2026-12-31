@@ -1,0 +1,1049 @@
+{
+  "linked": {
+    "wallets": 88,
+    "bnkr": 15229659,
+    "beyond": 2436565
+  },
+  "small": [
+    5,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "loose": {
+    "wallets": 60,
+    "bnkr": 22381082,
+    "second": 26,
+    "drawn": {
+      "knots": [
+        4,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "beside": [
+        0,
+        10,
+        14,
+        23
+      ],
+      "singles": 7
+    }
+  },
+  "groups": [
+    {
+      "hub": "0x76f5b605f34b8003cf378599c30a832599242db1",
+      "wallets": [
+        {
+          "address": "0xc7e2f90fb27f636a7f1c6c2b77f20fc55c149292",
+          "bnkr": 7438,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-10T17:21:35Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xc28c70531d3b630cc85d5599bf4d42de513dcfdb146930bb9d8a4cba72279591"
+            },
+            {
+              "at": "2026-07-10T18:41:47Z",
+              "amount": "$0.67",
+              "way": "sent",
+              "tx": "0x0f9d3497f4d6b0173dfbc8295dcd1426a6288eb28e5defd8ad4157ee73d2112d",
+              "all": true
+            },
+            {
+              "at": "2026-07-11T00:53:57Z",
+              "amount": "0.0066 WETH",
+              "way": "sent",
+              "tx": "0xaad4b7d06b33a8e81efcb5ddaf9e07e270b2399ea7e22990c39dacc410e6c6ad",
+              "all": true
+            },
+            {
+              "at": "2026-07-11T00:54:09Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xb6b4ee2bc67518c43a6f7cd8286fad844ccf923d8065808a5e20aa3e2fe0ca38",
+              "all": true
+            },
+            {
+              "at": "2026-07-11T00:54:29Z",
+              "amount": "0.00024 ETH",
+              "way": "sent",
+              "tx": "0x5b470932c8e382a2fc2c43fb20b42c972e9697a5e7f7a1c3f46c26f93d4413d8",
+              "all": true
+            },
+            {
+              "at": "2026-07-11T00:55:43Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xa7ef5336bc7f6385eeab287dc2c24ded847a878acdc01e28eafcf32c71f3f4bc",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0xdfdb6b3ab4e3903a35a0a406aca952473c70790f",
+          "bnkr": 5240,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-06-14T11:17:47Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xb961c543659e0fb13fa7c8261e8261a86999f6fb5d83efe70f142650f9b8c520"
+            },
+            {
+              "at": "2026-07-10T19:51:23Z",
+              "amount": "0.0025 ETH",
+              "way": "sent",
+              "tx": "0xabc4c53b1e974225742cb3de54ba376789b46d609ae506b3b6f12ed77b52e048",
+              "all": true
+            },
+            {
+              "at": "2026-07-10T19:51:27Z",
+              "amount": "$0.67",
+              "way": "sent",
+              "tx": "0xfcfe7f06d0c95b3a4694557b8b72be67894f72f1dcf1c16eb089b490cf8d240a",
+              "all": true
+            },
+            {
+              "at": "2026-07-10T20:53:17Z",
+              "amount": "0.0005 ETH",
+              "way": "got",
+              "tx": "0x3a4f842fe8e08b8c052cd957678c27dab74c2faf63400aef0814e8f1584c8c87"
+            },
+            {
+              "at": "2026-07-10T20:59:21Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x03d03fb6a5712ed5f599c86ed678504fa1bb0ae686ee69c5c4754b4599b9756a",
+              "all": true
+            },
+            {
+              "at": "2026-07-10T20:59:21Z",
+              "amount": "0.0009 WETH",
+              "way": "sent",
+              "tx": "0x03d03fb6a5712ed5f599c86ed678504fa1bb0ae686ee69c5c4754b4599b9756a",
+              "all": true
+            },
+            {
+              "at": "2026-07-11T20:40:15Z",
+              "amount": "0.0069 WETH",
+              "way": "sent",
+              "tx": "0x706cc61c69580c0c5bed1ec7432802e5fff1395ddfc3087aad36a83c0557952d",
+              "all": true
+            },
+            {
+              "at": "2026-07-11T20:52:55Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x08e25edad62588f67381c51faf9fa88f1f77c700ad743d57a429f441e5e0472e",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x6cb1d418abb3c3a89bc26f7e42f371e9286dc023",
+          "bnkr": 9336,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-10T20:05:05Z",
+              "amount": "0.0130 ETH",
+              "way": "got",
+              "tx": "0x1a62cc484c3e4e5a6f125e04862f0ef742790f27fdb9b80a46d3ccef74382e52"
+            },
+            {
+              "at": "2026-07-10T20:05:23Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x05e3ff41caebd3b8953ad627a941e6d3456dd01a93adc483855f4e894f8b8a49"
+            },
+            {
+              "at": "2026-07-10T20:13:29Z",
+              "amount": "0.0014 ETH",
+              "way": "sent",
+              "tx": "0xf4bdc5a6056f3f38cf1f4884d6196ea2c94bcc0af2103697b3d89fab266ab378",
+              "all": true
+            },
+            {
+              "at": "2026-07-10T20:13:33Z",
+              "amount": "$0.67",
+              "way": "sent",
+              "tx": "0x0c608eb1f6e12f8795960f831f1bc11e209b63b46206c49e256fb869b23ebe2a",
+              "all": true
+            },
+            {
+              "at": "2026-07-11T20:06:27Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xc371d00ef27c92ace147633538c24b527ffb05f2705a6e3d71061adb98d3d815"
+            },
+            {
+              "at": "2026-07-11T20:08:53Z",
+              "amount": "0.0114 WETH",
+              "way": "sent",
+              "tx": "0x7bd66c6e65349a88eb8bb0e079f1f6ded83852e9f7aaedcaab553aea841cca9f",
+              "all": true
+            },
+            {
+              "at": "2026-07-11T23:04:33Z",
+              "amount": "0.0007 ETH",
+              "way": "got",
+              "tx": "0x7010225bd44091ce88b7e05b915f454a13cfabce1d2b547474dbc8b713d01c6e"
+            }
+          ]
+        },
+        {
+          "address": "0x65e0f05e67f7d6c9af438c1b45f0b50e2064d1c6",
+          "bnkr": 19079,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-05-15T21:36:07Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x37725788a21d83dc18808166afedaece0a5b59d48c5adf2a72e21d4d7b4b1b5f"
+            },
+            {
+              "at": "2026-07-10T20:55:43Z",
+              "amount": "0.0130 ETH",
+              "way": "got",
+              "tx": "0x4c9c8498d4234492ce7e83114de12424e7560de65672b6026af497cd2583d6da"
+            },
+            {
+              "at": "2026-07-10T20:56:09Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x8a6f34ca3ab34c306cafbdd74dc975d0e8a458ea452083827d62909b1193d32a"
+            },
+            {
+              "at": "2026-07-10T21:01:47Z",
+              "amount": "0.0014 ETH",
+              "way": "sent",
+              "tx": "0x8998cb2e01b3bf6ef74ef97f9650151275586011fa42ac25f074b9bc89ad8e11",
+              "all": true
+            },
+            {
+              "at": "2026-07-10T21:02:43Z",
+              "amount": "$1.31",
+              "way": "sent",
+              "tx": "0x71761f7a62fd2520977bacfff6bb2d202b3789d5ed96bcdc40117101bd506389",
+              "all": true
+            },
+            {
+              "at": "2026-07-10T21:02:43Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x71761f7a62fd2520977bacfff6bb2d202b3789d5ed96bcdc40117101bd506389",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x28ef2039d9524718d2ec835c880a22dbbb13a882",
+          "bnkr": 10213,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-08T20:28:01Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x9b440b4c9c081928317ec0110cc79a6ebde485c44458fbadfb85ce33972c797c"
+            },
+            {
+              "at": "2026-07-11T14:31:47Z",
+              "amount": "0.0013 ETH",
+              "way": "sent",
+              "tx": "0xbc77fd9ac30965ef0c3e15dc10d5d3e4b9017f22d4d70ccd26f559fe57215621",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0xccb959a429fb8ff48d67e90434c537d43693b976",
+          "bnkr": 5409,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-11T19:07:01Z",
+              "amount": "0.0121 ETH",
+              "way": "got",
+              "tx": "0x7d8f32718fe5cc1576745ed51becb8c8577e0cf74b6db6eba50f6f069a4e56c7"
+            },
+            {
+              "at": "2026-07-11T19:07:19Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xd88923b5e38dded23f005c19e6cbad4544ee166fcc899afaaee57ca7121c446e"
+            }
+          ]
+        },
+        {
+          "address": "0x70c25f14d9408b7e1b49bfc12d3c953c8ac6d4c6",
+          "bnkr": 3231,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-06-01T19:41:23Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x401bc8b83df195a466e3078427e7ae979473ab2fdfea2608cf3bfe2cc57c77d5"
+            },
+            {
+              "at": "2026-07-11T20:42:13Z",
+              "amount": "0.0140 ETH",
+              "way": "got",
+              "tx": "0x6e00e9ade4328065e8b62db0cd1688f78c09ce5dca3dfd45c5d793f89edffa8a"
+            },
+            {
+              "at": "2026-07-11T20:46:07Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xc473cd97120084fffcd88fd031decf7971560f20bf332c38ea2e2b3f72162edd"
+            },
+            {
+              "at": "2026-07-12T16:34:47Z",
+              "amount": "0.0066 WETH",
+              "way": "sent",
+              "tx": "0xd16be7ada75a37fde4eea7e621a966b13d40aa13f06c9c400b821ae50bdba1d7",
+              "all": true
+            },
+            {
+              "at": "2026-07-12T16:34:47Z",
+              "amount": "$1.32",
+              "way": "sent",
+              "tx": "0xd16be7ada75a37fde4eea7e621a966b13d40aa13f06c9c400b821ae50bdba1d7",
+              "all": true
+            },
+            {
+              "at": "2026-07-12T16:34:47Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xd16be7ada75a37fde4eea7e621a966b13d40aa13f06c9c400b821ae50bdba1d7",
+              "all": true
+            },
+            {
+              "at": "2026-07-12T16:35:59Z",
+              "amount": "0.0025 ETH",
+              "way": "sent",
+              "tx": "0xfa4312a221d926b3d427701f23989c2d4c2512c4287aa18a1182aad1325e2616",
+              "all": true
+            },
+            {
+              "at": "2026-07-12T17:58:07Z",
+              "amount": "0.0005 ETH",
+              "way": "got",
+              "tx": "0x5a297531213b03742bfd547456fddf24e586e62247a474e3c860f3dbf08c035c"
+            }
+          ]
+        },
+        {
+          "address": "0x21cf92d8ac5558d9a2b5b30a54c9211b17ab7978",
+          "bnkr": 16394,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-12T20:33:57Z",
+              "amount": "0.0123 ETH",
+              "way": "got",
+              "tx": "0x0801869598e91a84fd0d9a4a029d2534bf456d6797c4f97243e787d0aec833fd"
+            },
+            {
+              "at": "2026-07-12T20:34:11Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x8b2d65c9615bbda1098fd82cfdf3b71abb74d50becc63b24ded4313123b7dd12"
+            },
+            {
+              "at": "2026-07-12T20:41:07Z",
+              "amount": "0.0066 WETH",
+              "way": "sent",
+              "tx": "0x2e0d863f6458ad71896269fd0961fe6e48204ce7ac5a41fd713cb27b01b4607e",
+              "all": true
+            },
+            {
+              "at": "2026-07-12T20:41:53Z",
+              "amount": "0.0008 ETH",
+              "way": "sent",
+              "tx": "0x44af25c3c8ac374812683e72f277833df8a3b78a4c0d505fcf2ff607ed5d1e35",
+              "all": true
+            },
+            {
+              "at": "2026-07-12T20:55:49Z",
+              "amount": "0.0008 ETH",
+              "way": "got",
+              "tx": "0x54164111bf3a77e99686d2cefa9b2b589784c2533a25ce3f2bb42aa823eef97c"
+            },
+            {
+              "at": "2026-07-12T20:59:03Z",
+              "amount": "0.0009 ETH",
+              "way": "got",
+              "tx": "0x655c4def06ff6fdea66cc0855f4c729a1c5cc171f3f040bca346d7d923f9fa24"
+            },
+            {
+              "at": "2026-07-12T20:59:53Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x8006e932fb2dcd7468e88f6f3920144a8b65d0364c6fe357979ba292b19ecfa7",
+              "all": true
+            },
+            {
+              "at": "2026-07-12T21:01:03Z",
+              "amount": "$0.67",
+              "way": "sent",
+              "tx": "0xa86ef84b82a3c0ea302c0a764a8e1cf8b5941cc7f424d3eb38e56bc48c454091",
+              "all": true
+            },
+            {
+              "at": "2026-07-12T21:33:21Z",
+              "amount": "0.0017 ETH",
+              "way": "sent",
+              "tx": "0x166ef2ff96a0bfa1561aea75e85b20cc7962fe5dd1a98cf7b62adb2493d36554",
+              "all": true
+            },
+            {
+              "at": "2026-07-13T15:15:41Z",
+              "amount": "0.0006 ETH",
+              "way": "got",
+              "tx": "0x93f0d0edfa62a8547b7ecce2754eed71ced6661b8c95970e4047126bd83e01d1"
+            },
+            {
+              "at": "2026-07-13T15:17:21Z",
+              "amount": "0.0006 ETH",
+              "way": "sent",
+              "tx": "0x705946c225f24afd48915f3003fc987ade450dae88205005adde9124b716db05",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T15:58:15Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xe16b0ef4bf50db5d679c0792882d865a94aad446a2489983920ed694a4e76df5",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T15:58:29Z",
+              "amount": "0.0244 WETH",
+              "way": "sent",
+              "tx": "0x12a99826f48617eb4000c683c038e22f59b1ff0ab4ffb009c5302f4ca534a0cb",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T15:59:11Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x6c0cba3ae3946e15aced2b2156ea7ff45a12453ea414b65e921e8568aa63cbc8",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x69353554c746ebb3cc393f9b66d1be9caba09d61",
+          "bnkr": 60147,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-14T14:40:07Z",
+              "amount": "0.0130 ETH",
+              "way": "got",
+              "tx": "0x44c91df28fc8e504cdf4442397dfd031d859257645ff57b391e1599f8d1681f7"
+            },
+            {
+              "at": "2026-07-14T14:40:23Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x5d625c6c5d201642dc4dd808453ef5e9f7d777e90e3bec7ac8cb23f2edc10c3d"
+            },
+            {
+              "at": "2026-07-14T15:04:09Z",
+              "amount": "0.0017 ETH",
+              "way": "sent",
+              "tx": "0xb477bf212ee39a60c05755626a180aa239518a9eb7adae31481ad2ee82221b84"
+            },
+            {
+              "at": "2026-07-14T15:13:09Z",
+              "amount": "0.0005 ETH",
+              "way": "got",
+              "tx": "0xb843d64eda2a138fa886389ef1cfb388a18e321d28c357d22700b52eda3f966d"
+            },
+            {
+              "at": "2026-07-14T15:17:11Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xd3cab396b03727cad32de5f3813010caab0ac9315eccb55082d007eabf47d83e",
+              "all": true
+            },
+            {
+              "at": "2026-07-14T15:17:37Z",
+              "amount": "0.0187 WETH",
+              "way": "sent",
+              "tx": "0xc3531bd10b2ee20f36b2a4e047300bc7aae6ec02d0c4071e15a180f00bc36419"
+            },
+            {
+              "at": "2026-07-14T15:20:19Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xaa2c899005274352bbae2263a7c3581e52eb4a8ccaaef8c1d9a29c320b034f83",
+              "all": true
+            },
+            {
+              "at": "2026-07-15T12:12:19Z",
+              "amount": "0.00030 ETH",
+              "way": "sent",
+              "tx": "0x03ef95f6ae287624c26a8e0c78ec005767d12d0c5959cee52b49538623896842"
+            }
+          ]
+        },
+        {
+          "address": "0x3317a003951e3c0b2d20f2f83b7c797f874aae56",
+          "bnkr": 30531,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-15T13:16:33Z",
+              "amount": "0.0120 ETH",
+              "way": "got",
+              "tx": "0x6774db2454b4fe996294f6e7252646bb58ed3da3baa9eb2c0eb4a88ce06846c6"
+            },
+            {
+              "at": "2026-07-15T13:16:49Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x06c8ab82d041aae192610602e5329aaf8872ea3f4df2ab06be7a9ee7f00937b8"
+            },
+            {
+              "at": "2026-07-15T14:49:01Z",
+              "amount": "0.0012 ETH",
+              "way": "sent",
+              "tx": "0x361fc2e76f2434024532f6525a02152f828ac98c352961ce9cca7c0b03a0ffdd",
+              "all": true
+            },
+            {
+              "at": "2026-07-15T21:35:31Z",
+              "amount": "0.00040 ETH",
+              "way": "got",
+              "tx": "0x29bd17d1a956f6cf69565d44792904f8faed9164a9a0896cb8b6c7759606e49a"
+            }
+          ]
+        },
+        {
+          "address": "0x0f2d7120ae377933818f73359f5b388260d47ca7",
+          "bnkr": 21724,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-17T19:06:47Z",
+              "amount": "0.0120 ETH",
+              "way": "got",
+              "tx": "0x389f5d3d304afb02f9d6da4df0a59ba069101b75323429edcb320b38557716a4"
+            },
+            {
+              "at": "2026-07-17T19:07:09Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xa08e21bc518a6748a20d1692bf254624a4faa869962e45a17cf959d096ca4ac0"
+            },
+            {
+              "at": "2026-07-17T19:18:39Z",
+              "amount": "0.0165 WETH",
+              "way": "sent",
+              "tx": "0x71c29a902b66eb26e809cce034e8c93b9034dc06a8e05534ede148a08e9e531c",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T19:18:51Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x850cf43d8b9f0d84f5ae793b1ae249931f7916373a24d1a9de1b131221340579",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x983dd215e91e2548dea87b2a85dfb6975ebfb2be",
+          "bnkr": 27390,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-17T21:27:53Z",
+              "amount": "0.0123 ETH",
+              "way": "got",
+              "tx": "0x6e3f76600892076f205c81c935dd6b08e016abbbfd24f42763fb1c2700db0ba1"
+            },
+            {
+              "at": "2026-07-17T21:28:11Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xf997ac139b75e14c91d9ed7bc02f7da3e3924148f3473befb88785e748941706"
+            },
+            {
+              "at": "2026-07-17T21:42:53Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x8695bef3ad67761ef8cd70a536fbb55248c7e7d2e0690e4714e0de8a3dee86e3",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T21:43:35Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xc6d02b4c78e404dff5f38dadc38e93b1b2be1b53d9cc463a1926f888c44390a4",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T21:44:09Z",
+              "amount": "0.0524 WETH",
+              "way": "sent",
+              "tx": "0x5db57bcdeeb1908b74ec54f74091bdfdb67d2db4031fccd1334a171a9f68b0eb",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T22:13:25Z",
+              "amount": "0.0010 ETH",
+              "way": "got",
+              "tx": "0xc096af9ed6148ceb04189ab7ae6f5f96c263338387bb48f1964272e87876b687"
+            },
+            {
+              "at": "2026-07-17T22:14:55Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xf4e4a75e425c9e12be32e641b4f9504ac04b4ee2148bc3ad1a151261e0e26ef8",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T22:15:13Z",
+              "amount": "0.0028 WETH",
+              "way": "sent",
+              "tx": "0xf7e37872e6c2900f14188c5aab69d2ef7d3d5ec5c16740742718bae628513d19",
+              "all": true
+            },
+            {
+              "at": "2026-07-17T22:16:01Z",
+              "amount": "0.0019 ETH",
+              "way": "sent",
+              "tx": "0xac378226650ce4e6dc80e710ccad12314095bd8fe094ffbfbf438e824fd9055b",
+              "all": true
+            },
+            {
+              "at": "2026-07-18T15:16:47Z",
+              "amount": "0.0006 ETH",
+              "way": "got",
+              "tx": "0x336dc6b89358f0dfcaac8a2f206de6908339006f773ad04ed6d4fa39c8f843a9"
+            },
+            {
+              "at": "2026-07-21T16:50:49Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x0ecff9af6dc2feb06825986dafc6057853dee96c39015fd262f4727abecd9f04",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0xf1282781045ef4a7e0e67f188363474b44a76823",
+          "bnkr": 70256,
+          "claimed": 0,
+          "note": "A second wallet outside the list paid for its membership, and for that of one more winner. That one is on hold too, but we only count it here.",
+          "payments": [
+            {
+              "at": "2026-07-17T21:05:27Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x10f1acabfb5c965643f1caccb25497ec5e07f89a4c6198c29488a830a5c90b27"
+            },
+            {
+              "at": "2026-07-17T22:08:59Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x05a65b1cac4a1af75dc78c1563c3817ee2f5996e1a102f0ad0b19ab9beb1246f",
+              "all": true
+            },
+            {
+              "at": "2026-07-18T14:00:37Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0xf539751cee1a2294303e53f794bd503cb2c7c7ead5861b7463dd503471a72c4d",
+              "all": true
+            },
+            {
+              "at": "2026-07-18T14:01:05Z",
+              "amount": "0.0048 WETH",
+              "way": "sent",
+              "tx": "0xdc6314eb85025c19237bfe646b40c83e37be1a7d20c2f1337cbb85c71e75953f",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x5f9f09596cf868e638a09d57459cc01e2a15772a",
+          "bnkr": 18120,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-18T16:19:37Z",
+              "amount": "0.0123 ETH",
+              "way": "got",
+              "tx": "0x8bc92eb50d199a0422038ea76c0acbc1b930fefa94a1d3d8cf98ad8facaf3d82"
+            },
+            {
+              "at": "2026-07-18T16:19:53Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x52e3b839c7b8bcb6ea6c005f51efacd12bd5374981de11a9e8816a0857c4ff9e"
+            },
+            {
+              "at": "2026-07-20T18:54:35Z",
+              "amount": "0.0010 ETH",
+              "way": "sent",
+              "tx": "0x724ba2ce4e5aa507a3ee922fef2d6d5bea34ecd1c82dc6944418b261c44664dd",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x5fa8fe94c9761595fe5cdb0e4d2dd761ebdfa023",
+          "bnkr": 18244,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-19T23:21:27Z",
+              "amount": "0.0112 ETH",
+              "way": "got",
+              "tx": "0x599ab804c2f63e687243bef6652860e815acee164dd9a847bdab2d5f3f55be0f"
+            },
+            {
+              "at": "2026-07-19T23:21:57Z",
+              "amount": "0.0010 ETH",
+              "way": "got",
+              "tx": "0x0d81970a5ea145afe12d1b6a9f0dbd77b9227a578dba7d07302435b17d7a9145"
+            },
+            {
+              "at": "2026-07-19T23:22:09Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xcde4dee2c2484a658cfa72c122f86b79fb7fbd85f7a51f1f975201e131a1a362"
+            },
+            {
+              "at": "2026-07-19T23:27:23Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x217ee553aa4f6e4e6321066bae2838c0128b2ffb374744ac7a21401c62625715",
+              "all": true
+            },
+            {
+              "at": "2026-07-19T23:27:35Z",
+              "amount": "0.0014 WETH",
+              "way": "sent",
+              "tx": "0x397efe6b220bbddbf9487e61a6e5b432309f224cddd7b953359de601a88b9058",
+              "all": true
+            },
+            {
+              "at": "2026-07-19T23:27:47Z",
+              "amount": "0.0011 ETH",
+              "way": "sent",
+              "tx": "0xf327cf079a08ee1a9c25304dfc3f47d5d7f37e03a8392900dae39d32b3e42665",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x4bd91f139fccd566e7ab36c43f5248f6b73d605b",
+          "bnkr": 23780,
+          "claimed": 23780,
+          "payments": [
+            {
+              "at": "2026-07-21T16:37:07Z",
+              "amount": "0.0117 ETH",
+              "way": "got",
+              "tx": "0x384f835ea63080c1ac993dc042ae52324ffa6ecc01b43c9748994167b6bc8d65"
+            },
+            {
+              "at": "2026-07-21T16:37:23Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x4e3a5e7e96895a07c18a1df64316ce6fef59ed297d88673957011dbcac3b5ed2"
+            },
+            {
+              "at": "2026-07-21T16:45:11Z",
+              "amount": "0.0009 ETH",
+              "way": "sent",
+              "tx": "0xb2ac6d7093f390e9a19bdf47a57ef2c19e742c88cfabbf658c22b6ff027f6da7",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x17fec4754aee46760fbe03647eb223ed2c404438",
+          "bnkr": 21931,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-22T17:09:39Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x41cf937afffaca9fdc058661ee79c40e3f6be6b92c4b38e4262e1a0fd7c972b5"
+            },
+            {
+              "at": "2026-07-22T17:15:37Z",
+              "amount": "0.0006 WETH",
+              "way": "sent",
+              "tx": "0xc39c7792cb189c7064149b3364b7c8b284c59c051aaf60c30c2316102e22f890",
+              "all": true
+            },
+            {
+              "at": "2026-07-22T17:15:49Z",
+              "amount": "0.0013 ETH",
+              "way": "sent",
+              "tx": "0x1d62b3a6e05608be0c99c47be8dba08a98e7bd39fd99ae8792b399927bc4e2a7",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0xfcaf5b6bda1f89466e8a4c932882794ac2a91335",
+          "bnkr": 15344,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-23T20:04:15Z",
+              "amount": "0.0123 ETH",
+              "way": "got",
+              "tx": "0xb929074e4fe26f4734e5e0efe87d66d863d42d2191a66ceb4bd95f761a42834b"
+            },
+            {
+              "at": "2026-07-23T20:04:29Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xd9cb244360daf260029ecd434229d72e9d7e6fbaf702d04cffe3a3f9c19cce3a"
+            }
+          ]
+        },
+        {
+          "address": "0x5c0cf782c5be8d49827bc36dd0500f7849ff1bb1",
+          "bnkr": 47151,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-28T01:04:35Z",
+              "amount": "0.0123 ETH",
+              "way": "got",
+              "tx": "0x05fa9f3aa338e68225d0d2b1103ebd1d14ac935da5d40423cbb45b92a294568e"
+            },
+            {
+              "at": "2026-07-28T01:06:29Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x315755bfca4fd65a6ba0af5d474ce090e196d489367d8a584951d6e2e448636e"
+            }
+          ]
+        },
+        {
+          "address": "0x0c1b588e8b96d413db00c579e055f435f23aaec8",
+          "bnkr": 16905,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-29T23:51:45Z",
+              "amount": "0.0122 ETH",
+              "way": "got",
+              "tx": "0x40290b49fbf1fea9907f7b07d1a435702129e63958e246b33d181d8a8f9a69c0"
+            },
+            {
+              "at": "2026-07-29T23:52:01Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xbe92dad3d4ef3d580780176f15a3e76ab60ed5f6facb2a1f13a9921707b04e15"
+            }
+          ]
+        }
+      ],
+      "aside": [
+        12
+      ]
+    },
+    {
+      "hub": "0x3ecd2c75a7a74227fe7d3392b7802f3eb5af82fe",
+      "wallets": [
+        {
+          "address": "0x51bd9c086e509242b64b44f2336746518777aba0",
+          "bnkr": 204104,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-14T14:20:29Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xcf51bc6e00491d46b2b50bf3e31374bb211a45a95d5f6a13b485abf8047506f9"
+            },
+            {
+              "at": "2026-07-14T16:41:43Z",
+              "amount": "0.0059 ETH",
+              "way": "sent",
+              "tx": "0xb82b4e2376f26482305e454682ba48e8e9907eea974cbdaea075b91f8dddb833"
+            },
+            {
+              "at": "2026-07-14T17:13:55Z",
+              "amount": "0.00006 ETH",
+              "way": "sent",
+              "tx": "0xd1abb17fc16ae1dc7bdf9f6ac9cdf7e8ed03c0ad4957559147e2c47c9f838b8b"
+            },
+            {
+              "at": "2026-07-14T17:15:23Z",
+              "amount": "0.0175 ETH",
+              "way": "sent",
+              "tx": "0x74439b11ca369da3b5884df57d2f1378b977119011e3624f1b8eb223b0f0a7bd",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x92e74f449f51c4a7e7089d91037e4b82225f60bb",
+          "bnkr": 40071,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-14T18:09:45Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x02559a9515cc282148787671076bc33fbc97cbe98c314d7cd0869724441a18c6"
+            },
+            {
+              "at": "2026-07-14T19:02:37Z",
+              "amount": "0.0536 ETH",
+              "way": "sent",
+              "tx": "0xdad3efcbf4fc5806b417e527c87a6d13fd0a15613965c94766e81136f4c3bd66",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0x524cf35c1de14f7985db7afc9d59ebb8a670c5ad",
+          "bnkr": 20285,
+          "claimed": 0,
+          "note": "The shared wallet sold the token 78 seconds after it came in.",
+          "payments": [
+            {
+              "at": "2026-06-23T11:14:39Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x878b76c22239be196788306b49f54872c6e181d3153a6b56169a8817c6196f7a"
+            },
+            {
+              "at": "2026-07-14T20:43:59Z",
+              "amount": "a launched token",
+              "way": "sent",
+              "tx": "0x063d73a07baf30c419a2668c0be6ecf1072533b9f086e536ad0672f5f7cc2c66",
+              "all": true
+            },
+            {
+              "at": "2026-07-14T20:48:07Z",
+              "amount": "0.0007 ETH",
+              "way": "sent",
+              "tx": "0xbe1ba7388980a0ac28f0a6e494b9dfb3570aca572da6a1bbb3e6ffdb35c2dbdd",
+              "all": true
+            }
+          ]
+        },
+        {
+          "address": "0xa924c424aa8857952dbdd1beb91d6fe0646a25a6",
+          "bnkr": 34516,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-15T07:39:01Z",
+              "amount": "0.0134 ETH",
+              "way": "got",
+              "tx": "0x1342e9da23d706fa0f61559909aff0f051f67e1bb2c6632258781ea5f3d4f243"
+            },
+            {
+              "at": "2026-07-15T07:40:39Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xf0f9224e98ca90e8d2adefac0873b85608b761bf98a9fbb165c1c7337d76ac29"
+            }
+          ]
+        },
+        {
+          "address": "0x0874d2f6782697e7b717f139081b676a8b266711",
+          "bnkr": 13388,
+          "claimed": 0,
+          "note": "18 seconds after it got the ETH, it sent all of it on through a bridge.",
+          "payments": [
+            {
+              "at": "2026-06-24T16:26:29Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0x286d6447cef3275e6124592f28d6b07a6b900c44b561c6489ec19d39fab54e1b"
+            },
+            {
+              "at": "2026-07-15T08:28:43Z",
+              "amount": "0.0027 ETH",
+              "way": "got",
+              "tx": "0x989db9240aa5827ab349c29d7a930c28e81be98ca0f7fb6be2723f0279378fb7"
+            }
+          ]
+        },
+        {
+          "address": "0x1534a5138482f4cc47cdc62a756d8441d16cba26",
+          "bnkr": 19270,
+          "claimed": 0,
+          "payments": [
+            {
+              "at": "2026-07-15T13:26:45Z",
+              "amount": "0.0150 ETH",
+              "way": "got",
+              "tx": "0x0ab6341dedc851a805c2ac751854b30d0e70915c7d71dc11ef305d462843ffae"
+            },
+            {
+              "at": "2026-07-15T13:27:15Z",
+              "amount": "$20.00",
+              "way": "club",
+              "tx": "0xcfc83abbb748d0de802e81735c5d469f25b5c60d6b15b95ecff5f8c048d9ed3e"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
