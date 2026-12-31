@@ -215,6 +215,12 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   // caller: over the public internet every hosted user counted as this server's
   // one IP and shared its 8 fresh checks an hour.
   app.all('/mcp', async (c) => {
+    // People tap this address in a message or a post. Only a browser asks for a page.
+    if (c.req.method === 'GET' && c.req.header('accept')?.includes('text/html')) {
+      c.header('Vary', 'Accept', { append: true });
+      c.header('Cache-Control', 'no-store');
+      return c.redirect('https://chainward.ai/mcp');
+    }
     // Stateless: no stream to open with GET, no session to end with DELETE. An empty
     // stream here made clients reconnect to it.
     if (c.req.method !== 'POST') {

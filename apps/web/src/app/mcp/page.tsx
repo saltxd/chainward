@@ -1,5 +1,12 @@
 import Link from 'next/link';
-import { PressShell, Masthead, Colophon } from '@/components/press';
+import { PressShell, Masthead, Colophon, CodeBlock } from '@/components/press';
+
+const SERVER = 'https://api.chainward.ai/mcp';
+// Claude's own link for this: its "Add custom connector" window with our name and address filled in
+// (claude.com/docs/connectors/building/directory-vs-custom). In a team only an owner can add one.
+const FILLED_IN = `modal=add-custom-connector&connectorName=ChainWard&connectorUrl=${encodeURIComponent(SERVER)}`;
+const ADD_TO_CLAUDE = `https://claude.ai/customize/connectors?${FILLED_IN}`;
+const ADD_FOR_A_TEAM = `https://claude.ai/admin-settings/connectors?${FILLED_IN}`;
 
 export const metadata = {
   title: 'ChainWard MCP: check an address before your AI assistant pays it',
@@ -55,6 +62,32 @@ export default function McpPage() {
             Your AI assistant can now ask who&apos;s on the other side.
           </h1>
           <p className="page-lede">
+            Before it pays an address, it asks ChainWard: Pay or Hold, and why. Give it
+            a list of wallets, and it tells you which ones look linked.
+          </p>
+          <div className="mcp-add">
+            <a href={ADD_TO_CLAUDE} target="_blank" rel="noopener noreferrer" className="press-btn">
+              Add to Claude
+            </a>
+            <a href={ADD_FOR_A_TEAM} target="_blank" rel="noopener noreferrer" className="press-btn press-btn--ghost">
+              Add for a Claude team
+            </a>
+          </div>
+          <p className="mcp-note">
+            Free, and no account with us. Claude opens with our name and address filled in,
+            and you confirm. In a team or company, an owner adds it once for everybody.
+          </p>
+          <p className="mcp-note">Another assistant? Give it this address:</p>
+          <div className="mcp-address">
+            <CodeBlock>{SERVER}</CodeBlock>
+          </div>
+        </section>
+
+        <hr className="press-rule" />
+
+        <section className="mcp-section">
+          <h2 className="mcp-h2 press-display">Or set it up in a terminal.</h2>
+          <p className="mcp-p">
             <strong>chainward-mcp-server</strong> puts ChainWard&apos;s check inside
             your AI assistant. MCP (Model Context Protocol) is how assistants such as
             Claude Desktop, Cursor, Claude Code and Codex call outside tools. Install
@@ -234,6 +267,21 @@ $ npx -y chainward-mcp-server`}</code>
           max-width: 620px;
           overflow-x: auto;
         }
+        .mcp-add {
+          margin-top: 28px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .mcp-note {
+          margin: 18px 0 0;
+          max-width: 620px;
+          font-family: var(--font-text);
+          font-size: 17px;
+          line-height: 1.55;
+          color: var(--ink-soft);
+        }
+        .mcp-address { max-width: 620px; }
         .mcp-meta {
           margin-top: 18px;
           display: flex;
