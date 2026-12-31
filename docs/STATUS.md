@@ -68,7 +68,7 @@ Pipeline: Alchemy webhook, then `/api/webhooks/alchemy`, then the `base-tx-proce
 
 | Package | Version in `package.json` | Public |
 |---|---|---|
-| `chainward-mcp-server` | 0.4.0 | npm |
+| `chainward-mcp-server` | 0.4.1 | npm |
 | `@chainward/sdk` | 0.1.4 | npm |
 | `@chainward/cli` | 0.1.4 | npm |
 | `@chainward/agentkit-plugin` | 0.1.5 | npm |

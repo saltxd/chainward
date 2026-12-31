@@ -153,6 +153,16 @@ describe('canary decoys', () => {
     expect(isNeverBlocked('100.128.0.1')).toBe(false); // just past 100.64.0.0/10
   });
 
+  // One person who pointed claude.ai at a decoy locked everybody on that address out for a day.
+  it('never block the addresses that people on claude.ai share', async () => {
+    const ips = ['160.79.104.1', '160.79.111.254', '153.61.208.9', '153.61.223.254'];
+    for (const ip of ips) await get('/.env', { 'cf-connecting-ip': ip });
+    await recorded(ips.length);
+    expect(blockKeys()).toEqual([]);
+    for (const ip of ips) expect((await get(ALLOWED, { 'cf-connecting-ip': ip })).status).toBe(200);
+    for (const next of ['160.79.112.1', '153.61.224.1']) expect(isNeverBlocked(next)).toBe(false);
+  });
+
   it('never block a value that is not an IP', async () => {
     await get('/api/v1/export_all_users', { 'cf-connecting-ip': 'garbage' });
     await recorded(1);

@@ -34,7 +34,7 @@ export const LOOKUPS_PER_DAY = 1_500;
 const SILENT_MS = 3 * 60_000;
 
 const DAY = 86_400;
-const SEND_IT = 'send us the list, the first check is free: https://chainward.ai/#ask or hello@chainward.ai.';
+const SEND_IT = 'the user can send us the list, the first check is free: https://chainward.ai/#ask or hello@chainward.ai.';
 
 const perClient = budget({ max: LOOKS_PER_DAY, windowSec: DAY, prefix: 'bud:payout-look' });
 

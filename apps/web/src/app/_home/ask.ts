@@ -45,6 +45,10 @@ export async function sendAsk(input: AskInput): Promise<AskResult> {
     });
     if (res.ok) return { ok: true };
     if (res.status === 429) {
+      const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+      if (body?.error?.code === 'ASKS_USED_UP') {
+        return { ok: false, message: `We are getting a lot of requests right now. Please write to ${CONTACT_EMAIL} instead.` };
+      }
       return { ok: false, message: `We already have a few requests from you. If something is missing, write to ${CONTACT_EMAIL}.` };
     }
     return { ok: false, message: FAILED };

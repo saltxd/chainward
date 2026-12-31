@@ -59,6 +59,14 @@ describe('sending the ask', () => {
     expect(!res.ok && res.message).toContain('hello@chainward.ai');
   });
 
+  it('does not tell a visitor that they asked too often when others did', async () => {
+    const refused = (code: string) => vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: false, error: { code } }), { status: 429 }));
+    vi.stubGlobal('fetch', refused('ASKS_USED_UP'));
+    expect(await sendAsk(input)).toEqual({ ok: false, message: 'We are getting a lot of requests right now. Please write to hello@chainward.ai instead.' });
+    vi.stubGlobal('fetch', refused('RATE_LIMITED'));
+    expect(await sendAsk(input)).toMatchObject({ ok: false, message: expect.stringContaining('a few requests from you') });
+  });
+
   it('does the same when the network is down', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
     expect(await sendAsk(input)).toMatchObject({ ok: false, message: expect.stringContaining('hello@chainward.ai') });

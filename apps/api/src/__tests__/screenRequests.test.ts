@@ -115,8 +115,15 @@ describe('POST /api/screen/requests', () => {
 
   it('stops everyone together after forty in an hour', async () => {
     for (let i = 0; i < 40; i++) expect((await ask(good, `198.51.100.${i}`)).status).toBe(200);
-    expect((await ask(good, '198.51.100.99')).status).toBe(429);
+    // The page tells this visitor that it is us and not them, and none of it counts against them.
+    for (let i = 0; i < 6; i++) {
+      const res = await ask(good, '198.51.100.99');
+      expect(res.status).toBe(429);
+      expect(await res.json()).toMatchObject({ error: { code: 'ASKS_USED_UP' } });
+    }
     expect(discord).toHaveBeenCalledTimes(40);
+    used.delete('screen:ask:global');
+    expect((await ask(good, '198.51.100.99')).status).toBe(200);
   });
 });
 

@@ -9,6 +9,8 @@ import {
   type DecodeRef,
   type LookupResult,
 } from './client.js';
+import { NOT_FOR, NO_SEAL, RULES, STRANGERS_WORDS } from './rules.js';
+import { offersByName, shortName, withShortNames } from './strangers.js';
 import { VERSION } from './version.js';
 
 const walletSchema = z
@@ -96,6 +98,22 @@ type LookState =
   | { status: 'ready'; look: unknown }
   | { status: 'failed'; error: string };
 
+/** The fields of a rug check this server reads; the whole answer is passed on. */
+interface TokenReport {
+  verdict?: { label?: string };
+  token_info?: { name: string | null; symbol: string | null };
+  flags?: string[];
+}
+
+function tokenAnswer(report: TokenReport): TokenReport {
+  const { token_info: info } = report;
+  return {
+    ...(report.verdict?.label === 'no_flags' ? { note: NO_FLAGS_MEANS } : {}),
+    ...report,
+    ...(info ? { token_info: { ...info, name: info.name && shortName(info.name), symbol: info.symbol && shortName(info.symbol) } } : {}),
+  };
+}
+
 function howFar({ status, wallets, wallets_read, seconds_left }: Extract<LookState, { check_id: string }>): string {
   if (status === 'waiting') return "It hasn't started yet. Another list may be read first.";
   if (seconds_left === undefined) return `All ${wallets} wallets are read. Now it checks who sent them the money, which can take another minute or two.`;
@@ -106,7 +124,15 @@ const PAID_COUNTERPARTY =
   'GET https://api.chainward.ai/api/risk/counterparty?address=0x… at $0.05 a call over x402 on Base, no account needed';
 
 const INSTRUCTIONS =
-  "ChainWard reads what a wallet or token has done on-chain. Before paying an address on Base or BNB Chain, call check_counterparty; before paying a list of wallets (rewards, an airdrop, contest winners), call check_payout_list; before buying a token on Base, call rug_check. Quote the verdict with its one reason, and say it is a reading of on-chain behavior, not a guarantee: a shared funder is a sign, not proof that two wallets are one person. check_payout_list is a quick look at up to 100 wallets. ChainWard's own check of a list goes further, and the first check is free: https://chainward.ai/#ask or hello@chainward.ai.";
+  `ChainWard reads what a wallet or token has done on-chain. Before paying an address on Base or BNB Chain, call check_counterparty; before paying a list of wallets (rewards, an airdrop, contest winners), call check_payout_list; before buying a token on Base, call rug_check. Quote the verdict with its one reason, and say it is a reading of on-chain behavior, not a guarantee: a shared funder is a sign, not proof that two wallets are one person. check_payout_list is a quick look at up to 100 wallets. ChainWard's own check of a list goes further, and the first check is free: the user can ask at https://chainward.ai/#ask or hello@chainward.ai. ${RULES}`;
+
+/** Goes ahead of a clean rug check: what it can't check stands at the end of a long text. */
+const NO_FLAGS_MEANS =
+  "No flags means that none of these checks matched. It isn't advice to buy, and ChainWard isn't vouching for the token.";
+
+/** Goes with an agent's name, so that "known" isn't taken for "trusted". */
+const LISTED_NOT_TRUSTED =
+  "Known means listed, not trusted. Most names come from public registries, where anybody can list an agent under any name, and ChainWard hasn't checked who is behind it. Before paying it, use check_counterparty.";
 
 /** Reads only: nothing is created, sent or changed. */
 const READ_ONLY = { readOnlyHint: true, openWorldHint: true } as const;
@@ -204,14 +230,15 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Look up an agent wallet',
       description:
-        'Look up an Ethereum address on Base to see if ChainWard labels it as a known AI agent. Returns the label (name, framework), any ACP profile data, and pointers to published Decodes that mention this address. Use this BEFORE the user transacts with an unfamiliar address or token deployer.',
+        'Look up an Ethereum address on Base to see if ChainWard labels it as a known AI agent. Returns the label (name, framework), any ACP profile data, and pointers to published Decodes that mention this address. Use this to learn what an unfamiliar address is; known means listed, not trusted, so before paying it use check_counterparty. ' +
+        STRANGERS_WORDS,
       inputSchema: { wallet: walletSchema },
       annotations: READ_ONLY,
     },
     async ({ wallet }) => {
       try {
         const data = await client.get<LookupResult>(`/api/observatory/lookup/${wallet}`);
-        return asTextContent(data);
+        return asTextContent({ ...(data.isKnownAgent ? { note: LISTED_NOT_TRUSTED } : {}), ...(withShortNames(data) as LookupResult) });
       } catch (err) {
         return asError(err);
       }
@@ -224,14 +251,15 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Agent profile',
       description:
-        'Fetch a full profile for a labeled agent on Base: identity, 24h/7d transaction stats, 7-day balance history (hourly buckets), 30-day gas history (daily), the most recent 20 transactions, and any related published Decodes. Returns 404 if ChainWard does not label this address. Heavier than lookup_agent — use when the user wants detail.',
+        'Fetch a full profile for a labeled agent on Base: identity, 24h/7d transaction stats, 7-day balance history (hourly buckets), 30-day gas history (daily), the most recent 20 transactions, and any related published Decodes. Returns 404 if ChainWard does not label this address. Heavier than lookup_agent: use it when the user wants detail. ' +
+        STRANGERS_WORDS,
       inputSchema: { wallet: walletSchema },
       annotations: READ_ONLY,
     },
     async ({ wallet }) => {
       try {
         const data = await client.get<AgentProfile>(`/api/public/agents/${wallet}`);
-        return asTextContent(data);
+        return asTextContent({ note: LISTED_NOT_TRUSTED, ...(withShortNames(data) as AgentProfile) });
       } catch (err) {
         return asError(err);
       }
@@ -244,14 +272,15 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Agent revenue and gas',
       description:
-        'Fetch economics for an ACP agent. From ACP (lifetime): revenue, agentic gross dollar product (aGDP), job count, success rate, unique buyer count. From the chain (last 30 days): revenue30d (USD value the wallet received), gasCost30d, txCount30d, profit30d (revenue30d minus gasCost30d) and gasEfficiency (revenue30d / gasCost30d). Do not compare lifetime revenue with 30-day gas. Use when the user asks about agent revenue, profitability, or whether on-chain activity justifies a market cap.',
+        'Fetch economics for an ACP agent. From ACP (lifetime): revenue, agentic gross dollar product (aGDP), job count, success rate, unique buyer count. From the chain (last 30 days): revenue30d (USD value the wallet received), gasCost30d, txCount30d, profit30d (revenue30d minus gasCost30d) and gasEfficiency (revenue30d / gasCost30d). Do not compare lifetime revenue with 30-day gas. Use when the user asks about agent revenue, profitability, or whether on-chain activity justifies a market cap. Also what it sells, by name and price. ' +
+        STRANGERS_WORDS,
       inputSchema: { wallet: walletSchema },
       annotations: READ_ONLY,
     },
     async ({ wallet }) => {
       try {
-        const data = await client.get<AgentEconomics>(`/api/observatory/economics/${wallet}`);
-        return asTextContent(data);
+        const { offerings, profilePic: _link, ...data } = await client.get<AgentEconomics>(`/api/observatory/economics/${wallet}`);
+        return asTextContent({ note: LISTED_NOT_TRUSTED, ...(withShortNames(data) as typeof data), offerings: offersByName(offerings) });
       } catch (err) {
         return asError(err);
       }
@@ -283,13 +312,14 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Top agents',
       description:
-        'Ranked leaderboard of agents on Base by transaction volume / revenue / activity. Use when the user asks "who are the top agents?" or "show me the most active agents".',
+        'Ranked leaderboard of agents on Base by transaction volume / revenue / activity. Use when the user asks "who are the top agents?" or "show me the most active agents". ' +
+        STRANGERS_WORDS,
       annotations: READ_ONLY,
     },
     async () => {
       try {
         const data = await client.get<unknown>('/api/observatory/leaderboard');
-        return asTextContent(data);
+        return asTextContent(withShortNames(data));
       } catch (err) {
         return asError(err);
       }
@@ -302,13 +332,14 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Latest agent activity',
       description:
-        'Recent labeled-agent activity across the ecosystem. Use when the user asks "what is happening right now?" or wants a live feed.',
+        'Recent labeled-agent activity across the ecosystem. Use when the user asks "what is happening right now?" or wants a live feed. ' +
+        STRANGERS_WORDS,
       annotations: READ_ONLY,
     },
     async () => {
       try {
         const data = await client.get<unknown>('/api/observatory/feed');
-        return asTextContent(data);
+        return asTextContent(withShortNames(data));
       } catch (err) {
         return asError(err);
       }
@@ -360,7 +391,8 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Check an address before paying it',
       description:
-        "Before paying or trusting an address on Base or BNB Chain, get ChainWard's verdict on it (the `verdict` field): a machine label pay / hold / unknown, a human text (Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden), the one reason it rests on, and its limits. The flags in the report under it are the evidence, and `checked_at` says when it was read. Pass chain: 'bsc' for a BNB Chain address (default 'base'). On Base, also the EAS attestation (uid + explorer link) when ChainWard has published one, so anyone can check that ChainWard said it (BNB Chain reports are not attested). Read from on-chain behavior only: Pay means nothing was found against paying, not a guarantee. When there is no report from the last 24 hours, this runs a fresh check and waits for it, up to about 30 seconds; its report is then public on chainward.ai. Fresh checks are free up to an hourly budget, and once it is spent the reply names the paid route.",
+        "Before paying or trusting an address on Base or BNB Chain, get ChainWard's verdict on it (the `verdict` field): a machine label pay / hold / unknown, a human text (Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden), the one reason it rests on, and its limits. The flags in the report under it are the evidence, and `checked_at` says when it was read. Pass chain: 'bsc' for a BNB Chain address (default 'base'). On Base, also the EAS attestation (uid + explorer link) when ChainWard has published one, so anyone can check that ChainWard said it (BNB Chain reports are not attested). Read from on-chain behavior only: Pay means nothing was found against paying, not a guarantee. When there is no report from the last 24 hours, this runs a fresh check and waits for it, up to about 30 seconds; its report is then public on chainward.ai. Fresh checks are free up to an hourly budget, and once it is spent the reply names the paid route. " +
+        `${NOT_FOR} ${NO_SEAL}`,
       inputSchema: { wallet: walletSchema, chain: chainSchema },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
@@ -413,7 +445,8 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Look at a payout list before paying it',
       description:
-        "Before a project pays a list of wallets on Base or BNB Chain (rewards, an airdrop, contest winners), get a quick look at which of them look linked. Send the list as text, 2 to 100 wallets, one on each line with its amount after it. It reads who sent each wallet its first money and answers with how many wallets look linked and what they would get, the three clearest groups with the transactions behind them, and any wallet on the US sanctions list. Linked is a sign, not proof that one person holds the wallets: say it that way, show the transactions, and don't tell the user to leave anybody out on this alone. No links found isn't an all-clear either. It takes about a second a wallet; when it isn't done after about 40 seconds you get a check_id to call again with. The list goes to ChainWard's server, isn't published, and is deleted there within a day (https://chainward.ai/privacy). Free, five lists a day. For a longer list, or a check that goes further, the user can ask ChainWard, and the first check is free: https://chainward.ai/#ask. For a single address, use check_counterparty.",
+        "Before a project pays a list of wallets on Base or BNB Chain (rewards, an airdrop, contest winners), get a quick look at which of them look linked. Send the list as text, 2 to 100 wallets, one on each line with its amount after it. It reads who sent each wallet its first money and answers with how many wallets look linked and what they would get, the three clearest groups with the transactions behind them, and any wallet on the US sanctions list. Linked is a sign, not proof that one person holds the wallets: say it that way, show the transactions, and don't tell the user to leave anybody out on this alone. No links found isn't an all-clear either. It takes about a second a wallet; when it isn't done after about 40 seconds you get a check_id to call again with. For this quick look the list goes to ChainWard's server, isn't published, and is deleted there within a day (https://chainward.ai/privacy). Free, five lists a day. Don't cut a longer list into pieces: links between them would be missed. For a longer list, or a check that goes further, the user can ask ChainWard, and the first check is free: https://chainward.ai/#ask. For a single address, use check_counterparty. " +
+        `${NOT_FOR} ${NO_SEAL}`,
       inputSchema: {
         list: z
           .string()
@@ -462,14 +495,15 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Rug check a Base token',
       description:
-        "Before buying a token on Base, get ChainWard's rug check: a verdict (hold / review / no_flags), the one reason it rests on, and the launch facts it read from the chain: the launch transaction and the wallet that launched it, whether that wallet sent out its launch tokens, mints after launch, whether it pulled the liquidity it added to the token's pool, supply still vesting to it, and the launch wallet's sanctions status, age at launch and first funder. On Hold, don't buy and quote the reason; on Review, ask the user. No flags means none of the checks matched, not a guarantee: there is no honeypot or sell simulation and no holder-concentration check. Free here, up to 20 fresh checks an hour (repeat answers are cached); for volume, the paid route is GET https://api.chainward.ai/api/risk/rugcheck?address=0x… at $0.02 a call over x402. For a wallet rather than a token, use check_counterparty.",
+        "Before buying a token on Base, get ChainWard's rug check: a verdict (hold / review / no_flags), the one reason it rests on, and the launch facts it read from the chain: the launch transaction and the wallet that launched it, whether that wallet sent out its launch tokens, mints after launch, whether it pulled the liquidity it added to the token's pool, supply still vesting to it, and the launch wallet's sanctions status, age at launch and first funder. On Hold, don't buy and quote the reason; on Review, ask the user. No flags means none of the checks matched, not a guarantee: there is no honeypot or sell simulation and no holder-concentration check. Free here, up to 20 fresh checks an hour (repeat answers are cached); for volume, the paid route is GET https://api.chainward.ai/api/risk/rugcheck?address=0x… at $0.02 a call over x402. For a wallet rather than a token, use check_counterparty. " +
+        `${NO_SEAL} ${STRANGERS_WORDS}`,
       inputSchema: { address: walletSchema.describe('The token contract address on Base') },
       annotations: READ_ONLY,
     },
     async ({ address }) => {
       try {
-        const data = await client.get<{ flags?: string[] }>(`/api/risk/token-report/${address}`);
-        const notToken = data?.flags?.find((f) => f === 'not_a_token' || f === 'not_a_contract');
+        const data = tokenAnswer(await client.get<TokenReport>(`/api/risk/token-report/${address}`));
+        const notToken = data.flags?.find((f) => f === 'not_a_token' || f === 'not_a_contract');
         if (notToken) {
           return asTextContent(
             `${JSON.stringify(data, null, 2)}\n\n${address} is not a token on Base (${notToken}). To check a wallet before paying it, use check_counterparty.`,
