@@ -225,6 +225,57 @@ export async function traceWallets(
   return new Map(wallets.map((w, i) => [w, trails[i]!]));
 }
 
+async function firstHop(wallet: string, kind: FundingKind, source: Pick<ScreenFundingSource, 'firstFunding'>): Promise<ScreenTrail> {
+  try {
+    const funding = await source.firstFunding(kind, wallet);
+    if (!funding) return { kind, hops: [], stop: 'no_funding' };
+    const from = funding.from.toLowerCase();
+    const stop = from === ZERO_ADDRESS ? 'mint' : from === wallet ? 'cycle' : 'max_hops';
+    return { kind, hops: [{ from, tx: funding.hash.toLowerCase(), block: funding.block }], stop };
+  } catch {
+    return { kind, hops: [], stop: 'not_traced' };
+  }
+}
+
+/**
+ * Only the wallets' own first funders, for a quick look. It finds the groups traceWallets
+ * finds with maxHops 1, in far fewer lookups: a funder that shares neither a second listed
+ * wallet nor a transaction links nobody, so only the others are checked for being a service.
+ */
+export async function traceFirstFunders(
+  wallets: string[],
+  source: ScreenFundingSource,
+  opts: { concurrency?: number; onWallet?: (done: number) => void } = {},
+): Promise<Map<string, ScreenTrail[]>> {
+  const memo = memoSource(source);
+  const listed = new Set(wallets);
+  const concurrency = opts.concurrency ?? SCREEN_CONCURRENCY;
+  let done = 0;
+  const both = await mapLimit(wallets, concurrency, async (w) => {
+    const trails = [await firstHop(w, 'native', memo), await firstHop(w, 'stable', memo)];
+    opts.onWallet?.(++done);
+    return trails;
+  });
+
+  // What findLinks joins wallets on: the funder, and the transaction, which can hold payments of several senders.
+  const joints = (t: ScreenTrail) => t.hops.flatMap((h) => [h.from, h.tx].map((node) => `${t.kind}:${node}`));
+  const behind = new Map<string, number>();
+  for (const joint of both.flat().flatMap(joints)) behind.set(joint, (behind.get(joint) ?? 0) + 1);
+  const canLink = both.flat().filter((t) => t.stop === 'max_hops' && (listed.has(t.hops[0]!.from) || joints(t).some((j) => behind.get(j)! > 1)));
+  await mapLimit(canLink, concurrency, async (t) => {
+    const hop = t.hops[0]!;
+    try {
+      const why = await leftOut(hop, memo, listed.has(hop.from));
+      if (why) hop.leftOut = why;
+      t.stop = why ? 'left_out' : listed.has(hop.from) ? 'listed' : 'max_hops';
+    } catch {
+      hop.unchecked = true;
+      t.stop = 'not_traced';
+    }
+  });
+  return new Map(wallets.map((w, i) => [w, both[i]!]));
+}
+
 /** One transaction of a sender we don't group on that was the first funding of two or more listed wallets, and paid nobody else. */
 export interface BatchByHand {
   tx: string;
