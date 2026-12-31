@@ -17,6 +17,8 @@ export interface WatchNode {
   senders: number;
   /** The least time between two calls it puts up with, when that is more than QUICK_GAP_MS. */
   gapMs?: number;
+  /** So slow that it is only asked when none of the others can answer. */
+  spare?: boolean;
 }
 
 /** A copy of your own that ends some days back: eth_blockNumber is its last block, and it refuses what it doesn't hold. It may leave out transfers of nothing. */
@@ -35,7 +37,7 @@ const RATE_SAMPLE_BLOCKS = 600;
 /** Gap between calls to one node: short at first, longer once a catch-up has asked it this often in ten minutes. Tenderly refused after 1,883 calls at 6 a second (2026-12-29). */
 export const QUICK_GAP_MS = 200;
 export const SLOW_GAP_MS = 600;
-export const QUICK_CALLS = 60;
+export const QUICK_CALLS = 200;
 const RECENT_MS = 600_000;
 /** A node that says "too many requests" is left alone this long, twice as long each time it says so again. */
 const REST_MS = 60_000;
@@ -47,6 +49,8 @@ const RPC_TIMEOUT_MS = 20_000;
 /** Block ranges read at the same time. */
 const READ_AT_ONCE = 3;
 const MIN_SPAN = 50;
+/** Blocks in the first look at an address. */
+const FIRST_LOOK = 200;
 /** A timeout on a range wider than this may be the range's fault. */
 const TIMEOUT_SPAN = 1_000;
 /** The start of a delegated wallet's code (EIP-7702): still a person's wallet, not a contract. */
@@ -58,8 +62,8 @@ interface Filter {
   tokens: string[];
   /** Paid by one of these. */
   senders?: string[];
-  /** Paid to this address. */
-  to?: string;
+  /** Paid to one of these. */
+  to?: string[];
 }
 
 const hex = (n: number): string => `0x${n.toString(16)}`;
@@ -69,17 +73,6 @@ const tooWide = (err: unknown): boolean => isBlockRangeCapMessage(messageOf(err)
 const timedOut = (err: unknown): boolean => /timed? ?out/i.test(messageOf(err));
 const refused = (err: unknown): boolean => !tooWide(err) && /\b429\b|rate.?limit|request limit|too many requests|capacity/i.test(messageOf(err));
 const fromTopic = (topic: string): string => `0x${topic.slice(-40).toLowerCase()}`;
-
-/** A small range first, then wider ones: a busy address shows that it is one in the first few hundred blocks. */
-export function growing(from: number, to: number, widest: number): LogChunk[] {
-  const chunks: LogChunk[] = [];
-  for (let start = from, size = Math.min(200, widest); start <= to; ) {
-    chunks.push({ from: start, to: Math.min(to, start + size - 1) });
-    start += size;
-    size = Math.min(widest, size * 3);
-  }
-  return chunks;
-}
 
 export interface Tip {
   /** The newest block old enough to read, and its time. */
@@ -97,8 +90,11 @@ export interface WatchSource {
   token(address: string): Promise<WatchToken>;
   /** What the listed wallets sent, oldest first. Throws rather than leave a hole. */
   sentBy(wallets: string[], tokens: WatchToken[], from: number, to: number): Promise<WatchTransfer[]>;
-  /** Looks from a margin of seconds before the first payment to the same after the last, but not past `end`. */
-  destination(g: Gathering, listed: ReadonlySet<string>, tokens: WatchToken[], marginSec: number, end: number): Promise<Destination>;
+  /**
+   * Who else paid these addresses, from a margin of seconds before the first payment to the same after the
+   * last, but not past `end`. `theirs` are the listed wallets and their go-betweens. All in one pass.
+   */
+  destinations(gatherings: Gathering[], theirs: ReadonlySet<string>, tokens: WatchToken[], marginSec: number, end: number): Promise<Destination[]>;
   /** Calls made so far, by node. */
   calls(): Record<string, number>;
 }
@@ -158,7 +154,7 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
     let last: unknown;
     for (let round = 0; round < ROUNDS; round++) {
       const awake = nodes.filter((n) => n.restUntil <= now());
-      for (const node of (awake.length > 0 ? awake : [...nodes]).sort((a, b) => load(a) - load(b))) {
+      for (const node of (awake.length > 0 ? awake : [...nodes]).sort((a, b) => Number(a.spare ?? false) - Number(b.spare ?? false) || load(a) - load(b))) {
         try {
           return await task(node);
         } catch (err) {
@@ -174,7 +170,7 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
 
   /** One range from one node, in halves when it finds the range too wide. */
   async function range(node: Node, chunk: LogChunk, f: Filter): Promise<WatchLog[]> {
-    const topics = [TRANSFER_TOPIC, f.senders?.map(addressTopic) ?? null, ...(f.to ? [addressTopic(f.to)] : [])];
+    const topics = [TRANSFER_TOPIC, f.senders?.map(addressTopic) ?? null, ...(f.to ? [f.to.map(addressTopic)] : [])];
     try {
       const res = await call<WatchLog[]>(node, 'eth_getLogs', [{ fromBlock: hex(chunk.from), toBlock: hex(chunk.to), address: f.tokens, topics }]);
       if (!Array.isArray(res)) throw new Error('eth_getLogs: not a list');
@@ -253,10 +249,10 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
     return [...(has.length > 0 ? await old() : []), ...(rest.length > 0 ? await inSteps(chunk, { ...f, tokens: rest }) : [])];
   }
 
-  /** Cuts a range where the history copy ends: wide steps before it, the live nodes' steps after. */
-  const steps = (from: number, to: number, held: number, cut: (from: number, to: number, size: number) => LogChunk[]): LogChunk[] => [
-    ...(from <= held ? cut(from, Math.min(to, held), history!.logChunkBlocks) : []),
-    ...(to > held ? cut(Math.max(from, held + 1), to, widest) : []),
+  /** Newest first, cut where the history copy ends: wide steps before it, the live nodes' steps after. */
+  const steps = (from: number, to: number, held: number): LogChunk[] => [
+    ...(to > held ? planLogChunks(Math.max(from, held + 1), to, widest) : []),
+    ...(from <= held ? planLogChunks(from, Math.min(to, held), history!.logChunkBlocks) : []),
   ];
 
   const times = new Map<number, Promise<number>>();
@@ -325,7 +321,7 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
     async sentBy(wallets, tokens, from, to) {
       const f: Filter = { tokens: tokens.map((t) => t.address), senders: wallets };
       const held = await heldUntil();
-      const chunks = steps(from, to, held, (a, b, size) => planLogChunks(a, b, size).reverse());
+      const chunks = steps(from, to, held).reverse();
       const out: WatchTransfer[] = [];
       for (let i = 0; i < chunks.length; i += READ_AT_ONCE) {
         for (const l of (await Promise.all(chunks.slice(i, i + READ_AT_ONCE).map((c) => logs(c, f, held)))).flat()) {
@@ -343,20 +339,33 @@ export function payoutWatchSource(opts: WatchSourceOptions): WatchSource {
       }
       return out;
     },
-    async destination(g, listed, tokens, marginSec, end) {
-      const others = new Set<string>();
-      const [first, last] = [g.transfers[0]!.block, g.transfers.at(-1)!.block];
-      const margin = Math.ceil(marginSec / (await secondsPerBlock(last)));
-      const [from, to] = [Math.max(1, first - margin), Math.min(end, last + margin)];
+    async destinations(gatherings, theirs, tokens, marginSec, end) {
+      if (gatherings.length === 0) return [];
+      const margin = Math.ceil(marginSec / (await secondsPerBlock(gatherings[0]!.transfers.at(-1)!.block)));
+      const looks = gatherings.map((g) => {
+        const [first, last] = [g.transfers[0]!.block, g.transfers.at(-1)!.block];
+        return { to: g.to, enough: g.wallets.length, first, from: Math.max(1, first - margin), until: Math.min(end, last + margin), others: new Set<string>() };
+      });
       const held = await heldUntil();
-      for (const chunk of [...steps(first, to, held, growing), ...steps(from, first - 1, held, growing)]) {
-        const paid = (await logs(chunk, { tokens: tokens.map((t) => t.address), to: g.to }, held)).map((l) => ({ from: fromTopic(l.topics[1]!), token: l.address.toLowerCase(), raw: BigInt(l.data).toString() }));
+      const look = async (chunk: LogChunk): Promise<void> => {
+        const open = looks.filter((x) => x.others.size < x.enough && x.from <= chunk.to && x.until >= chunk.from);
+        if (open.length === 0) return;
+        const found = await logs(chunk, { tokens: tokens.map((t) => t.address), to: [...new Set(open.map((x) => x.to))] }, held);
+        const paid = found.map((l) => ({ from: fromTopic(l.topics[1]!), to: fromTopic(l.topics[2]!), block: Number(BigInt(l.blockNumber)), token: l.address.toLowerCase(), raw: BigInt(l.data).toString() }));
         // Scammers send dust to any address that was just paid: no sign that other people use it.
-        for (const { from: sender } of countable(paid, tokens)) if (!listed.has(sender)) others.add(sender);
-        if (others.size >= g.wallets.length) break;
-      }
-      const code = await ask<string>('eth_getCode', [g.to, 'latest']);
-      return { isContract: code !== '0x' && !code.startsWith(DELEGATED), otherSenders: others.size };
+        for (const p of countable(paid, tokens)) {
+          if (theirs.has(p.from)) continue;
+          for (const x of open) if (x.to === p.to && p.block >= x.from && p.block <= x.until) x.others.add(p.from);
+        }
+      };
+      // A busy address shows that it is one in its first blocks, and is not asked about again.
+      for (const x of looks) await look({ from: x.first, to: Math.min(x.until, x.first + FIRST_LOOK - 1) });
+      const [low, start, high] = [Math.min(...looks.map((x) => x.from)), Math.min(...looks.map((x) => x.first)), Math.max(...looks.map((x) => x.until))];
+      const chunks = [...steps(start, high, held).reverse(), ...steps(low, start - 1, held)];
+      for (let i = 0; i < chunks.length; i += READ_AT_ONCE) await Promise.all(chunks.slice(i, i + READ_AT_ONCE).map(look));
+      const codes = new Map<string, string>();
+      for (const { to } of looks) if (!codes.has(to)) codes.set(to, await ask<string>('eth_getCode', [to, 'latest']));
+      return looks.map((x) => ({ isContract: codes.get(x.to) !== '0x' && !codes.get(x.to)!.startsWith(DELEGATED), otherSenders: x.others.size }));
     },
   };
 }

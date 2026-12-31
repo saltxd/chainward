@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSFER_TOPIC, addressTopic } from '../src/data-fetch.js';
-import { QUICK_GAP_MS, SLOW_GAP_MS, STALE_HEAD_SEC, TIP_LAG_SEC, growing, payoutWatchSource } from '../src/payout-watch-sources.js';
+import { QUICK_GAP_MS, SLOW_GAP_MS, STALE_HEAD_SEC, TIP_LAG_SEC, payoutWatchSource } from '../src/payout-watch-sources.js';
 import type { WatchToken } from '../src/payout-watch.js';
 
 const a = (n: number) => `0x${n.toString(16).padStart(40, '0')}`;
@@ -137,6 +137,31 @@ describe('free nodes that give out', () => {
     expect(Math.min(calls['one.test']!, calls['two.test']!)).toBeGreaterThan(150);
   });
 
+  it('asks a spare node only when no other can answer', async () => {
+    const urls: string[] = [];
+    let up = true;
+    const rpcCall = async (url: string, method: string) => {
+      if (method === 'eth_blockNumber') return hex(400_000);
+      urls.push(url);
+      if (!up && url.includes('main')) throw new Error('429');
+      return [];
+    };
+    let clock = 0;
+    const source = payoutWatchSource({
+      nodes: [{ url: 'https://spare.test', logChunkBlocks: 1_000, senders: 1_000, spare: true }, { url: 'https://main.test', logChunkBlocks: 1_000, senders: 1_000 }],
+      rpcCall,
+      now: () => clock,
+      pause: async (ms) => {
+        clock += ms;
+      },
+    });
+    await source.sentBy([a(1)], [USDC], 1, 300_000);
+    expect(new Set(urls)).toEqual(new Set(['https://main.test']));
+    up = false;
+    await source.sentBy([a(1)], [USDC], 1, 3_000);
+    expect(urls.filter((u) => u.includes('spare'))).toHaveLength(3);
+  });
+
   it('never takes "nothing" from a node that has not got that far', async () => {
     const pays = [{ from: a(1), to: a(9), block: 9_500 }];
     const { source, logs } = chain(pays, { reached: (url) => (url.includes('one') ? 9_000 : 100_000) });
@@ -146,9 +171,9 @@ describe('free nodes that give out', () => {
   });
 
   it('asks slowly once a catch-up gets long, and quickly when it is short', async () => {
-    const { source, logs } = chain([], { head: 400_000 });
-    await source.sentBy([a(1)], [USDC], 1, 400_000);
-    expect(logs()).toHaveLength(400);
+    const { source, logs } = chain([], { head: 1_200_000 });
+    await source.sentBy([a(1)], [USDC], 1, 1_200_000);
+    expect(logs()).toHaveLength(1_200);
     for (const node of ['one', 'two']) {
       const at = logs().filter((x) => x.url.includes(node)).map((x) => x.at).sort((x, y) => x - y);
       expect(at.length / ((at.at(-1)! - at[0]!) / 60_000), node).toBeLessThan(150);
@@ -219,7 +244,7 @@ describe('a copy of old blocks', () => {
   it('also says who else paid an address', async () => {
     const others = [59_000, 59_500, 60_500].map((block, i) => ({ from: a(60 + i), to: a(9), block }));
     const { source, logs } = chain(others, { heldUntil: 60_000 });
-    expect((await source.destination(gathering(59_800, 60_200), new Set(), [USDC], 3_600, 90_000)).otherSenders).toBe(3);
+    expect((await source.destinations([gathering(59_800, 60_200)], new Set(), [USDC], 3_600, 90_000))[0]!.otherSenders).toBe(3);
     expect(logs().filter((x) => x.url !== OLD).every((x) => x.from > 60_000)).toBe(true);
   });
 });
@@ -287,7 +312,7 @@ it('counts the others who paid an address, each once, and leaves the listed wall
   const pays = [1, 2, 50, 51, 51].map((from, i) => ({ from: a(from), to: a(9), block: i + 1 }));
   const g = gathering(3, 4);
   const listed = new Set([1, 2, 3, 4, 5].map(a));
-  const ask = (code?: string) => chain(pays, { code }).source.destination(g, listed, [USDC], 60, 100);
+  const ask = (code?: string) => chain(pays, { code }).source.destinations([g], listed, [USDC], 60, 100).then((d) => d[0]!);
   expect(await ask()).toEqual({ isContract: false, otherSenders: 2 });
   expect((await ask('0x6080')).isContract).toBe(true);
   // A wallet that delegates to code (EIP-7702) is still a person's wallet.
@@ -298,12 +323,12 @@ it('does not take the dust scammers send to a wallet that was just paid for othe
   // AX1, 2026-12-24: 12 of the 13 "others" who paid the wallet that six winners had emptied into sent $0.00001 to $0.00009.
   const dust = Array.from({ length: 12 }, (_, i) => ({ from: a(100 + i), to: a(9), block: 5_000 + i, raw: 10 + i }));
   const { source } = chain([...dust, { from: a(200), to: a(9), block: 5_001 }]);
-  expect((await source.destination(gathering(5_000, 5_010), new Set(), [USDC], 3_600, 90_000)).otherSenders).toBe(1);
+  expect((await source.destinations([gathering(5_000, 5_010)], new Set(), [USDC], 3_600, 90_000))[0]!.otherSenders).toBe(1);
 });
 
 it('looks an hour to each side of the payments, not past the end, and not at other hours', async () => {
   const others = [8_199, 8_200, 10_000, 11_800, 11_801].map((block, i) => ({ from: a(60 + i), to: a(9), block }));
-  const look = (end: number) => chain(others).source.destination(gathering(10_000, 10_000), new Set(), [USDC], 3_600, end);
+  const look = (end: number) => chain(others).source.destinations([gathering(10_000, 10_000)], new Set(), [USDC], 3_600, end).then((d) => d[0]!);
   expect((await look(100_000)).otherSenders).toBe(3);
   expect((await look(10_500)).otherSenders).toBe(2);
 });
@@ -311,14 +336,19 @@ it('looks an hour to each side of the payments, not past the end, and not at oth
 it('stops at the first slice of a busy address', async () => {
   const busy = Array.from({ length: 50 }, (_, i) => ({ from: a(100 + i), to: a(9), block: 5_000 + i }));
   const { source, logs } = chain(busy);
-  expect((await source.destination(gathering(5_000, 9_000), new Set(), [USDC], 3_600, 90_000)).otherSenders).toBe(50);
+  expect((await source.destinations([gathering(5_000, 9_000)], new Set(), [USDC], 3_600, 90_000))[0]!.otherSenders).toBe(50);
   expect(logs()).toHaveLength(1);
 });
 
-it('covers every block once with ranges that grow to the widest', () => {
-  const ranges = growing(10, 5_000, 1_000);
-  expect(ranges.map((x) => x.to - x.from + 1)).toEqual([200, 600, 1_000, 1_000, 1_000, 1_000, 191]);
-  ranges.slice(1).forEach((x, i) => expect(x.from).toBe(ranges[i]!.to + 1));
-  expect([ranges[0]!.from, ranges.at(-1)!.to]).toEqual([10, 5_000]);
-  expect(growing(10, 9, 1_000)).toEqual([]);
+it('checks several addresses in one pass, each in its own hours', async () => {
+  const [one, two] = [gathering(20_000, 20_010), { ...gathering(24_000, 24_010), to: a(8) }];
+  // An hour is 1,800 blocks: 21,900 is too late for the first address and too early for the second.
+  const pays = [19_000, 21_000, 21_900].map((block, i) => ({ from: a(60 + i), to: a(9), block })).concat([21_900, 25_000].map((block, i) => ({ from: a(70 + i), to: a(8), block })));
+  const { source, logs } = chain(pays);
+  expect((await source.destinations([one, two], new Set(), [USDC], 3_600, 90_000)).map((d) => d.otherSenders)).toEqual([2, 1]);
+  const both = logs().length;
+  const alone = chain(pays);
+  await alone.source.destinations([one], new Set(), [USDC], 3_600, 90_000);
+  expect(both).toBeLessThan(2 * alone.logs().length + 3);
+  expect(await source.destinations([], new Set(), [USDC], 3_600, 90_000)).toEqual([]);
 });
