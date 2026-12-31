@@ -21,8 +21,10 @@ describe('the wheel of trades', () => {
     places.forEach(([x, y], i) => {
       const r = radii[i]!;
       expect(Math.min(x - r, y - r, f.width - x - r, f.height - y - r)).toBeGreaterThan(0);
-      for (let k = i + 1; k < places.length; k += 1) expect(apart(places[i]!, places[k]!), `${i + 1} and ${k + 1}`).toBeGreaterThan(r + radii[k]!);
     });
+    // One comparison for all 190,000 pairs: one each took a busy CI machine more than 5 s.
+    const touching = places.flatMap((p, i) => places.slice(i + 1).flatMap((q, j) => (apart(p, q) > radii[i]! + radii[i + 1 + j]! ? [] : [`${i + 1} and ${i + j + 2}`])));
+    expect(touching).toEqual([]);
   });
 
   it.each(shapes)('draws every dollar to one scale, %s', (_name, f) => {
@@ -61,10 +63,9 @@ describe('the traders', () => {
     expect(d.threads.match(/M/g)).toHaveLength(3);
     const all = [...paid, ...loose];
     const width = shape === 'wide' ? 5.4 : 3.7;
-    all.forEach((at, i) => {
-      expect(Math.min(at[0], at[1], d.width - at[0], d.height - at[1])).toBeGreaterThan(width / 2);
-      for (let k = i + 1; k < all.length; k += 1) expect(apart(at, all[k]!), `${i} and ${k}`).toBeGreaterThan(width);
-    });
+    for (const at of all) expect(Math.min(at[0], at[1], d.width - at[0], d.height - at[1])).toBeGreaterThan(width / 2);
+    const touching = all.flatMap((p, i) => all.slice(i + 1).flatMap((q, j) => (apart(p, q) > width ? [] : [`${i} and ${i + 1 + j}`])));
+    expect(touching).toEqual([]);
   });
 });
 
