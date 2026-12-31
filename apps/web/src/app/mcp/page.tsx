@@ -29,7 +29,7 @@ export const metadata = {
 
 const TOOLS = [
   { name: 'check_counterparty', desc: "Before paying 0x…: Pay or Hold with the one reason, the flags behind it, and the EAS attestation on Base when ChainWard has published one. When there is too little to judge it says Inactive, No track record, Couldn't check or Payer hidden. A report over a day old is checked again first. chain: 'bsc' checks a BNB Chain address. On-chain behavior only; Pay isn't a guarantee." },
-  { name: 'check_payout_list', desc: "Before paying a list of wallets (rewards, an airdrop, contest winners): a quick look at which of them look linked, with the transactions to check. 2 to 100 wallets on Base or BNB Chain, five lists a day, free. It reads only who sent each wallet its first money, so no link found isn't an all-clear." },
+  { name: 'check_payout_list', desc: "Before paying a list of wallets (rewards, an airdrop, contest winners): a quick look at which of them look linked, with the transactions to check. 2 to 100 wallets on Base or BNB Chain, five lists a day, free. People who use it on claude.ai share those five. It reads only who sent each wallet its first money, so no link found isn't an all-clear." },
   { name: 'lookup_agent', desc: 'Is 0x… a known AI agent? Returns its label, framework, its ACP profile (its listing on Virtuals’ agent marketplace) and related decodes. Fast.' },
   { name: 'get_agent_profile', desc: '24h/7d stats, hourly balance history, daily gas, 20 most recent transactions, matching decodes.' },
   { name: 'get_agent_economics', desc: 'Lifetime ACP revenue, aGDP (Virtuals’ total of the value that passed through an agent’s jobs, trading volume included), jobs and success rate; 30-day on-chain revenue, gas, profit and loss, and gas efficiency.' },
