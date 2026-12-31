@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { AskForm } from '../_home/ask-form';
 import { PressShell, Masthead, Colophon } from '@/components/press';
 import { AskTerms, PrivateNote, RecentFindings } from '@/components/press/Proof';
-import { FULL_CHECK_PRICE, FULL_CHECK_TERMS, X_HANDLE, X_URL } from '@/lib/siteCopy';
+import { FULL_CHECK_PRICE, FULL_CHECK_TERMS, LIST_LIMIT, X_HANDLE, X_URL } from '@/lib/siteCopy';
 import { bankr } from '@/cases/bankr-season-2';
 import { SamplePage } from './sample-page';
 
@@ -81,8 +81,8 @@ export default function ScreenPage() {
                 <strong>Free the first time, within 48 hours of your list:</strong> a page like the Bankr one above, made
                 from your list. We always check which wallets were first funded by the same wallet. We add links by timing,
                 or by where the money ends up, when we can. The Bankr list was also read by hand and checked a second time, so
-                yours can be shorter. It doesn&apos;t cover the sanctions list. A very long list can take longer, and we tell
-                you first.
+                yours can be shorter. It doesn&apos;t cover the sanctions list. It is for up to {LIST_LIMIT}. A longer list?
+                Ask us first.
               </p>
               <p>
                 <strong>The full check, {FULL_CHECK_PRICE}:</strong> a file with every wallet and its group, such as wallets
@@ -92,7 +92,7 @@ export default function ScreenPage() {
 
               <h2>Price</h2>
               <p>
-                The first check of your first list is free. The full check is {FULL_CHECK_TERMS}, paid on delivery,
+                The first check of your first list is free, for up to {LIST_LIMIT}. The full check is {FULL_CHECK_TERMS}, paid on delivery,
                 in USDC on Base (or USDT or USDC on BNB Chain) to the ChainWard treasury. A bigger list or another
                 chain? Ask us first. It is never a cut of the payout. No account, no subscription.
               </p>

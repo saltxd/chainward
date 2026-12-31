@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { LIST_LIMIT } from '@/lib/siteCopy';
 import { track } from '@/lib/track';
 import { ADDRESS_RE, carryAddress } from '../_check/carry';
 import { CONTACT_EMAIL, invitedProgram, readContact, sendAsk, type Network } from './ask';
@@ -126,7 +127,7 @@ export function AskForm({ placement }: { placement: 'hero' | 'close' | 'screen' 
         <p>
           The answer goes to {asked.shown}. Have the payout list ready? Send it to{' '}
           <a href={`mailto:${CONTACT_EMAIL}?subject=Payout%20list`}>{CONTACT_EMAIL}</a>, one wallet per line, and
-          you&apos;ll have the result within 48 hours. A very long list can take longer, and we tell you first.
+          you&apos;ll have the result within 48 hours. More than {LIST_LIMIT}? Ask us first.
         </p>
       </div>
     );

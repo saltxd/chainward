@@ -24,9 +24,12 @@ export const HOME_SEARCH_TITLE = 'Sybil check for airdrops, points and contest p
 export const HOME_DESCRIPTION =
   'At one project, 18,862 of 19,900 wallets were paying each other. Before you pay out an airdrop, points or contest prizes, we find how many wallets on your list are linked (sybils), and what ties them. The first check is free.';
 
+/** The longest list a check takes without asking first, the free one and the full one. */
+export const LIST_LIMIT = '1,000 wallets';
+
 /** What the full check of a payout list costs, in the same words everywhere. */
 export const FULL_CHECK_PRICE = '$125';
-export const FULL_CHECK_TERMS = `${FULL_CHECK_PRICE} for one list of up to 1,000 wallets on Base or BNB Chain`;
+export const FULL_CHECK_TERMS = `${FULL_CHECK_PRICE} for one list of up to ${LIST_LIMIT} on Base or BNB Chain`;
 
 /** Rendered by `pnpm --filter @chainward/web og:render home`. A new picture needs a new name: X keeps the old one. */
 export const HOME_OG_IMAGE = {
