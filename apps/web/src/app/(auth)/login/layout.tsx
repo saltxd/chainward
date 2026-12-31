@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Sign in',
+  title: 'Connect wallet',
   description:
-    'Sign in to ChainWard with your wallet, no email or password. Watch your AI agent wallets on Base, with alerts.',
+    'Connect your wallet to ChainWard, no email or password. Watch your AI agent wallets on Base, with alerts.',
   robots: { index: false, follow: false },
 };
 
@@ -28,7 +28,7 @@ export default function LoginLayout({ children }: { children: React.ReactNode })
           }}
         >
           <strong style={{ color: 'var(--ink)' }}>JavaScript required.</strong>{' '}
-          ChainWard signs you in with your wallet (no email or password), and
+          ChainWard knows you by your wallet (no email or password), and
           that needs JavaScript enabled and a wallet extension installed.{' '}
           <a href="/docs" style={{ color: 'var(--oxblood)', textDecoration: 'underline' }}>
             Read the docs

@@ -24,12 +24,12 @@ export const HOME_SEARCH_TITLE = 'Sybil check for airdrops, points and contest p
 export const HOME_DESCRIPTION =
   'At one project, 18,862 of 19,900 wallets were paying each other. Before you pay out an airdrop, points or contest prizes, we find the linked (sybil) wallets on your list and show you the transactions. The first check is free.';
 
-/** Rendered by `pnpm --filter @chainward/web og:render home`. */
+/** Rendered by `pnpm --filter @chainward/web og:render home`. A new picture needs a new name: X keeps the old one. */
 export const HOME_OG_IMAGE = {
-  url: '/story/og.png',
+  url: '/story/og-home.png',
   width: 1200,
   height: 630,
-  alt: 'How many of your winners are the same person? A queue of identical men in hats, tied together by one red thread.',
+  alt: 'How many of your winners are the same person? 18,862 of 19,900 wallets were paying each other: dots joined into interlocking pink rings on a dark ground.',
 };
 
 /** public/chainward-og-card.png, rendered by `pnpm --filter @chainward/web og:render default`. */

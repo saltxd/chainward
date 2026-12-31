@@ -4,7 +4,8 @@ import { join } from 'node:path';
 /**
  * The share cards' type: Newsreader (display cut for headlines, text cut for
  * reasons) and JetBrains Mono for labels and addresses, the same faces as the
- * public pages. Static TTF instances live in apps/web/assets/og-fonts (OFL,
+ * public pages. The home page's card has the home page's own two, Albert Sans
+ * and Reddit Mono. Static TTF instances live in apps/web/assets/og-fonts (OFL,
  * license in each file's name table); satori can't read woff2 or variable fonts.
  *
  * Paths are literal joins on process.cwd() (apps/web in dev, in the standalone
@@ -16,22 +17,26 @@ export const OG_FONT = {
   display: 'Newsreader Display',
   text: 'Newsreader',
   mono: 'JetBrains Mono',
+  homeText: 'Albert Sans',
+  homeNumber: 'Reddit Mono',
 } as const;
 
 export interface OgFont {
   name: string;
   data: Buffer;
-  weight: 400 | 500 | 700;
+  weight: 300 | 400 | 500 | 700;
   style: 'normal' | 'italic';
 }
 
 async function readFonts(): Promise<OgFont[]> {
-  const [display, displayItalic, text, mono, monoBold] = await Promise.all([
+  const [display, displayItalic, text, mono, monoBold, homeText, homeNumber] = await Promise.all([
     readFile(join(process.cwd(), 'assets', 'og-fonts', 'Newsreader-DisplayMedium.ttf')),
     readFile(join(process.cwd(), 'assets', 'og-fonts', 'Newsreader-DisplayMediumItalic.ttf')),
     readFile(join(process.cwd(), 'assets', 'og-fonts', 'Newsreader-Text.ttf')),
     readFile(join(process.cwd(), 'assets', 'og-fonts', 'JetBrainsMono-Medium.ttf')),
     readFile(join(process.cwd(), 'assets', 'og-fonts', 'JetBrainsMono-Bold.ttf')),
+    readFile(join(process.cwd(), 'assets', 'og-fonts', 'AlbertSans-Light.ttf')),
+    readFile(join(process.cwd(), 'assets', 'og-fonts', 'RedditMono-Light.ttf')),
   ]);
   return [
     { name: OG_FONT.display, data: display, weight: 500, style: 'normal' },
@@ -39,6 +44,8 @@ async function readFonts(): Promise<OgFont[]> {
     { name: OG_FONT.text, data: text, weight: 400, style: 'normal' },
     { name: OG_FONT.mono, data: mono, weight: 500, style: 'normal' },
     { name: OG_FONT.mono, data: monoBold, weight: 700, style: 'normal' },
+    { name: OG_FONT.homeText, data: homeText, weight: 300, style: 'normal' },
+    { name: OG_FONT.homeNumber, data: homeNumber, weight: 300, style: 'normal' },
   ];
 }
 

@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
       { source: '/hyperliquid', destination: '/decodes/degen-claw-on-chain', permanent: true },
       // The wallet check left the home page for its own; the query comes along.
       { source: '/', has: [{ type: 'query', key: 'chain' }], destination: '/check', permanent: true },
+      // Chats that showed the home page before still ask for the picture it had then.
+      { source: '/story/og.png', destination: '/story/og-home.png', permanent: true },
     ];
   },
   async headers() {
@@ -70,7 +72,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // The home page's pictures and films. A changed file needs a new name or a day's wait.
+        // The home page's field and share cards, and the sample PDF. A changed file needs a new name or a day's wait.
         source: '/story/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },

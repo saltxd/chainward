@@ -5,6 +5,7 @@ import './globals.css';
 import '../styles/v2-tokens.css';
 import '../styles/press.css';
 import { Analytics } from '@/components/press/Analytics';
+import { ReaderFont } from '@/components/press/ReaderFont';
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '@/lib/siteCopy';
 
 const jetbrainsMono = JetBrains_Mono({
@@ -17,8 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 // The site's one serif is Newsreader, a screen-tuned news face for headlines and
 // long-form text alike (the opsz axis picks the display cut at headline sizes).
-// It lives in styles/fonts.css. This is the only file of it most pages need.
-const READER_FONT = '/fonts/newsreader-1/basic.woff2';
+// It lives in styles/fonts.css, like the two faces of the home page.
 
 // No canonical (or og:url) here: every page inherits the root metadata, so a
 // canonical set here told Google that each page without its own was the home
@@ -72,7 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`dark scroll-smooth ${jetbrainsMono.variable}`}>
       <head>
-        <link rel="preload" as="font" type="font/woff2" href={READER_FONT} crossOrigin="anonymous" />
+        <ReaderFont />
       </head>
       <body className="min-h-screen antialiased">
         {children}

@@ -94,7 +94,8 @@ Curated data (agent labels, protocol registry) is separated from the open-source
 - **`useApi` hook unwraps `.data`** — the response IS the data array/object, not `{ data, success }`
 - **React hooks must come before early returns** in components
 - **API proxy (not rewrites)** for cookie forwarding — `apps/web/src/app/api/[...path]/route.ts`
-- **Look:** black, bone and one red thread, on every page and in light mode too. Public pages: tokens and shared parts in `apps/web/src/styles/press.css` (`--thread` `#c5212c`, `--oxblood` `#ec6a5e` for red text). Signed-in pages: `styles/v2-tokens.css` + `styles/app.css`. Reader type everywhere; mono only for addresses, hashes and code. The old green `#4ade80` is gone
+- **Look:** black, bone and one red thread, on every page but the home page, and in light mode too. Public pages: tokens and shared parts in `apps/web/src/styles/press.css` (`--thread` `#c5212c`, `--oxblood` `#ec6a5e` for red text). Signed-in pages: `styles/v2-tokens.css` + `styles/app.css`. Reader type everywhere; mono only for addresses, hashes and code. The old green `#4ade80` is gone
+- **Home page look:** its own, all under `.press.deep` in `app/_home/home.css`: blue-black `#0c0c14`, light blue for what leads somewhere, pink for linked wallets, Albert Sans, numbers in Reddit Mono (`scripts/build-homepage-fonts.py`). Its picture is the 19,900 TermiX wallets, drawn with WebGL2 (`app/_home/engine.ts` and the files it names); the server sends the whole story in words, and `data-field="flat"` is the page without the picture. Check it on `next build` + `next start`: in dev mode the site's CSP blocks eval, so nothing hydrates. It has three layouts (`--shape` tall, low, wide), so look at a phone upright, a phone on its side and a laptop
 - **No shadcn** — custom UI components in `apps/web/src/components/ui/`
 - **API auth:** All data routes accept both `Bearer ag_` API keys AND session cookies via `requireApiKeyOrSession()` middleware
 

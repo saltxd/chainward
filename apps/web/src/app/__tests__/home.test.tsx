@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-// Masthead and dateline read the session and node telemetry; not this test's subject.
+// Masthead and footer read the session and node telemetry; not this test's subject.
 vi.mock('@/components/press', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/press')>();
   return {
@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({
 
 import HomePage, { metadata } from '../page';
 import CheckPage from '../check/page';
+import { SAMPLE_SPLIT } from '../screen/sample';
 import { getDecodeBySlug } from '@/lib/decodes';
 import { HOME_DESCRIPTION, HOME_OG_IMAGE } from '@/lib/siteCopy';
 import NotFound from '../not-found';
@@ -41,9 +42,10 @@ function plain(html: string): string {
     .replace(/\s+/g, ' ');
 }
 
-function section(html: string, label: string): string {
-  const start = html.indexOf(`aria-label="${label}"`);
-  return start === -1 ? '' : html.slice(start, html.indexOf('</section>', start));
+/** From the tag that carries `mark` to the end of its section. */
+function section(html: string, mark: string): string {
+  const start = html.indexOf(mark);
+  return start === -1 ? '' : html.slice(html.lastIndexOf('<', start), html.indexOf('</section>', start));
 }
 
 function render() {
@@ -51,14 +53,14 @@ function render() {
   return {
     html,
     text: plain(html),
-    hero: section(html, 'For reward programs'),
-    close: html.slice(html.indexOf('id="ask"')),
+    hero: section(html, 'class="hero"'),
+    close: section(html, 'id="ask"'),
   };
 }
 
 async function renderCheck(chain?: string) {
   const html = renderToStaticMarkup(await CheckPage({ searchParams: Promise.resolve({ chain }) }));
-  return { html, text: plain(html), door: section(html, 'For platforms') };
+  return { html, text: plain(html), door: section(html, 'aria-label="For platforms"') };
 }
 
 // The only sale so far came from a program with a payout and a measured loss to
@@ -68,10 +70,13 @@ describe('home page', () => {
   it('opens with the one question, who it is for, and one field to answer it', () => {
     const { html, hero } = render();
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(hero).toMatch(/<h1[^>]*>How many of your winners are the same person\?<\/h1>/);
-    expect(plain(hero)).toContain('Paying out an airdrop, points or contest prizes?');
+    const question = 'How many of your winners are the same person?';
+    expect(plain(hero.match(/<h1[\s\S]*?<\/h1>/)![0]).trim()).toBe(question);
+    // Its words are animated one by one. Read aloud it stays one sentence.
+    expect(hero).toContain(`aria-label="${question}"`);
+    expect(plain(hero)).toMatch(/Sybil check for airdrops ?, points and contests/);
     // The number that makes a stranger stop, before any scrolling, and in the search result.
-    expect(plain(hero)).toContain('18,862 of the 19,900 wallets were paying each other.');
+    expect(plain(hero)).toContain('18,862 paying each other');
     expect(HOME_DESCRIPTION).toContain('18,862 of 19,900 wallets were paying each other');
     expect(hero).toContain('Who is paying out?');
     expect(hero).toContain('Get a free check');
@@ -79,30 +84,38 @@ describe('home page', () => {
     expect(hero).not.toContain('Where should we write to you?');
   });
 
-  // The number is the claim a stranger doubts, so it can be checked where it is made.
-  it('puts the proof next to the claim and the ask', () => {
-    const { hero } = render();
-    expect(hero).toContain('<a href="/screen#sample">18,862 of the 19,900 wallets were paying each other.</a>');
+  // The number is the claim a stranger doubts, so it leads to the case, and the case to its source.
+  it('leads from the claim to the case and from the case to its source', () => {
+    const { html, hero } = render();
+    expect(hero).toMatch(
+      /<a class="peek-box" href="#case" aria-label="At one project, 18,862 of 19,900 wallets were paying each other\. See it\."/,
+    );
+    const story = section(html, 'id="case"');
+    expect(plain(story)).toContain('18,862 were paying each other.');
+    expect(story).toContain('<a href="/decodes/termix-on-chain">Source</a>');
+    expect(html).toContain('<a href="/screen#sample">See the whole sample</a>');
   });
 
   // A reader took "Your program" for something technical: to many in crypto a program is a smart
-  // contract. The form says project, and says what happens after a name is typed.
+  // contract. The form says project, and the page says what happens after a name is typed.
   it('asks for a project in plain words and says what happens next', () => {
     const { html, hero, close } = render();
     for (const part of [hero, close]) expect(plain(part)).not.toMatch(/\bprogram\b/i);
-    const steps = hero.match(/<ol class="hero-steps"[\s\S]*?<\/ol>/)![0];
-    expect(steps.match(/<li>/g)).toHaveLength(3);
+    const steps = html.match(/<dl class="send"[\s\S]*?<\/dl>/)![0];
+    expect(steps.match(/<dt>/g)).toHaveLength(3);
     // Most payouts can be read from public data, so sending a list is not a condition.
-    expect(plain(steps)).toContain('We read its payouts on the blockchain, or ask for the list.');
+    expect(plain(steps)).toContain("Your project's name is enough. We read its payouts on the blockchain, or ask for the list.");
     // Someone who only wants one wallet looked up has a way out next to the form.
-    expect(hero).toContain('<a href="/check">Check it here</a>');
+    for (const part of [hero, close]) expect(part).toContain('<a href="/check">Check it here</a>');
     expect(plain(html)).not.toMatch(/\bprogram\b/i);
   });
 
   // The people who run airdrops call this a sybil check, and that is what they search for.
   it('uses the word the buyer uses, next to what it means', () => {
     const { hero, text } = render();
-    expect(plain(hero)).toContain('We run a sybil check on your list before the money goes out: which wallets are linked');
+    expect(plain(hero)).toContain(
+      'We check your payout list before the money goes out: which wallets are linked, and the transactions that tie them.',
+    );
     expect(JSON.stringify(metadata.title)).toMatch(/^\{"absolute":"Sybil check for airdrops/);
     expect(HOME_DESCRIPTION).toMatch(/sybil/);
     expect(text).toContain('Is this a sybil check? Yes. A sybil is one person using many wallets');
@@ -113,8 +126,10 @@ describe('home page', () => {
   // The proof on this page is an investigation of a named project. Someone about to type
   // their own project's name has to know that theirs will not be the next one.
   it('says that a project that asks is never written about, before and after the form', () => {
-    const { hero, text } = render();
-    expect(plain(hero)).toContain("We don't publish your project's name, your list or what we find.");
+    const { hero, close, text } = render();
+    for (const part of [hero, close]) {
+      expect(plain(part)).toContain("We don't publish your project's name, your list or what we find.");
+    }
     expect(text).toContain("Will you write about us? No. We don't publish or sell your project's name, your list or what we find.");
     // Tools of other companies see the list while we work, so "never shared" would be wrong.
     expect(text).toContain('The companies whose tools we use are on the privacy page');
@@ -124,20 +139,25 @@ describe('home page', () => {
   // The free part and the paid part, in the same words here and on /screen.
   it('says what is free and how the rest is priced, without a price', () => {
     const { html, text } = render();
-    const give = plain(section(html, 'What you send and what you get'));
-    expect(give).toContain('Free the first time: one page you can forward.');
-    expect(give).toContain('The full check, if you want it: every wallet with its group');
-    expect(give).toContain('Hold the wallets linked by a transfer.');
+    const get = plain(section(html, 'id="get"'));
+    expect(get).toMatch(/You get one page Within 48 hours of the list, one page you can forward: .* Free the first time\./);
+    expect(get).toContain('The full check, if you want it Every wallet with its group');
+    // What the page is for: a call on every wallet, and one of them is always "pay".
+    expect(get).toMatch(/HOLD 5,384 .* LOOK 13,417 .* 611 .* PAY 488 look like ordinary users\. Pay them\./);
     expect(text).toContain('one fixed price, agreed before we start');
     expect(text).toContain('Never a cut of the payout.');
     // The offer comes right after the case, not at the end of the page.
-    expect(html.indexOf('class="give"')).toBeLessThan(html.indexOf('class="often"'));
+    const order = ['id="case"', 'id="loop"', 'id="get"', 'id="often"', 'id="limits"', 'id="ask"'].map((id) => html.indexOf(id));
+    expect(order).toEqual([...order].sort((x, y) => x - y));
   });
 
   // The form is on /screen and under every article too, and most of those readers hold a phone.
   it('stacks the form on narrow screens on every page, not only this one', () => {
     expect(askCss).toMatch(/@media \(max-width: 860px\) \{\s*\.press \.ask-fields \{\s*flex-direction: column/);
-    expect(css).not.toContain('.ask-fields');
+    // The home page's own form: nothing of it may reach the others.
+    const rules = css.match(/[^{}]*\.ask-[a-z-]+[^{}]*\{/g)!.flatMap((rule) => rule.replace(/\/\*[\s\S]*?\*\//g, '').split(/,(?![^(]*\))/));
+    expect(rules.length).toBeGreaterThan(20);
+    for (const rule of rules) expect(rule).toContain('.deep');
   });
 
   it('leads a lost visitor to the payout check first', () => {
@@ -157,7 +177,15 @@ describe('home page', () => {
   // Between the two forms a button follows the reader; it starts hidden, also from the keyboard.
   it('keeps the ask in reach between the forms without adding a stray tab stop', () => {
     const { html } = render();
-    expect(html).toMatch(/<div class="follow follow--home" aria-hidden="true"><a href="#ask" tabindex="-1">/);
+    expect(html).toMatch(/<a class="bar-ask" href="#ask" tabindex="-1" aria-hidden="true">Get a free check<\/a>/);
+  });
+
+  // In crypto nobody signs in: you connect a wallet. Nobody needs one to ask, so it is never the main thing.
+  it('offers to connect a wallet, and says that asking needs none', () => {
+    const { html, text } = render();
+    expect(html).toContain('<a class="bar-wallet" href="/login">Connect wallet</a>');
+    expect(text).not.toMatch(/sign in/i);
+    expect(text).toContain("you don't have to connect a wallet");
   });
 
   // Without JavaScript a plain form would put the visitor's contact in the page's address.
@@ -197,33 +225,44 @@ describe('home page', () => {
     const source = JSON.stringify(decode);
     for (const n of [
       '19,900', '483,738', '18,862', '488', '$2.12', '$28.68', '$27.82', '$27.49',
-      '680', '8,748', '79 cycling wallets', '$2,988.90', '98 seconds', '$49.83', '$74.75',
+      '5,384', '13,417', '86 seconds', '400', '$49.83', '$74.75', '$2,988.90', '98 seconds',
     ]) {
       expect(source).toContain(n);
-      expect(text).toContain(n.replace(' cycling', ''));
+      expect(text).toContain(n);
     }
-    expect(text).toContain('Addresses, not people.');
-    expect(html).toContain('href="/decodes/termix-on-chain"');
+    for (const { wallets } of SAMPLE_SPLIT) expect(text).toContain(wallets);
+    expect(source).toContain('79 cycling wallets');
+    expect(plain(html.slice(html.indexOf('class="ties"')))).toMatch(/79 Same exit Sent \$2,988\.90/);
+    expect(text).toContain('Wallets, not people.');
+  });
+
+  it('draws one dot for about every hundred wallets, in the parts the sheet names', () => {
+    const { html } = render();
+    const dots = (part: number) => html.match(new RegExp(`class="dot-${part}"`, 'g'))!.length;
+    expect([0, 1, 2, 3].map(dots)).toEqual([54, 134, 6, 5]);
   });
 
   // One dramatic case invites "was that just them?". The clean ones are in the count, and nobody is named.
   it('says how often it happens, in pictures that match the words', () => {
     const { html, text } = render();
-    const often = section(html, 'How often it happens');
+    const often = section(html, 'id="often"');
     expect(plain(often)).toContain('That was one project. In December we read 23 more.');
-    expect(often.match(/queue--tied/g)).toHaveLength(15);
-    expect(often.match(/queue--free/g)).toHaveLength(8);
+    expect(often.match(/mark-linked/g)).toHaveLength(15);
+    expect(often.match(/mark-clean/g)).toHaveLength(8);
+    expect(often).toContain('aria-label="23 projects: 15 with linked wallets, 8 with nothing found.');
     expect(plain(often)).toContain('15 had linked wallets on the list.');
     expect(plain(often)).toContain('8 came back with nothing.');
     expect(plain(often)).toContain('this is not a survey');
     expect(text).toContain('It was the answer at 8 of the 23 projects we read in December.');
     // The empty place is the visitor's own project, and leads to the form.
-    expect(often).toMatch(/<a class="queue-ask" href="#ask">.*Yours\?/);
+    expect(often.match(/mark-yours/g)).toHaveLength(1);
+    expect(often).toMatch(/Yours\.<\/strong>.*<a href="#ask">Get a free check<\/a>/);
   });
 
   it('says what a link does and does not prove', () => {
     const { text } = render();
-    expect(text).toContain('Does a link prove it is one person? No.');
+    expect(text).toContain('A link is not a person.');
+    expect(text).toContain('Teams, families and services fund wallets too.');
     expect(text).toContain('not an automatic ban list');
   });
 
@@ -266,41 +305,45 @@ describe('the free check page', () => {
   });
 });
 
-describe('home page pictures and motion', () => {
-  it('is black in light mode too, like its film', () => {
-    expect(render().html).toContain('data-tone="night"');
+describe('home page picture and motion', () => {
+  it('is dark in light mode too, like its picture', () => {
+    expect(render().html).toContain('data-tone="deep"');
   });
 
-  it('hides decoration from screen readers', () => {
+  it('hides decoration from screen readers, and gives every picture words', () => {
     const { html } = render();
-    for (const img of html.match(/<img[^>]*>/g) ?? []) expect(img).toContain('alt=""');
-    for (const cls of ['film', 'cut-film film', 'thread']) {
-      const at = html.indexOf(`class="${cls}"`);
-      expect(at).toBeGreaterThan(-1);
-      expect(html.slice(at, html.indexOf('>', at))).toContain('aria-hidden="true"');
+    for (const cls of ['stage', 'dots', 'peek-down']) expect(html).toMatch(new RegExp(`class="${cls}" aria-hidden="true"`));
+    for (const picture of html.match(/<(canvas|svg)[^>]*>/g)!) expect(picture).toMatch(/aria-label="|aria-hidden="true"/);
+    expect(html).not.toContain('<img');
+  });
+
+  // The field, the pinned case and everything that comes up on scroll are added in the browser.
+  // What the server sends has to be the whole story, also for a browser that adds nothing.
+  it('sends the whole story in words, laid out without the live field', () => {
+    const { html } = render();
+    expect(html).toContain('<div class="home" data-field="flat">');
+    expect(html).not.toContain('data-reveal');
+    const story = plain(section(html, 'id="case"'));
+    for (const words of ['19,900 wallets. From the outside, a hit.', '18,862 were paying each other.', '488 looked like ordinary users.']) {
+      expect(story).toContain(words);
     }
-  });
-
-  // The server sends pictures. Films are added in the browser, and only for
-  // someone who has not asked for less motion or less data.
-  it('sends stills first, never a film', () => {
-    const { html } = render();
-    expect(html).not.toContain('<video');
-    expect(html).toContain('/story/queue.webp');
   });
 
   it('stops its own animations under Reduce Motion', () => {
     const reduce = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(reduce).toMatch(/\.torch \{\s*animation: none/);
-    expect(reduce).toMatch(/\.ask-field \{\s*animation: none/);
+    expect(reduce).toMatch(/\.press\.deep :is\(\*, ::before, ::after\) \{\s*animation: none !important;\s*transition: none !important/);
   });
 
-  it('only names pictures that exist', () => {
+  it('only names files that exist', () => {
     const { html } = render();
-    const named = new Set(html.match(/\/story\/[\w.-]+/g));
-    expect(named.size).toBeGreaterThan(5);
+    const live = readFileSync(join(process.cwd(), 'src/app/_home/live-field.tsx'), 'utf8');
+    const faces = readFileSync(join(process.cwd(), 'src/styles/fonts.css'), 'utf8');
+    const named = new Set([...html.matchAll(/\/fonts\/[\w./-]+/g), ...live.matchAll(/\/story\/[\w.-]+/g)].map((m) => m[0]));
+    expect(named.size).toBe(3);
     for (const path of [...named, HOME_OG_IMAGE.url]) expect(existsSync(join(process.cwd(), 'public', path)), path).toBe(true);
+    // Asked for early and then not used would be a wasted download.
+    for (const path of named) if (path.startsWith('/fonts/')) expect(faces).toContain(`url('${path}')`);
     expect(JSON.stringify(metadata.openGraph)).toContain(HOME_OG_IMAGE.url);
   });
 });

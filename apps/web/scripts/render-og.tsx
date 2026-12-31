@@ -3,7 +3,7 @@
  * /api/.../og routes, so a static PNG and its route never drift apart.
  *
  *   pnpm --filter @chainward/web og:render default          public/chainward-og-card.png
- *   pnpm --filter @chainward/web og:render home             public/story/og.png
+ *   pnpm --filter @chainward/web og:render home             public/story/og-home.png
  *   pnpm --filter @chainward/web og:render screen           public/story/og-screen.png
  *   pnpm --filter @chainward/web og:render decodes [slug…]  public/decodes/<slug>/og.png
  *                                                            (no slugs: every decode that already has one)
@@ -14,6 +14,7 @@
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import type { RiskReport } from '../src/lib/api';
@@ -45,10 +46,21 @@ async function renderDefault(): Promise<void> {
   await renderTo(join(PUBLIC_DIR, 'chainward-og-card.png'), <DefaultCard />, OG_SIZE.default);
 }
 
+/** WhatsApp shows no preview picture over 600 KB. 256 colours bring the card with the photo-like picture well under that. */
+async function slim(path: string): Promise<void> {
+  // Next brings sharp along; it isn't a dependency of ours.
+  const sharp = createRequire(createRequire(import.meta.url).resolve('next/package.json'))('sharp');
+  const png: Buffer = await sharp(await readFile(path)).png({ palette: true, colours: 256, effort: 10 }).toBuffer();
+  await writeFile(path, png);
+  console.log(`[og] slimmed to ${Math.round(png.length / 1024)} KB`);
+}
+
 async function renderHome(): Promise<void> {
-  const picture = await readFile(join(process.cwd(), 'scripts/story/og-queue.jpg'));
+  const picture = await readFile(join(process.cwd(), 'scripts/story/og-rings.jpg'));
   const card = <HomeCard picture={`data:image/jpeg;base64,${picture.toString('base64')}`} />;
-  await renderTo(join(PUBLIC_DIR, 'story', 'og.png'), card, OG_SIZE.default);
+  const path = join(PUBLIC_DIR, 'story', 'og-home.png');
+  await renderTo(path, card, OG_SIZE.default);
+  await slim(path);
 }
 
 /** The table's three answers, cut to what fits a card: "Linked by a transfer", "Linked by timing", "Nothing found". */

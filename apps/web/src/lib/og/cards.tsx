@@ -195,29 +195,45 @@ export function DefaultCard() {
   );
 }
 
-/** The home page's card: its question over its picture (a data URL, 1200x675), black like the page. */
+/**
+ * The home page's card, in the home page's own look: the question, and the rings that 18,862 wallets
+ * fall into. The picture is the page's own (scripts/story/og-rings.jpg).
+ */
 export function HomeCard({ picture }: { picture: string }) {
+  const words = { fontFamily: OG_FONT.homeText, fontWeight: 300 } as const;
   return (
-    <div style={{ display: 'flex', position: 'relative', width: '100%', height: '100%', backgroundColor: '#0a0a0a' }}>
-      <img src={picture} width={1200} height={675} style={{ position: 'absolute', left: 0, top: 24 }} />
+    <div style={{ display: 'flex', position: 'relative', width: '100%', height: '100%', backgroundColor: '#0c0c14' }}>
+      <img alt="" src={picture} width={1200} height={630} style={{ position: 'absolute', left: 0, top: 0 }} />
       <div
         style={{
           display: 'flex',
           position: 'absolute',
-          left: 0,
-          top: 0,
-          width: 1200,
-          height: 330,
-          backgroundImage: 'linear-gradient(#0a0a0a 62%, rgba(10,10,10,0))',
+          width: '100%',
+          height: '100%',
+          backgroundImage: 'linear-gradient(90deg, #0c0c14 48%, rgba(12,12,20,0) 76%)',
         }}
       />
-      <div style={{ display: 'flex', flexDirection: 'column', padding: '40px 60px', color: '#efe6d8' }}>
-        <span style={{ ...HEADLINE, fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>How many of your winners</span>
-        <span style={{ ...HEADLINE, fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>are the same person?</span>
+      <div style={{ ...words, display: 'flex', alignItems: 'center', gap: 14, position: 'absolute', left: 60, top: 50 }}>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+          <path d="M19.2 7.1A8.8 8.8 0 1 0 19.2 16.9" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="20.6" cy="12" r="1.9" fill="#6fb1ff" />
+        </svg>
+        <span style={{ fontSize: 34, color: '#fff' }}>ChainWard</span>
       </div>
-      <span style={{ ...HEADLINE, position: 'absolute', right: 60, top: 156, fontSize: 34, color: '#efe6d8' }}>
-        ChainWard.ai
-      </span>
+      <div style={{ ...words, display: 'flex', flexDirection: 'column', position: 'absolute', left: 58, top: 152 }}>
+        {['How many of', 'your winners are', 'the same person?'].map((line) => (
+          <span key={line} style={{ fontSize: 88, lineHeight: 1.05, letterSpacing: -3, color: '#fff' }}>
+            {line}
+          </span>
+        ))}
+      </div>
+      <div style={{ ...words, display: 'flex', flexDirection: 'column', position: 'absolute', left: 60, top: 476 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', fontSize: 34, color: '#ff8fb7' }}>
+          <span style={{ fontFamily: OG_FONT.homeNumber, letterSpacing: -1.5 }}>18,862</span>
+          <span style={{ marginLeft: 10 }}>of 19,900 wallets</span>
+        </div>
+        <span style={{ fontSize: 34, color: '#ff8fb7' }}>were paying each other.</span>
+      </div>
     </div>
   );
 }

@@ -13,7 +13,7 @@ describe('FREE_WALLET_LIMIT', () => {
 describe('LOGIN_PITCH', () => {
   it('says what signing in gets you, with the real limit', () => {
     expect(LOGIN_PITCH).toBe(
-      `Sign in to watch up to ${TIER_LIMITS.free.agentLimit} Base wallets: their transactions, balances, and alerts on Discord or a webhook. Free. No email, no password.`,
+      `Watch up to ${TIER_LIMITS.free.agentLimit} Base wallets: their transactions, balances, and alerts on Discord or a webhook. Free. No email, no password.`,
     );
   });
 });

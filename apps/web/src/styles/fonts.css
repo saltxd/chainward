@@ -85,6 +85,45 @@
   size-adjust: 105.48%;
 }
 
+/*
+ * The home page's faces: Albert Sans for words and Reddit Mono for numbers (both SIL Open Font License,
+ * OFL.txt beside each file), cut by scripts/build-homepage-fonts.py. A page that doesn't use them doesn't fetch them.
+ */
+@font-face {
+  font-family: 'Albert Sans';
+  font-style: normal;
+  font-weight: 200 500;
+  font-display: swap;
+  src: url('/fonts/albert-sans-1/latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Reddit Mono';
+  font-style: normal;
+  font-weight: 200 500;
+  font-display: swap;
+  src: url('/fonts/reddit-mono-1/latin.woff2') format('woff2');
+}
+
+/* Arial and Courier New at their sizes. */
+@font-face {
+  font-family: 'Albert Sans Fallback';
+  src: local('Arial');
+  ascent-override: 91.01%;
+  descent-override: 23.95%;
+  line-gap-override: 0%;
+  size-adjust: 104.38%;
+}
+
+@font-face {
+  font-family: 'Reddit Mono Fallback';
+  src: local('Courier New');
+  ascent-override: 107.73%;
+  descent-override: 30.84%;
+  line-gap-override: 0%;
+  size-adjust: 93.73%;
+}
+
 :root {
   --font-reader: 'Newsreader', 'Newsreader Fallback';
 }
