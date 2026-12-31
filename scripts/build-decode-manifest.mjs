@@ -9,7 +9,8 @@ const DELIVERABLES = join(REPO_ROOT, 'deliverables');
 const OUT_PATH = join(REPO_ROOT, 'apps/api/src/data/decode-manifest.json');
 
 const SKIP_FILES = new Set(['publish-checklist.md', 'thread.md', 'findings.md', 'architecture.md', 'README.md']);
-const ADDRESS_RE = /0x[a-fA-F0-9]{40}/g;
+// Not the first half of a transaction hash, which starts like an address too.
+const ADDRESS_RE = /0x[a-fA-F0-9]{40}(?![a-fA-F0-9])/g;
 
 function parseFrontmatter(raw) {
   if (!raw.startsWith('---')) return { data: {}, body: raw };

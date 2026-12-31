@@ -49,6 +49,18 @@ describe('decode manifest', () => {
     expect(extra, 'run: node scripts/build-decode-manifest.mjs').toEqual([]);
   });
 
+  // 210 of 494 were once the first half of a transaction hash: addresses nobody has.
+  it.skipIf(!existsSync(DELIVERABLES))('lists only addresses the decode really names', () => {
+    const text = readdirSync(DELIVERABLES, { withFileTypes: true })
+      .filter((dir) => dir.isDirectory())
+      .flatMap((dir) => readdirSync(join(DELIVERABLES, dir.name)).filter((f) => f.endsWith('.md')).map((f) => readFileSync(join(DELIVERABLES, dir.name, f), 'utf-8')))
+      .join('\n');
+    const named = new Set((text.match(/0x[0-9a-f]{40}(?![0-9a-f])/gi) ?? []).map((a) => a.toLowerCase()));
+    const listed = listDecodes().flatMap((d) => d.addresses);
+    expect(listed.length).toBeGreaterThan(100);
+    expect(listed.filter((a) => !named.has(a)), 'run: node scripts/build-decode-manifest.mjs').toEqual([]);
+  });
+
   it('lists decodes newest first', () => {
     const dates = listDecodes().map((d) => new Date(d.date).getTime());
     expect(dates).toEqual([...dates].sort((a, b) => b - a));
