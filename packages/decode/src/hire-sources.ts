@@ -25,6 +25,7 @@ import {
   alchemyTransferSource,
   isInflowHub,
   mapLimit,
+  type LookupHooks,
   type SellerChain,
 } from './seller-demand.js';
 import {
@@ -235,7 +236,7 @@ export async function agentsOwnedBy(
   alchemyUrl: string,
   owner: string,
   head: number,
-  log?: { warn: (msg: string) => void },
+  log?: LookupHooks,
 ): Promise<number[]> {
   const balance = await registryCall(rpcCall, rpcUrl, BALANCE_OF + addressTopic(owner).slice(2));
   if (!balance || BigInt(balance) === 0n) return [];
@@ -276,7 +277,7 @@ export interface FundingGraphOptions {
   rpcUrl: string;
   windowFromBlock: number;
   rpcCall?: RpcCall;
-  log?: { warn: (msg: string) => void };
+  log?: LookupHooks;
 }
 
 /** The incoming half of the hub rule: 1,000+ stablecoin inflows of at least $0.01 in the window. One Alchemy lookup, more past dust. */
@@ -362,7 +363,7 @@ export interface RunHireCheckInput {
   };
   /** Wraps the live funding graph, e.g. in the trace cache the board fills (hire-index.ts). */
   wrapGraph?: (graph: FundingGraph) => FundingGraph;
-  log?: { warn: (msg: string) => void };
+  log?: LookupHooks;
 }
 
 async function blockTime(rpcCall: RpcCall, rpcUrl: string, block: number): Promise<string> {

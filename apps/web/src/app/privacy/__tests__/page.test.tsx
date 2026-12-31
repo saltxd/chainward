@@ -53,6 +53,15 @@ describe('privacy page', () => {
     expect(text).not.toMatch(/for a while/);
   });
 
+  // An assistant's list goes through our server, unlike one sent by email.
+  it('says what happens to a list an AI assistant sends, and for how long', () => {
+    const look = readFileSync(join(process.cwd(), '../../packages/decode/src/payout-look.ts'), 'utf8');
+    const queue = readFileSync(join(process.cwd(), '../api/src/lib/queue.ts'), 'utf8');
+    expect(look).toContain('LOOK_KEPT_SEC = 86_400');
+    expect(queue).toMatch(/payoutLook: .*removeOnComplete: true, removeOnFail: true/);
+    expect(text).toContain('The list is deleted once it is read, and the answer after a day. A copy can stay in our own backup.');
+  });
+
   it('has no unfilled placeholder', () => {
     expect(text).not.toMatch(/\[\[|TODO|TBD/);
   });

@@ -63,6 +63,8 @@ export interface CreateServerOptions {
   checkPollMs?: number;
   /** Polls before handing the check id back instead of waiting longer. */
   checkPollTries?: number;
+  /** Turns true when the process is about to stop: the check id is then handed back at once. */
+  stopWaiting?: () => boolean;
 }
 
 /** The fields of a risk report this server reads; the whole report is passed on. */
@@ -88,11 +90,23 @@ type FreshCheck =
   | { done: false; why: 'running'; preview?: unknown }
   | { done: false; why: 'failed'; error: string };
 
+/** What POST /api/screen/looks and GET /api/screen/looks/:id answer with. The look itself is passed on as it is. */
+type LookState =
+  | { status: 'waiting' | 'running'; check_id: string; wallets: number; wallets_read: number; /** Left out while the senders are checked. */ seconds_left?: number }
+  | { status: 'ready'; look: unknown }
+  | { status: 'failed'; error: string };
+
+function howFar({ status, wallets, wallets_read, seconds_left }: Extract<LookState, { check_id: string }>): string {
+  if (status === 'waiting') return "It hasn't started yet. Another list may be read first.";
+  if (seconds_left === undefined) return `All ${wallets} wallets are read. Now it checks who sent them the money, which can take another minute or two.`;
+  return `${wallets_read} of ${wallets} wallets read, about ${seconds_left} seconds to go.`;
+}
+
 const PAID_COUNTERPARTY =
   'GET https://api.chainward.ai/api/risk/counterparty?address=0x… at $0.05 a call over x402 on Base, no account needed';
 
 const INSTRUCTIONS =
-  "ChainWard reads what a wallet or token has done on-chain. Before paying an address on Base or BNB Chain, call check_counterparty; before buying a token on Base, call rug_check. Quote the verdict with its one reason, and say it is a reading of on-chain behavior, not a guarantee: a shared funder is a sign, not proof that two wallets are one person. For a program that pays out to a list of wallets, ChainWard's first check of the list is free: https://chainward.ai/#ask or hello@chainward.ai.";
+  "ChainWard reads what a wallet or token has done on-chain. Before paying an address on Base or BNB Chain, call check_counterparty; before paying a list of wallets (rewards, an airdrop, contest winners), call check_payout_list; before buying a token on Base, call rug_check. Quote the verdict with its one reason, and say it is a reading of on-chain behavior, not a guarantee: a shared funder is a sign, not proof that two wallets are one person. check_payout_list is a quick look at up to 100 wallets. ChainWard's own check of a list goes further, and the first check is free: https://chainward.ai/#ask or hello@chainward.ai.";
 
 /** Reads only: nothing is created, sent or changed. */
 const READ_ONLY = { readOnlyHint: true, openWorldHint: true } as const;
@@ -101,9 +115,14 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
   const client = new ChainWardClient(opts);
   const pollMs = opts.checkPollMs ?? 2_000;
   const pollTries = opts.checkPollTries ?? 15;
+  const stopWaiting = opts.stopWaiting ?? (() => false);
 
-  const wait = async () => {
-    if (pollMs > 0) await new Promise((resolve) => setTimeout(resolve, pollMs));
+  // A list takes longer than one address: about 40 seconds of waiting, in few calls.
+  const lookPollMs = opts.checkPollMs ?? 4_000;
+  const lookPollTries = opts.checkPollTries ?? 10;
+
+  const wait = async (ms = pollMs) => {
+    if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
   };
 
   /** The stored report for an address, or null when it was never checked. */
@@ -135,7 +154,7 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     // A re-check asked for inside ten minutes of another gets the old report back.
     if (state.status === 'stale') return { done: false, why: 'running' };
 
-    for (let i = 0; i < pollTries; i += 1) {
+    for (let i = 0; i < pollTries && !stopWaiting(); i += 1) {
       await wait();
       if (state.status === 'queued') {
         const poll = await client.get<CheckState>(`/api/risk/check/${state.check_id}`);
@@ -383,6 +402,55 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
           ]);
         }
         if (spent) return { isError: true, content: [{ type: 'text' as const, text: freeChecksUsedUp(err.message) }] };
+        return asError(err);
+      }
+    },
+  );
+
+  // ── Tool: check_payout_list ─────────────────────────────────────────────────
+  server.registerTool(
+    'check_payout_list',
+    {
+      title: 'Look at a payout list before paying it',
+      description:
+        "Before a project pays a list of wallets on Base or BNB Chain (rewards, an airdrop, contest winners), get a quick look at which of them look linked. Send the list as text, 2 to 100 wallets, one on each line with its amount after it. It reads who sent each wallet its first money and answers with how many wallets look linked and what they would get, the three clearest groups with the transactions behind them, and any wallet on the US sanctions list. Linked is a sign, not proof that one person holds the wallets: say it that way, show the transactions, and don't tell the user to leave anybody out on this alone. No links found isn't an all-clear either. It takes about a second a wallet; when it isn't done after about 40 seconds you get a check_id to call again with. The list goes to ChainWard's server, isn't published, and is deleted there within a day (https://chainward.ai/privacy). Free, five lists a day. For a longer list, or a check that goes further, the user can ask ChainWard, and the first check is free: https://chainward.ai/#ask. For a single address, use check_counterparty.",
+      inputSchema: {
+        list: z
+          .string()
+          .optional()
+          .describe('One wallet on each line, then its amount if there is one, as a plain number without thousands separators: "0x…, 1250.50". Nothing else: no names, no email addresses. Copy every address exactly. Leave it out when you pass check_id.'),
+        chain: chainSchema.describe("Chain the wallets are paid on: 'base' (default) or 'bsc' (BNB Chain)"),
+        check_id: z.string().optional().describe('From an earlier call that was still reading: pass only this, and the list is not read a second time.'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ list, chain, check_id }) => {
+      const problem = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] });
+      const follow = (id: string) => client.get<LookState>(`/api/screen/looks/${encodeURIComponent(id)}`);
+      if (!list && !check_id) return problem('Pass the list: one wallet on each line, with its amount after it. Or pass the check_id of a look that was still reading.');
+      if (list && check_id) return problem('Pass either the list, to start a new look, or the check_id, to follow one that was still reading. Not both.');
+      try {
+        let state = check_id ? await follow(check_id) : await client.post<LookState>('/api/screen/looks', { list, chain });
+        for (let i = 0; i < lookPollTries && !stopWaiting() && (state.status === 'waiting' || state.status === 'running'); i += 1) {
+          const before = state;
+          await wait(lookPollMs);
+          // One failed question must not lose the id of a look that goes on.
+          state = await follow(before.check_id).catch((err: unknown) => {
+            if (err instanceof ChainWardApiError && err.status === 404) throw err;
+            return before;
+          });
+        }
+        if (state.status === 'ready') return asTextContent(state.look);
+        if (state.status === 'failed') return problem(state.error);
+        return asTextContent({
+          status: 'not finished: there is no result yet',
+          check_id: state.check_id,
+          progress: howFar(state),
+          next: "Call check_payout_list again with only this check_id. Don't send the list again: that would start a second look.",
+        });
+      } catch (err) {
+        // The API words its refusals for whoever sent the list: what to change, or where to go instead.
+        if (err instanceof ChainWardApiError && err.status < 500) return problem(err.message);
         return asError(err);
       }
     },

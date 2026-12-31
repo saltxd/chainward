@@ -2,7 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/chainward-mcp-server.svg)](https://www.npmjs.com/package/chainward-mcp-server)
 
-Model Context Protocol server for ChainWard: check an address on Base or BNB Chain before you pay it, rug-check a Base token before you buy it, and look up AI-agent wallets on Base.
+Model Context Protocol server for ChainWard: check an address on Base or BNB Chain before you pay it, look at a whole payout list before you pay that, rug-check a Base token before you buy it, and look up AI-agent wallets on Base.
 
 ChainWard labels AI-agent wallets, reads their on-chain activity, and publishes investigative Decodes. This server lets any MCP client (Claude Code, Claude Desktop, Cursor, Codex and others) ask in plain language, without leaving the chat. It reads public chain data and never signs or pays.
 
@@ -21,6 +21,7 @@ Any other client that connects by URL takes the same address: `https://api.chain
 | Tool | Purpose |
 |---|---|
 | `check_counterparty` | Before paying `0x…`: ChainWard's verdict (label `pay` / `hold` / `unknown`, shown as Pay, Hold, Inactive, No track record, Couldn't check or Payer hidden) with the one reason, when it was read, the flags behind it, and the EAS attestation on Base (uid + explorer link) when one exists. No report from the last 24 hours: it runs a fresh check and waits, up to about 30 seconds (free up to 8 an hour; the report is then public on chainward.ai). Optional `chain`: `base` (default) or `bsc` for a BNB Chain address (BNB Chain reports are not attested). On-chain behavior only; Pay isn't a guarantee. |
+| `check_payout_list` | Before paying a list of wallets (rewards, an airdrop, contest winners): a quick look at which of them look linked. Takes 2 to 100 wallets on `base` (default) or `bsc`, one on each line with its amount after it. Returns how many look linked and what they would get, the three clearest groups with the transactions behind them, and any wallet on the US sanctions list. It takes about a second a wallet; a list that isn't done after about 40 seconds gives back a `check_id` to call again with. Free, five lists a day. It reads only who sent each wallet its first money: linked is a sign, not proof, and no link found isn't an all-clear. The list isn't published, and our server deletes it within a day ([privacy](https://chainward.ai/privacy)). |
 | `rug_check` | Before buying a Base token: ChainWard's rug check (`hold` / `review` / `no_flags`) with the one reason and the launch facts: who launched it, whether that wallet sent out its launch tokens, later mints, and the launch wallet's sanctions status, age and first funder. Free up to 20 fresh checks an hour; the paid route for volume is `GET https://api.chainward.ai/api/risk/rugcheck?address=0x…` ($0.02 over x402). Hold when the launch wallet pulled the liquidity it added. No honeypot or sell simulation; no flags isn't a guarantee. |
 | `lookup_agent` | Is `0x…` a known AI agent? Returns label + Decode pointers. Cheap. |
 | `get_agent_profile` | Full profile: 7d balance, 30d gas, recent 20 txs, related Decodes. |
@@ -80,11 +81,11 @@ Run it yourself when you want to pin a version, or point it at a different `CHAI
 
 This server never signs or pays. To **act** on what you learn (pay, swap, lend), add Base MCP (the hosted server at `mcp.base.org`) next to it. Recommended assistant prompt pattern:
 
-> Before paying or transacting with any unfamiliar address, call ChainWard's `check_counterparty` (and `lookup_agent` for agents). Before buying a token, call `rug_check`. If a Decode exists, summarise it for the user before invoking any Base MCP plugin.
+> Before paying or transacting with any unfamiliar address, call ChainWard's `check_counterparty` (and `lookup_agent` for agents). Before paying a list of wallets, call `check_payout_list`. Before buying a token, call `rug_check`. If a Decode exists, summarise it for the user before invoking any Base MCP plugin.
 
 ## Paying out to a list of wallets?
 
-The first check of a payout list is free: which of the winners look like the same person, and why. A shared funder is a sign, not proof. https://chainward.ai/#ask or hello@chainward.ai.
+`check_payout_list` is a quick look by a machine. Our own check goes further, takes longer lists, and somebody goes through the result before you get it. The first check is free: which of the winners look like the same person, and why. A shared funder is a sign, not proof. https://chainward.ai/#ask or hello@chainward.ai.
 
 ## License
 
