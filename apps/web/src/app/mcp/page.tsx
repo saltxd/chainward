@@ -265,6 +265,13 @@ $ npx -y chainward-mcp-server`}</code>
           max-width: 660px;
         }
         .mcp-p em { font-style: italic; color: var(--ink); }
+        .mcp-p a {
+          color: var(--ink);
+          text-decoration: underline;
+          text-decoration-color: var(--thread);
+          text-decoration-thickness: 1px;
+          text-underline-offset: 4px;
+        }
 
         .mcp-tools {
           margin: 28px 0 0;
