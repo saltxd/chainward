@@ -99,9 +99,13 @@ describe('reading a pasted list', () => {
 
   it('refuses what it would have to guess at', () => {
     expect(refused(`${a(1)}, ${a(2)}, ${a(3)}`)).toMatch(/Line 1 has 3 addresses\. Put one wallet on each line/);
-    expect(refused(`${a(1)},5\n${a(2)},1,250.00`)).toMatch(/Line 2: write the amount as one plain number/);
+    for (const amount of ['1,250.00', '1.250,00', '2.5k', '3M USDC']) {
+      expect(refused(`${a(1)},5\n${a(2)}, ${amount}`)).toMatch(/Line 2: write the amount as one plain number/);
+    }
     expect(refused(a(1))).toMatch(/only one wallet/);
-    expect(refused('nothing here')).toMatch(/no wallet/);
+    expect(refused('nothing here')).toMatch(/no 0x address/);
+    // A Solana list, say: it isn't enough to hear that nothing is on it.
+    expect(refused('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU, 5\n9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM, 5')).toMatch(/no 0x address.*Base or BNB Chain/);
   });
 
   it('sends a list that is too long to us instead', () => {
@@ -179,7 +183,7 @@ describe('the answer', () => {
     expect(r.ask_first).toBeUndefined();
     expect(r.groups_not_shown).toBeUndefined();
     expect(r.how_to_read_it.join(' ')).toMatch(/a sign, not proof/);
-    expect(r.full_check).toContain('https://chainward.ai/#ask');
+    expect(r.next_step).toContain('https://chainward.ai/#ask');
   });
 
   it('words the other two links, and names the coins of BNB Chain', async () => {

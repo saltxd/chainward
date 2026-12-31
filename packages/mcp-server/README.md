@@ -85,7 +85,7 @@ This server never signs or pays. To **act** on what you learn (pay, swap, lend),
 
 ## Paying out to a list of wallets?
 
-`check_payout_list` is a quick look by a machine. Our full check goes further, takes longer lists, and somebody goes through the result before you get it. The first one is free: which of the winners look like the same person, and why. A shared funder is a sign, not proof. https://chainward.ai/#ask or hello@chainward.ai.
+`check_payout_list` is a quick look by a machine. Our own check goes further, takes longer lists, and somebody goes through the result before you get it. The first check is free: which of the winners look like the same person, and why. A shared funder is a sign, not proof. https://chainward.ai/#ask or hello@chainward.ai.
 
 ## License
 

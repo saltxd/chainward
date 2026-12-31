@@ -94,9 +94,9 @@ $ npx -y chainward-mcp-server`}</code>
           </p>
           <p className="mcp-p">
             Paying a whole list? <code className="mcp-inline mono">check_payout_list</code>{' '}
-            takes a quick look at which of the wallets look linked. That is a first look
-            by a machine. For the full check, <Link href="/#ask">ask us</Link>: the
-            first one is free.
+            takes a quick look at which of the wallets look linked. Our own check of a
+            list goes further, and the first check is free:{' '}
+            <Link href="/#ask">ask us</Link>.
           </p>
           <p className="mcp-p">
             The other tools answer the questions around a payment: is this address a

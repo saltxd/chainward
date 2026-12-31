@@ -90,15 +90,21 @@ type FreshCheck =
 
 /** What POST /api/screen/looks and GET /api/screen/looks/:id answer with. The look itself is passed on as it is. */
 type LookState =
-  | { status: 'waiting' | 'running'; check_id: string; wallets: number; wallets_read: number; seconds_left: number }
+  | { status: 'waiting' | 'running'; check_id: string; wallets: number; wallets_read: number; /** Left out while the senders are checked. */ seconds_left?: number }
   | { status: 'ready'; look: unknown }
   | { status: 'failed'; error: string };
+
+function howFar({ status, wallets, wallets_read, seconds_left }: Extract<LookState, { check_id: string }>): string {
+  if (status === 'waiting') return 'Another list is being read first.';
+  if (seconds_left === undefined) return `All ${wallets} wallets are read. Now it checks who sent them the money, which can take another minute or two.`;
+  return `${wallets_read} of ${wallets} wallets read, about ${seconds_left} seconds to go.`;
+}
 
 const PAID_COUNTERPARTY =
   'GET https://api.chainward.ai/api/risk/counterparty?address=0x… at $0.05 a call over x402 on Base, no account needed';
 
 const INSTRUCTIONS =
-  "ChainWard reads what a wallet or token has done on-chain. Before paying an address on Base or BNB Chain, call check_counterparty; before paying a list of wallets (rewards, an airdrop, contest winners), call check_payout_list; before buying a token on Base, call rug_check. Quote the verdict with its one reason, and say it is a reading of on-chain behavior, not a guarantee: a shared funder is a sign, not proof that two wallets are one person. check_payout_list is a quick look at up to 100 wallets. ChainWard's full check of a list goes further, and the first one is free: https://chainward.ai/#ask or hello@chainward.ai.";
+  "ChainWard reads what a wallet or token has done on-chain. Before paying an address on Base or BNB Chain, call check_counterparty; before paying a list of wallets (rewards, an airdrop, contest winners), call check_payout_list; before buying a token on Base, call rug_check. Quote the verdict with its one reason, and say it is a reading of on-chain behavior, not a guarantee: a shared funder is a sign, not proof that two wallets are one person. check_payout_list is a quick look at up to 100 wallets. ChainWard's own check of a list goes further, and the first check is free: https://chainward.ai/#ask or hello@chainward.ai.";
 
 /** Reads only: nothing is created, sent or changed. */
 const READ_ONLY = { readOnlyHint: true, openWorldHint: true } as const;
@@ -404,7 +410,7 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       title: 'Look at a payout list before paying it',
       description:
-        "Before a project pays a list of wallets on Base or BNB Chain (rewards, an airdrop, contest winners), get a quick look at which of them look linked. Send the list as text, 2 to 100 wallets, one on each line with its amount after it. It reads who sent each wallet its first money and answers with how many wallets look linked and what they would get, the three clearest groups with the transactions behind them, and any wallet on the US sanctions list. Linked is a sign, not proof that one person holds the wallets: say it that way, show the transactions, and don't tell the user to leave anybody out on this alone. No links found isn't an all-clear either. It takes about a second a wallet; when it isn't done after about 40 seconds you get a check_id to call again with. The list goes to ChainWard's server, isn't published, and is deleted there within a day (https://chainward.ai/privacy). Free, five lists a day. For a longer list, or the full check, the user can ask ChainWard, and the first one is free: https://chainward.ai/#ask. For a single address, use check_counterparty.",
+        "Before a project pays a list of wallets on Base or BNB Chain (rewards, an airdrop, contest winners), get a quick look at which of them look linked. Send the list as text, 2 to 100 wallets, one on each line with its amount after it. It reads who sent each wallet its first money and answers with how many wallets look linked and what they would get, the three clearest groups with the transactions behind them, and any wallet on the US sanctions list. Linked is a sign, not proof that one person holds the wallets: say it that way, show the transactions, and don't tell the user to leave anybody out on this alone. No links found isn't an all-clear either. It takes about a second a wallet; when it isn't done after about 40 seconds you get a check_id to call again with. The list goes to ChainWard's server, isn't published, and is deleted there within a day (https://chainward.ai/privacy). Free, five lists a day. For a longer list, or a check that goes further, the user can ask ChainWard, and the first check is free: https://chainward.ai/#ask. For a single address, use check_counterparty.",
       inputSchema: {
         list: z
           .string()
@@ -435,7 +441,7 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
         return asTextContent({
           status: 'not finished: there is no result yet',
           check_id: state.check_id,
-          progress: state.status === 'waiting' ? 'Another list is being read first.' : `${state.wallets_read} of ${state.wallets} wallets read, about ${state.seconds_left} seconds to go.`,
+          progress: howFar(state),
           next: "Call check_payout_list again with only this check_id. Don't send the list again: that would start a second look.",
         });
       } catch (err) {

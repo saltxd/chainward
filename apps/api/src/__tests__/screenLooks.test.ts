@@ -164,6 +164,9 @@ describe('following a look', () => {
   it('says how far it is and about how long the rest takes', async () => {
     put({ status: 'running', wallets: 100, wallets_read: 40, updated_at: now() });
     expect((await follow(ID)).data).toEqual({ status: 'running', check_id: ID, wallets: 100, wallets_read: 40, seconds_left: 65 });
+    // The senders are checked after the last wallet, and how long that takes isn't known.
+    put({ status: 'running', wallets: 100, wallets_read: 100, updated_at: now() });
+    expect((await follow(ID)).data).toEqual({ status: 'running', check_id: ID, wallets: 100, wallets_read: 100 });
   });
 
   it('gives the answer, more than once', async () => {

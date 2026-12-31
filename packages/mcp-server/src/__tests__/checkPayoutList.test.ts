@@ -8,7 +8,7 @@ import { createServer } from '../server.js';
 // what it sends, how long it follows a look, and what an agent gets back at each end.
 const ID = '3f0f2f4e-0000-4000-8000-000000000001';
 const LIST = '0x4ed4e862860bed51a9570b96d89af5e1b0efefed, 100\n0x4baadba26c3c0bdef9e8faf173925d463aa53bb2, 50';
-const LOOK = { result: '2 of the 2 wallets look linked, in one group.', full_check: 'https://chainward.ai/#ask' };
+const LOOK = { result: '2 of the 2 wallets look linked, in one group.', next_step: 'https://chainward.ai/#ask' };
 
 type Reply = { status?: number; data?: unknown; message?: string };
 const running = (read: number): Reply => ({ data: { status: 'running', check_id: ID, wallets: 100, wallets_read: read, seconds_left: 105 - read } });
@@ -67,6 +67,11 @@ describe('check_payout_list', () => {
     const res = await call({ check_id: ID }, [ready]);
     assert.deepEqual(res.asked.map((q) => q.method), ['GET']);
     assert.deepEqual(JSON.parse(res.text), LOOK);
+  });
+
+  it('names no seconds while the senders are checked', async () => {
+    const res = await call({ list: LIST }, [{ data: { status: 'running', check_id: ID, wallets: 100, wallets_read: 100 } }]);
+    assert.match(res.text, /All 100 wallets are read. Now it checks who sent them the money/);
   });
 
   it('says that another list is being read first', async () => {

@@ -59,10 +59,14 @@ async function spendOne(c: Context): Promise<() => Promise<void>> {
   }
 }
 
-/** What a caller is told while it waits: how much is read, and about how long the rest takes. */
+/**
+ * What a caller is told while it waits: how much is read, and about how long the rest takes.
+ * How long the senders take that come after the last wallet, nobody knows: one lookup, or a hundred.
+ */
 function progress(id: string, state: Extract<LookState, { status: 'waiting' | 'running' }>) {
   const read = state.status === 'running' ? state.wallets_read : 0;
-  return { status: state.status, check_id: id, wallets: state.wallets, wallets_read: read, seconds_left: Math.ceil((state.wallets - read) / LOOKUPS_PER_SECOND) + 5 };
+  const left = state.wallets - read;
+  return { status: state.status, check_id: id, wallets: state.wallets, wallets_read: read, ...(left > 0 ? { seconds_left: Math.ceil(left / LOOKUPS_PER_SECOND) + 5 } : {}) };
 }
 
 const screenLooks = new Hono();

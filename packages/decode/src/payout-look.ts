@@ -3,8 +3,8 @@
 // check_payout_list in packages/mcp-server: an assistant sends up to LOOK_MAX_WALLETS
 // wallets and gets back how many look linked and the clearest groups. It is the first
 // step of the payout screen (payout-screen.ts) and no more than that: each wallet's own
-// first funders, read by a machine. The full check of a list is ours to do, and the
-// answer says where to ask for it.
+// first funders, read by a machine. Everything beyond that is ours to do, and the answer
+// says where to ask for it.
 //
 // The API takes the list (apps/api/src/routes/screenLooks.ts), the indexer reads the
 // chain (packages/indexer/src/workers/payoutLook.ts), and LookState is what they pass
@@ -70,6 +70,8 @@ export type LookState =
 
 /** 0x and hex, of any length: a wallet address has 40 characters after the 0x. */
 const HEX = /0x[0-9a-fA-F]+/g;
+/** 1,250 or 1.250,00 or 2.5k: read as a plain number it would be another amount. */
+const NOT_PLAIN = /\d,\d{3}(?!\d)|\.\d{3},\d|\d[km]\b/i;
 /** Shorter hex is a label or a number, not an address somebody cut short. */
 const HEX_WORTH_NAMING = 12;
 
@@ -105,7 +107,7 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
       continue;
     }
     const rest = line.slice(line.indexOf(address) + address.length);
-    if (/\d,\d{3}(?!\d)/.test(rest)) return refuse(`Line ${i + 1}: write the amount as one plain number, like 1234.50, without a comma in it.`);
+    if (NOT_PLAIN.test(rest)) return refuse(`Line ${i + 1}: write the amount as one plain number, like 1234.50.`);
     kept.push(`${address},${/\d+(?:\.\d+)?/.exec(rest)?.[0] ?? ''}`);
   }
   if (wrong.length > 0) {
@@ -116,7 +118,11 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
   }
   const list = parsePayoutList(kept.join('\n'));
   const n = list.entries.length;
-  if (n < LOOK_MIN_WALLETS) return refuse(`The list has ${n === 0 ? 'no wallet' : 'only one wallet'} on it. Send ${LOOK_MIN_WALLETS} to ${LOOK_MAX_WALLETS}, one on each line, with the amount after it if there is one.`);
+  if (n < LOOK_MIN_WALLETS) {
+    return refuse(
+      `The list has ${n === 0 ? 'no 0x address' : 'only one wallet'} on it. This look reads ${LOOK_MIN_WALLETS} to ${LOOK_MAX_WALLETS} wallets on Base or BNB Chain, one on each line, with the amount after it if there is one.`,
+    );
+  }
   if (n > LOOK_MAX_WALLETS) {
     return refuse(
       `The list has ${fmt(n)} wallets, and this quick look takes up to ${LOOK_MAX_WALLETS}. Send the ${LOOK_MAX_WALLETS} with the largest amounts, or ask ChainWard to check the whole list, the first check is free: ${ASK}.`,
@@ -149,7 +155,7 @@ export interface PayoutLook {
   sanctions: string;
   notes?: string[];
   how_to_read_it: string[];
-  full_check: string;
+  next_step: string;
   chain: string;
   read_at: string;
 }
@@ -267,7 +273,7 @@ function describeLook(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>)
       'Looking linked is a sign, not proof that one person holds the wallets: teams, families and small services fund wallets too. Open the transactions before anybody is left out of a payout.',
       `This is a quick look by a machine. It reads only who sent each wallet its first ${coin.native} and its first ${coin.stable} payment of $${MIN_STABLE_USD} or more, so wallets without a link here can still belong together.`,
     ],
-    full_check: `ChainWard's full check goes further than this, takes longer lists, and somebody goes through the result before you get it. The first one is free: ${ASK}.`,
+    next_step: `ChainWard's own check of a list goes further than this, takes longer lists, and somebody goes through the result before you get it. The first check is free: ${ASK}.`,
     chain: name,
     read_at: r.generated_at,
   };
