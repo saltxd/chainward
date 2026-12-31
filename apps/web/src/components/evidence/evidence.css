@@ -386,6 +386,70 @@
   border-top: 1.5px solid var(--ev-hot);
 }
 
+/* A whole payout list as a map of stars. Quiet dots are everybody we found nothing about. */
+.press .lw-key i.key-loose {
+  border-top: 1.5px solid var(--ev-faint);
+}
+.press .st-svg .st-quiet {
+  stroke: var(--ev-faint);
+  stroke-width: calc(3.2px * var(--k, 1));
+}
+.press .st-svg .st-loose {
+  stroke: var(--ev-faint);
+  stroke-width: calc(1.2px * var(--k, 1));
+}
+.press .st-svg .st-asked {
+  stroke: var(--ev-soft);
+  stroke-width: calc(4.4px * var(--k, 1));
+}
+.press .st-svg .st-off {
+  fill: var(--ev-ground);
+  stroke: var(--ev-faint);
+  stroke-width: 1.2px;
+}
+.press .st-svg .lw-passed {
+  stroke-width: calc(1.5px * var(--k, 1));
+}
+.press .st-svg .lw-glow {
+  stroke-width: calc(6px * var(--k, 1));
+  opacity: 0.13;
+}
+.press .st-svg.lw-svg--tall .st-quiet {
+  stroke-width: calc(2.2px * var(--k, 1));
+}
+.press .st-svg.lw-svg--tall .st-loose {
+  stroke-width: calc(0.9px * var(--k, 1));
+}
+.press .st-svg.lw-svg--tall .st-asked {
+  stroke-width: calc(3.1px * var(--k, 1));
+}
+.press .st-svg.lw-svg--tall .lw-passed {
+  stroke-width: calc(1.15px * var(--k, 1));
+}
+
+/* The threads come out of the shared wallets once, as the reader gets to the drawing (Arrive.tsx). None is as long
+   as 190, and every thread is a line of its own, so they all start at the same time. On paper they are all there. */
+@media screen {
+  .press [data-arrive] .lx-still .st-svg :is(.lw-passed, .lw-glow) {
+    stroke-dasharray: 190 999;
+  }
+  .press [data-arrive='wait'] .lx-still .st-svg :is(.lw-passed, .lw-glow) {
+    stroke-dashoffset: 190;
+  }
+  .press [data-arrive='go'] .lx-still .st-svg :is(.lw-passed, .lw-glow) {
+    transition: stroke-dashoffset 1.9s cubic-bezier(0.32, 0, 0.18, 1);
+  }
+  .press [data-arrive='wait'] .lx-still .st-svg :is(.st-loose, .st-off) {
+    opacity: 0;
+  }
+  .press [data-arrive='wait'] .lx-still .st-svg .lw-wallets {
+    opacity: 0.4;
+  }
+  .press [data-arrive='go'] .lx-still .st-svg :is(.st-loose, .st-off, .lw-wallets) {
+    transition: opacity 0.9s 0.7s;
+  }
+}
+
 /* Several sellers, one owner: a crowd, the agents it pays, the wallet behind them. */
 .press .ag-svg .ag-bands {
   fill: var(--ev-ink);

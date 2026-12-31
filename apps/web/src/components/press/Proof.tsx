@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getAllDecodes } from '@/lib/decodes';
 import { count } from '@/lib/money';
+import { FULL_CHECK_PRICE } from '@/lib/siteCopy';
 
 /**
  * Who sees it, right under the form. "Private" is about the results: a list passes through other
@@ -14,7 +15,7 @@ export function PrivateNote() {
       </svg>
       <p>
         <b>Private: the results go only to you.</b> We don&apos;t publish or sell your list, your project&apos;s name or
-        what we find. No keys, no wallet connection.{' '}
+        what we find. No keys, and you don&apos;t have to connect a wallet.{' '}
         <Link href="/privacy" prefetch={false}>
           What we keep, and who handles it
         </Link>
@@ -29,7 +30,7 @@ export function AskTerms() {
     <ul className="ask-terms">
       <li>First check free</li>
       <li>No account, no token</li>
-      <li>One fixed price after that</li>
+      <li>Then {FULL_CHECK_PRICE} for the full check</li>
     </ul>
   );
 }

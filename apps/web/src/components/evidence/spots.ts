@@ -7,7 +7,7 @@ import type { Point } from './view';
 /** A sentence about one payment, with the amount leading to the transaction. */
 export interface Line {
   before: string;
-  usd: number;
+  amount: string;
   after: string;
   tx: string;
 }
@@ -33,11 +33,13 @@ export interface Spots {
   spots: Spot[];
   /** What every other dot says. */
   other: string;
+  /** Dots that stay unnamed for another reason than the rest. */
+  apart?: { at: Record<Shape, Point[]>; text: string }[];
 }
 
-const when = (iso: string) =>
+export const when = (iso: string) =>
   `${new Date(iso).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })}, ${iso.slice(11, 19)} UTC`;
-const line = (before: string, p: Payment, after = ''): Line => ({ before, usd: p.usd, after: `${after}${after && ', '}${when(p.at)}`, tx: p.tx });
+const line = (before: string, p: Payment, after = ''): Line => ({ before, amount: dollars(p.usd), after: `${after}${after && ', '}${when(p.at)}`, tx: p.tx });
 
 const END = { wide: 17, tall: 13 };
 

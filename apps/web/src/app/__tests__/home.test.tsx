@@ -26,7 +26,6 @@ import HomePage, { metadata } from '../page';
 import CheckPage from '../check/page';
 import { PICKED } from '../_home/picked';
 import { PER_COLUMN, PER_LINE, ROWS } from '../_home/walk';
-import { SAMPLE_SPLIT } from '../screen/sample';
 import { getAllDecodes, getDecodeBySlug } from '@/lib/decodes';
 import { HOME_DESCRIPTION, HOME_OG_IMAGE } from '@/lib/siteCopy';
 import NotFound from '../not-found';
@@ -95,7 +94,7 @@ describe('home page', () => {
     const story = section(html, 'id="case"');
     expect(plain(story)).toContain('18,862 were paying each other.');
     expect(story).toContain('<a href="/decodes/termix-on-chain">Source</a>');
-    expect(html).toContain('<a href="/screen#sample">See the whole sample</a>');
+    expect(html).toContain('<a href="/screen#sample">See one that came back mostly clean</a>');
   });
 
   // A reader took "Your program" for something technical: to many in crypto a program is a smart
@@ -142,18 +141,19 @@ describe('home page', () => {
   });
 
   // The free part and the paid part, in the same words here and on /screen.
-  it('says what is free and how the rest is priced, without a price', () => {
+  it('says what is free and what the rest costs', () => {
     const { html, text } = render();
     // The sheet in it has sections of its own.
     const get = plain(html.slice(html.indexOf('id="get"'), html.indexOf('id="often"')));
     expect(get).toContain('You get this page about your own list, within 48 hours of sending it. Free the first time.');
-    expect(get).toContain('The full check, at one fixed price, names every wallet and its group, the transactions behind each link');
+    expect(get).toContain('The full check, $125, names every wallet and its group, the transactions behind each link');
     // The page promised the list with its payments to everyone once. Only the full check has that.
     expect(text).toContain('So the full check is a list to review, with the transactions next to every group');
     expect(text).toContain('The full check shows the payments behind every group, so you can overrule us.');
     // What the page is for: a call on every wallet, and one of them is always "pay".
     expect(get).toMatch(/Hold 5,384 .* Look 13,417 .* 611 .* Pay 488 look like ordinary users\. \$1,991 in fees\. Pay them\./);
-    expect(text).toContain('one fixed price, agreed before we start');
+    expect(text).toContain('The first check of your first list is free');
+    expect(text).toContain('The full check is $125 for one list of up to 1,000 wallets on Base or BNB Chain, paid when it is delivered.');
     expect(text).toContain('Never a cut of the payout.');
     // The offer comes right after the case, not at the end of the page.
     const order = ['case', 'group', 'get', 'often', 'limits', 'questions', 'ask'].map((id) => html.indexOf(`id="${id}"`));
@@ -222,7 +222,8 @@ describe('home page', () => {
     expect(text).toContain("On another one? Write it next to the project's name");
   });
 
-  it('names no price for the payout check', async () => {
+  // The price stands with the questions and on /screen. Next to a form it would answer a question nobody has asked yet.
+  it('names no price beside a form', async () => {
     const { hero, close } = render();
     const { door } = await renderCheck();
     for (const part of [hero, close, door]) expect(plain(part)).not.toMatch(/\$\s?\d|USDC/);
@@ -241,7 +242,7 @@ describe('home page', () => {
       expect(source).toContain(n);
       expect(text).toContain(n);
     }
-    for (const { wallets } of SAMPLE_SPLIT) expect(text).toContain(wallets);
+    for (const wallets of ROWS) expect(text).toContain(wallets.toLocaleString('en-US'));
     expect(source).toContain('79 cycling wallets');
     expect(plain(html.slice(html.indexOf('class="ties"')))).toMatch(/79 Same exit Sent \$2,988\.90/);
     // The case names its project right under the promise that ours is private.
@@ -264,7 +265,6 @@ describe('home page', () => {
 
   // The sheet rounds the fees of the published table, and says where the rest of them came from.
   it('accounts for every wallet and every dollar of fees on the sheet', () => {
-    expect(ROWS.map((wallets) => wallets.toLocaleString('en-US'))).toEqual(SAMPLE_SPLIT.map((row) => row.wallets));
     expect(ROWS.reduce<number>((sum, wallets) => sum + wallets, 0)).toBe(19_900);
     const { html } = render();
     const sheet = plain(html.slice(html.indexOf('class="paysheet"'), html.indexOf('id="often"')));

@@ -230,50 +230,31 @@ export function HomeCard({ picture }: { picture: string }) {
   );
 }
 
-/** /screen's card: the page a program gets back, lying on black. People see it in a chat before they see the site. */
-export function ScreenCard({ rows }: { rows: { wallets: string; found: string; tone: 'hold' | 'look' | 'pay' }[] }) {
-  const ink = '#191511';
-  const count = { hold: '#a8161f', look: '#7a4c00', pay: '#2f6b3d' } as const;
+/**
+ * /screen's card: the sample on that page, one dot for every winner of a real payout, and what came out. People
+ * see it in a chat before they see the site. The picture is drawn by scripts/render-og.tsx.
+ */
+export function ScreenCard({ picture, linked, winners }: { picture: string; linked: number; winners: number }) {
   return (
     <div style={{ display: 'flex', position: 'relative', width: '100%', height: '100%', backgroundColor: PAPER, color: INK }}>
-      <div style={{ display: 'flex', position: 'absolute', left: 0, top: 330, width: 1200, height: 3, backgroundColor: THREAD }} />
-      <div style={{ display: 'flex', position: 'absolute', left: 60, top: 52 }}>
-        <Wordmark size={36} />
+      <img alt="" src={picture} width={640} height={630} style={{ position: 'absolute', left: 560, top: 0 }} />
+      <div style={{ display: 'flex', position: 'absolute', left: 60, top: 50 }}>
+        <Wordmark size={40} />
       </div>
-      <span style={{ ...HEADLINE, position: 'absolute', left: 58, top: 232, fontSize: 70, lineHeight: 1.02, letterSpacing: -1.8 }}>
-        Send the list.
-      </span>
-      <span style={{ ...HEADLINE, position: 'absolute', left: 58, top: 352, fontSize: 70, lineHeight: 1.02, letterSpacing: -1.8 }}>
-        Get your page.
-      </span>
-      <span style={{ fontFamily: OG_FONT.text, position: 'absolute', left: 60, top: 540, fontSize: 30, color: INK_SOFT }}>
-        The first one is free.
-      </span>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          position: 'absolute',
-          left: 556,
-          top: 46,
-          width: 584,
-          height: 538,
-          padding: '34px 40px 0',
-          backgroundColor: '#e9e0cf',
-          color: ink,
-          transform: 'rotate(1.4deg)',
-        }}
-      >
-        <span style={{ ...HEADLINE, fontSize: 104, lineHeight: 1, letterSpacing: -3, color: count.hold }}>18,862</span>
-        <span style={{ ...HEADLINE, fontSize: 40, lineHeight: 1.1, marginTop: 6 }}>of 19,900 wallets were paying each other.</span>
-        <div style={{ display: 'flex', flexDirection: 'column', marginTop: 24 }}>
-          {rows.map((r) => (
-            <div key={r.wallets} style={{ display: 'flex', alignItems: 'center', borderTop: '2px solid #c9bda6', padding: '16px 0 18px' }}>
-              <span style={{ ...HEADLINE, width: 172, fontSize: 46, lineHeight: 1, color: count[r.tone] }}>{r.wallets}</span>
-              <span style={{ fontFamily: OG_FONT.text, fontSize: 31, lineHeight: 1.15 }}>{r.found}</span>
-            </div>
-          ))}
+      <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 57, top: 166 }}>
+        {['Send the list.', 'Get this back.'].map((line) => (
+          <span key={line} style={{ ...HEADLINE, fontSize: 80, lineHeight: 1.06, letterSpacing: -2.2, color: '#f4eee2' }}>
+            {line}
+          </span>
+        ))}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 58, top: 420 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+          <span style={{ ...HEADLINE, fontSize: 82, lineHeight: 1, letterSpacing: -3, color: OXBLOOD }}>{String(linked)}</span>
+          <span style={{ ...HEADLINE, marginLeft: 16, marginBottom: 13, fontSize: 40, lineHeight: 1 }}>{`of ${winners} winners`}</span>
         </div>
+        <span style={{ fontFamily: OG_FONT.text, marginTop: 8, fontSize: 30, color: INK }}>look linked. A real list, mostly clean.</span>
+        <span style={{ fontFamily: OG_FONT.text, marginTop: 6, fontSize: 30, color: INK_SOFT }}>The first check is free.</span>
       </div>
     </div>
   );

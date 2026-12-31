@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { dollars } from '@/lib/money';
-import type { Spot } from './spots';
+import type { Spots } from './spots';
 import { Stage, type Mark, type Picture, type StageHandle } from './Stage';
 import type { Shape } from './threads';
 import { TxLink } from './TxLink';
@@ -20,14 +19,13 @@ export function Viewer({
   seen,
   spots,
   other,
+  apart,
   verdict,
   onClose,
-}: {
+}: Spots & {
   pictures: Record<Shape, Picture>;
   /** How it stood on the page, and which of the two drawings that was. */
   seen: Seen & { shape: Shape };
-  spots: Spot[];
-  other: string;
   verdict: string;
   onClose: () => void;
 }) {
@@ -88,6 +86,7 @@ export function Viewer({
   };
 
   const spot = picked?.spot;
+  const unnamed = apart?.find((a) => a.at[shape].some((at) => at.join() === picked?.at.join()))?.text ?? other;
   const rows = [...new Set(spots.map((s) => s.row))];
 
   return (
@@ -106,10 +105,10 @@ export function Viewer({
               <b>{spot.title}</b>
               <WalletChip value={spot.node.address} chain={spot.node.chain} digits={spot.node.digits} />
               {spot.lines.map((l) => (
-                <p key={l.tx}>
+                <p key={l.tx + l.amount}>
                   {l.before}{' '}
                   <TxLink hash={l.tx} chain={spot.node.chain}>
-                    {dollars(l.usd)}
+                    {l.amount}
                   </TxLink>{' '}
                   {l.after}
                 </p>
@@ -124,7 +123,7 @@ export function Viewer({
               )}
             </>
           ) : (
-            <p>{picked ? other : 'Drag to move, pinch or scroll to zoom. Open a wallet to see its address and its payments.'}</p>
+            <p>{picked ? unnamed : 'Drag to move, pinch or scroll to zoom. Open a wallet to see its address and its payments.'}</p>
           )}
         </div>
         <div className="lx-rows" ref={strip}>

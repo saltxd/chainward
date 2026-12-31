@@ -4,7 +4,7 @@
  *
  *   pnpm --filter @chainward/web og:render default          public/chainward-og-card.png
  *   pnpm --filter @chainward/web og:render home             public/story/og-threads.png
- *   pnpm --filter @chainward/web og:render screen           public/story/og-screen.png
+ *   pnpm --filter @chainward/web og:render screen           public/story/og-winners.png
  *   pnpm --filter @chainward/web og:render decodes [slug…]  public/decodes/<slug>/og.png
  *                                                            (no slugs: every decode that already has one)
  *   pnpm --filter @chainward/web og:render all              all of the above
@@ -18,7 +18,8 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import type { RiskReport } from '../src/lib/api';
-import { SAMPLE_SPLIT } from '../src/app/screen/sample';
+import { bankr, sky } from '../src/cases/bankr-season-2';
+import { dots, drawStars, type StarFrame } from '../src/components/evidence/stars';
 import { getDecodeBySlug } from '../src/lib/decodes';
 import { DecodeCard, DefaultCard, HomeCard, OG_SIZE, ReportCard, ScreenCard } from '../src/lib/og/cards';
 import { decodeCard, reportCard } from '../src/lib/og/model';
@@ -63,10 +64,42 @@ async function renderHome(): Promise<void> {
   await slim(path);
 }
 
-/** The table's three answers, cut to what fits a card: "Linked by a transfer", "Linked by timing", "Nothing found". */
+/** The map of winners from /screen, laid out for the right half of a card: bolder, because a chat shows it at a third. */
+const CARD_FRAME: StarFrame = {
+  width: 640,
+  height: 630,
+  hubs: [
+    { at: [318, 262], reach: [138, 196] },
+    { at: [500, 524], reach: [52, 68] },
+  ],
+  link: 27,
+  edge: 8,
+};
+
+function winnersPicture(): string {
+  const d = drawStars(sky, CARD_FRAME);
+  const line = (path: string, colour: string, width: number, more = '') => `<path d="${path}" stroke="${colour}" stroke-width="${width}" ${more}/>`;
+  const hub = ([x, y]: readonly [number, number]) => `<circle cx="${x}" cy="${y}" r="17" fill="#0a0a0a" stroke="#c5212c" stroke-width="3"/><circle cx="${x}" cy="${y}" r="8.5" fill="#ece5d8"/>`;
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 630" width="1280" height="1260" fill="none" stroke-linecap="round">`,
+    line(dots(d.quiet), '#8c8373', 4),
+    line(d.looseTies, '#8c8373', 1.8),
+    line(dots(d.loose), '#b9af9e', 6),
+    ...d.off.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4" fill="#0a0a0a" stroke="#8c8373" stroke-width="1.8"/>`),
+    line(d.paid + d.ties, '#c5212c', 10, 'opacity="0.16"'),
+    line(d.paid + d.ties, '#d0262f', 2.8),
+    line(dots([...d.winners, d.aside, ...d.knots].flat()), '#ece5d8', 9),
+    ...d.hubs.map(hub),
+    '</svg>',
+  ].join('');
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+}
+
 async function renderScreen(): Promise<void> {
-  const rows = [0, 1, 3].map((i) => SAMPLE_SPLIT[i]!).map((r) => ({ ...r, found: r.short ?? r.found.split(/[:.]/)[0]! }));
-  await renderTo(join(PUBLIC_DIR, 'story', 'og-screen.png'), <ScreenCard rows={rows} />, OG_SIZE.default);
+  const card = <ScreenCard picture={winnersPicture()} linked={bankr.linked.wallets} winners={bankr.winners} />;
+  const path = join(PUBLIC_DIR, 'story', 'og-winners.png');
+  await renderTo(path, card, OG_SIZE.default);
+  await slim(path);
 }
 
 async function renderDecodes(slugs: string[]): Promise<void> {

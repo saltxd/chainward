@@ -1,12 +1,13 @@
-/* The page a program gets back, as a sheet of paper on the dark page. */
+/* The page a customer gets, on the same black as everything else. Its colours are the drawings' (--ev-*), so the
+   PDF only has to call it `.paper` to have it on paper (scripts/story/build-sample-pdf.py). */
 .sample {
-  max-width: 1000px;
   margin-bottom: 84px;
   scroll-margin-top: 24px;
 }
-.sample > h2 {
+.sample h2 {
   margin: 0;
-  font-size: clamp(30px, 4.4vw, 46px);
+  font-size: clamp(34px, 5vw, 58px);
+  line-height: 1.04;
 }
 .sample-lead,
 .sample-after {
@@ -31,272 +32,373 @@
   text-underline-offset: 4px;
 }
 
-.paper {
-  margin-top: 34px;
-  padding: clamp(26px, 5.4vw, 60px) clamp(22px, 6vw, 68px) clamp(30px, 5.4vw, 62px);
-  background: #ddd3c0;
-  color: #1b1815;
-  box-shadow: 0 34px 80px rgb(0 0 0 / 0.7);
+.sheet {
+  margin-top: 40px;
+  color: var(--ev-soft);
   font-size: 18px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
-.paper p {
+.sheet p,
+.sheet ul,
+.sheet h3,
+.sheet h4 {
   margin: 0;
 }
-.paper header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 24px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #1b1815;
-  font-size: 16px;
-  color: #5b5142;
-}
-.paper header p:first-child {
-  color: #1b1815;
-  font-weight: 600;
-}
-.press .paper .paper-answer {
-  margin-top: 30px;
-  color: #1b1815;
-  font-size: clamp(30px, 5vw, 50px);
-  line-height: 1.06;
-  text-wrap: balance;
-}
-.paper-answer strong {
-  font-weight: inherit;
-  color: #8c1a20;
-}
-.paper .paper-note {
-  margin-top: 16px;
-  color: #3e372d;
-}
-.paper h3 {
-  margin: 38px 0 10px;
+.sheet h3 {
+  color: var(--ev-ink);
   font-size: 20px;
   font-weight: 600;
+  line-height: 1.3;
 }
-
-.paper-split {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.paper-split th {
-  padding: 0 18px 6px 0;
-  border-bottom: 1px solid #1b1815;
-  font-size: 15px;
-  font-weight: 400;
-  text-align: left;
-  color: #5b5142;
-}
-.paper-split td {
-  padding: 10px 18px 10px 0;
-  border-bottom: 1px solid #bfb399;
-  vertical-align: baseline;
-  line-height: 1.35;
-}
-.paper-split td:first-child {
-  width: 5.2em;
-  font-weight: 600;
-}
-.paper-split .is-hold td:first-child {
-  color: #8c1a20;
-}
-.paper-split th:last-child,
-.paper-split td:last-child {
-  padding-right: 0;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.paper-groups {
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid #1b1815;
-  list-style: none;
-}
-.paper-groups li {
-  display: grid;
-  grid-template-columns: 5.2em minmax(0, 1fr);
-  padding: 14px 0 15px;
-  border-bottom: 1px solid #bfb399;
-}
-.paper-count {
-  font-size: 27px;
-  line-height: 1.1;
-  font-variant-numeric: lining-nums;
-}
-.paper-groups b {
-  font-weight: 600;
-  color: #8c1a20;
-}
-.paper .paper-proof {
+.sheet-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 20px;
-  margin-top: 5px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 28px;
+  padding: 13px 0 12px;
+  border-top: 3px solid var(--ev-ink);
+  border-bottom: 1px solid var(--ev-rule);
+}
+.sheet-bar b {
+  color: var(--ev-ink);
+  font-size: 19px;
+  font-weight: 600;
+}
+.sheet-bar span {
+  color: var(--ev-faint);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.press .sheet .sheet-verdict {
+  max-width: 19em;
+  margin-top: 26px;
+  color: var(--ev-ink);
+  font-size: clamp(31px, 4.4vw, 50px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.sheet-verdict em {
+  color: var(--ev-money);
+  font-style: normal;
+}
+.sheet .sheet-jump {
+  margin-top: 14px;
+}
+:is(.sheet-jump, .sheet-small, .sheet-close) a {
+  color: var(--ev-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ev-thread);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* One dot for every winner. */
+.sheet-map {
+  container: ev / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 34px;
+}
+.press .sheet-map .lw-key {
+  order: 3;
+}
+.press .sheet-map .sheet-ours {
+  color: var(--ev-faint);
+}
+
+/* A call for every winner on the list, in the words of the front page. */
+.sheet-calls {
+  display: grid;
+  gap: 34px;
+  margin-top: 44px;
+  padding-top: 30px;
+  border-top: 1px solid var(--ev-rule);
+}
+.sheet-call h3 span {
+  display: block;
+  color: var(--ev-soft);
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.sheet-call h3 b {
+  display: block;
+  margin: 8px 0 0 -0.035em;
+  color: var(--ev-ink);
+  font-size: clamp(76px, 21vw, 92px);
+  font-weight: 420;
+  font-variant-numeric: lining-nums;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.sheet-call--hold h3 :is(span, b) {
+  color: var(--ev-money);
+}
+.sheet-call p {
+  max-width: 30em;
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+.sheet-call .sheet-do {
+  margin-top: 8px;
+  color: var(--ev-ink);
+  font-weight: 600;
+}
+
+.sheet-groups {
+  margin-top: 52px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ev-rule);
+}
+.sheet-two {
+  display: grid;
+  gap: 40px 60px;
+  margin-top: 22px;
+}
+.sheet-group {
+  container-type: inline-size;
+  min-width: 0;
+}
+.sheet .sheet-group h4 {
+  margin-bottom: 12px;
+  color: var(--ev-ink);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.sheet-group h4 b {
+  margin-right: 4px;
+  color: var(--ev-money);
+  font-size: 40px;
+  font-weight: 420;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.02em;
+}
+.sheet .sheet-group > p {
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+.sheet-group > p b {
+  color: var(--ev-ink);
+  font-weight: 600;
+}
+.sheet .sheet-small {
+  margin-top: 14px;
+  color: var(--ev-faint);
   font-size: 16px;
 }
-.paper a {
-  color: #1b1815;
+.sheet-groups > .sheet-small {
+  max-width: 62ch;
+}
+.sheet .sheet-groups > .sheet-small {
+  margin-top: 30px;
+}
+
+/* Every wallet of a group, for whoever wants to check. */
+.sheet-all {
+  margin-top: 18px;
+  border-top: 1px solid var(--ev-line);
+  border-bottom: 1px solid var(--ev-line);
+}
+.sheet-all summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 4px 12px 0;
+  color: var(--ev-ink);
+  list-style: none;
+  cursor: pointer;
+}
+.sheet-all summary::-webkit-details-marker {
+  display: none;
+}
+.sheet-all summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  border: solid var(--ev-faint);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.sheet-all[open] summary::after {
+  margin-top: 5px;
+  transform: rotate(225deg);
+}
+.sheet .sheet-all > .sheet-small {
+  margin: 0 0 10px;
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.sheet :is(th, td) {
+  padding: 9px 16px 9px 0;
+  border-top: 1px solid var(--ev-line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+.sheet thead th {
+  color: var(--ev-faint);
+  font-size: 15px;
+}
+.sheet-all :is(th, td):last-child {
+  padding-right: 0;
+  color: var(--ev-ink);
+  text-align: right;
+}
+.sheet-all th:last-child {
+  color: var(--ev-faint);
+}
+span:is(.sheet-paid, .sheet-note) {
+  display: block;
+}
+.sheet .sheet-both {
+  max-width: 62ch;
+  margin-top: 30px;
+}
+.sheet-note {
+  margin-top: 6px;
+  color: var(--ev-soft);
+}
+.sheet-paid a {
+  color: var(--ev-ink);
   text-decoration: underline;
+  text-decoration-color: var(--ev-thread);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-.paper a:hover {
-  color: #8c1a20;
-}
 
-.paper-close {
+.sheet-close {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 44px;
+  gap: 30px 52px;
+  margin-top: 52px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ev-rule);
+}
+.sheet-close :is(p, ul) {
+  margin-top: 8px;
+}
+.sheet-close ul {
+  padding: 0;
+  list-style: none;
+}
+.sheet-close li {
+  margin-bottom: 8px;
+  break-inside: avoid;
 }
 
-@media (max-width: 560px) {
-  .paper-close {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .paper {
-    margin-inline: -8px;
-    font-size: 17px;
-  }
-  .paper-split td:first-child {
-    width: 4.2em;
-  }
-  .paper-split th:last-child {
-    white-space: normal;
-  }
-  .paper-split th,
-  .paper-split td {
-    padding-right: 12px;
-  }
-  .paper-groups li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
+.sheet-more {
+  margin-top: 48px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ev-rule);
 }
-
-/* ── The diagrams on the sheet, and the tables under them ──────────────── */
-.press .paper > .checked {
-  margin-top: 20px;
+.sheet-more > p {
+  max-width: 62ch;
 }
-.press .paper .paper-figure {
-  margin-top: 46px;
-  padding-top: 6px;
-  border-top: 1px solid #1b1815;
+.sheet .sheet-more > h3 + p {
+  margin-top: 8px;
 }
-.press .paper .paper-figure > .paper-part {
-  margin: 8px 0 18px;
-  color: #5b5142;
-  font-size: 18px;
-}
-.press .paper .ev-verdict {
-  margin: 0;
-  font-weight: 400;
-  font-size: clamp(27px, 3.7vw, 38px);
-}
-.press .paper .paper-small {
-  margin-top: 12px;
-  color: #5b5142;
-  font-size: 16px;
-}
-.press .paper-top b {
-  font-weight: 600;
-}
-.press .paper-top td:first-child span {
-  display: block;
-  color: #5b5142;
-  font-size: 15px;
-  font-weight: 400;
-  white-space: nowrap;
-}
-.press .paper-top td {
-  vertical-align: top;
-}
-.press .paper-top td:nth-child(3),
-.press .paper-top th:nth-child(3) {
-  text-align: right;
-  white-space: nowrap;
-}
-@media (max-width: 560px) {
-  /* The ties go under the figures: four columns don't fit a phone. */
-  .press .paper-top :is(tr, tbody, thead) {
-    display: block;
-  }
-  .press .paper-top thead {
-    display: none;
-  }
-  .press .paper-top tbody {
-    border-top: 1px solid #1b1815;
-  }
-  .press .paper-top tr {
-    display: grid;
-    grid-template-columns: 1fr auto 4.6em;
-    gap: 2px 12px;
-    padding: 11px 0 12px;
-    border-bottom: 1px solid #bfb399;
-  }
-  .press .paper-top td {
-    width: auto;
-    padding: 0;
-    border: 0;
-  }
-  .press .paper-top td:nth-child(2) {
-    grid-column: 1 / -1;
-    order: 1;
-    color: #3e372d;
-  }
-}
-.press .paper-top td.is-high {
-  color: #8c1a20;
-  font-weight: 600;
-}
-.press .paper .paper-more {
-  margin-top: 46px;
-  padding-top: 6px;
-  border-top: 1px solid #1b1815;
-}
-.press .paper .paper-more h3 {
-  margin: 8px 0 6px;
-}
-.press .paper-rows {
+.sheet-rows {
   margin-top: 16px;
-  overflow-x: auto;
 }
-.press .paper-rows table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 17px;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.press .paper-rows :is(th, td) {
-  padding: 8px 18px 8px 0;
-  border-bottom: 1px solid #bfb399;
-  font-weight: 400;
-  text-align: left;
-  white-space: nowrap;
-}
-.press .paper-rows th {
-  color: #5b5142;
-  font-size: 15px;
+.sheet-rows thead th {
+  border-top: 0;
 }
 /* Rows that are in the file, not on the page. */
-.press .paper-rows .is-hidden i {
+.sheet-rows .is-hidden i {
   display: block;
   width: 78%;
-  height: 15px;
-  background: #b5a88c;
+  height: 13px;
+  background: var(--ev-rule);
 }
-.press .paper-rows .is-hidden:nth-last-child(2) i {
+.sheet-rows .is-hidden:nth-last-child(2) i {
   width: 66%;
   opacity: 0.62;
 }
-.press .paper-rows .is-hidden:last-child i {
+.sheet-rows .is-hidden:last-child i {
   width: 72%;
   opacity: 0.3;
+}
+.sheet > footer {
+  max-width: 72ch;
+  padding-top: 16px;
+  border-top: 1px solid var(--ev-line);
+}
+
+@media (max-width: 559px) {
+  .sheet-rows :is(th, td):nth-child(2) {
+    display: none;
+  }
+}
+/* A chip, its payments and its reward don't fit side by side: on a phone, or where the two groups stand next to
+   each other in a window that is not wide. */
+@container (max-width: 515px) {
+  .sheet-all :is(tbody, tr, td),
+  .sheet-all tbody th {
+    display: block;
+  }
+  /* Out of sight, but still read out. */
+  .sheet-all thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sheet-all tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 11px 0 12px;
+    border-top: 1px solid var(--ev-line);
+  }
+  .sheet-all td,
+  .sheet-all tbody th {
+    padding: 0;
+    border: 0;
+  }
+  .sheet-all td:nth-child(2) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .sheet-all td:last-child::after {
+    content: ' BNKR';
+    color: var(--ev-faint);
+  }
+}
+@media (min-width: 760px) {
+  .sheet-calls {
+    grid-template-columns: 5fr 5fr 4fr;
+    gap: 40px;
+  }
+  .sheet-call h3 b {
+    font-size: clamp(88px, 11vw, 132px);
+  }
+  .sheet-close {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sheet-close .is-wide {
+    grid-column: 1 / -1;
+  }
+  .sheet-close ul {
+    columns: 2;
+    column-gap: 52px;
+  }
+}
+
+@media (min-width: 820px) {
+  .sheet-two {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 /* ── After the sheet: the two ways on ──────────────────────────────────── */
@@ -355,15 +457,90 @@
   }
 }
 
-/* The sheet stays one piece when the page is printed. */
+/* ── The other end of the scale ────────────────────────────────────────── */
+.bad {
+  margin-top: 88px;
+}
+.bad-dots {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 34px;
+}
+.bad-dots path {
+  fill: none;
+  stroke-width: 0.68;
+  stroke-linecap: round;
+  stroke-dasharray: 0.01 0.99;
+}
+.bad-dots--wide {
+  display: none;
+}
+.bad .bad-0 {
+  --dot: var(--thread);
+}
+.bad .bad-1 {
+  --dot: #8a1c24;
+}
+.bad .bad-2 {
+  --dot: #6f675a;
+}
+.bad .bad-3 {
+  --dot: var(--ink);
+}
+.bad-dots path {
+  stroke: var(--dot);
+}
+.bad-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 30px;
+  margin: 20px 0 0;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 18px;
+  font-variant-numeric: lining-nums;
+  list-style: none;
+}
+.bad-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bad-key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.bad-key b {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (min-width: 640px) {
+  .bad-dots--wide {
+    display: block;
+  }
+  .bad-dots--tall {
+    display: none;
+  }
+}
+
+/* A visitor who prints the page wants the payments too. */
 @media print {
-  .paper {
-    padding: 0;
-    background: none;
-    box-shadow: none;
+  .sheet {
     font-size: 16px;
   }
-  .paper h3 {
-    margin-top: 28px;
+  .sheet-all::details-content {
+    content-visibility: visible;
+  }
+  .press .lw-key i,
+  .bad-key i,
+  .sheet-rows .is-hidden i {
+    print-color-adjust: exact;
+  }
+  /* The two reds are too close on white. */
+  .bad .bad-1 {
+    --dot: #cf8a86;
   }
 }

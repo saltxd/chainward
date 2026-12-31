@@ -14,7 +14,7 @@ type Opened = { pictures: Record<Shape, Picture>; seen: Seen & { shape: Shape } 
  * The drawing on the page stays a still picture, so nothing catches a reader who scrolls past.
  * Opened, the same picture fills the screen and moves.
  */
-export function LookCloser({ finding, verdict, spots, other, children }: Spots & { finding: string; verdict: string; children: ReactNode }) {
+export function LookCloser({ finding, verdict, children, ...spots }: Spots & { finding: string; verdict: string; children: ReactNode }) {
   const still = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
 
@@ -54,7 +54,7 @@ export function LookCloser({ finding, verdict, spots, other, children }: Spots &
         </svg>
         Look closer
       </button>
-      {opened && <Viewer {...opened} spots={spots} other={other} verdict={verdict} onClose={() => setOpened(null)} />}
+      {opened && <Viewer {...opened} {...spots} verdict={verdict} onClose={() => setOpened(null)} />}
     </>
   );
 }
