@@ -267,15 +267,6 @@
 .ph-nav a:hover {
   color: var(--ink);
 }
-/* The main link hangs on the thread. */
-.ph-nav a.ph-nav-main {
-  padding-bottom: 3px;
-  border-bottom: 1.5px solid var(--thread);
-  color: var(--ink);
-}
-.ph-nav a.ph-nav-main:hover {
-  color: var(--oxblood);
-}
 .ph-nav a.ph-nav-signin {
   color: var(--ink-faint);
 }
@@ -304,16 +295,28 @@
   }
 }
 
-/* A finding or a report: the header follows the reader, with the one action in it. */
+/* The header follows the reader, with the one action in it. */
 .press .ph-mast--ask {
   position: sticky;
   z-index: 40;
   top: 0;
-  padding: calc(13px + env(safe-area-inset-top, 0px)) 0 12px;
+  /* Only as an app from the home screen: in a browser the page already starts below its bar, and an opened foldable
+     held sideways reports an inset all the same. */
+  padding: 13px 0 12px;
   background: var(--paper);
-  /* Edge to edge, though it stands inside the page's column. */
-  box-shadow: 0 0 0 100vmax var(--paper), 0 1px 0 100vmax var(--rule);
-  clip-path: inset(0 -100vmax -1px);
+  /* Edge to edge, though it stands inside the page's column, with a line below. Upwards it covers the strip where a
+     browser lets the page shine through its own bar. Unlike a wide element, this never makes the page scroll sideways. */
+  border-image: linear-gradient(to top, var(--rule) 1px, var(--paper) 0) fill 0 / 0 / 80px 100vw 0;
+}
+@media (min-width: 1000px) and (max-height: 800px) {
+  .press .ph-mast--ask {
+    padding: 8px 0 7px;
+  }
+}
+@media (display-mode: standalone) {
+  .press .ph-mast--ask {
+    padding-top: calc(13px + env(safe-area-inset-top, 0px));
+  }
 }
 .ph-mast--ask .ph-mast-row {
   align-items: center;
@@ -334,7 +337,7 @@
   background: var(--thread-hover);
   color: #fff;
 }
-.press :is(#ask, #list-ask, #sample, .ev[id]) {
+.press [id] {
   scroll-margin-top: 92px;
 }
 @media (max-width: 480px) {
@@ -406,6 +409,9 @@
 }
 
 /* ── The ask at the end of a finding ───────────────────────────────────── */
+.page-ask {
+  margin-top: 72px;
+}
 .list-ask {
   padding: 40px 0 8px;
   border-top: 1.5px solid var(--thread);
@@ -599,9 +605,10 @@
   color: var(--oxblood-bright);
 }
 .press .decode-prose code {
+  /* Not red: red is for money that ties wallets together, and for the one action. */
   font-family: var(--font-mono), ui-monospace, monospace;
-  color: var(--oxblood);
-  background: var(--oxblood-wash);
+  color: var(--ink);
+  background: var(--paper-2);
   border: 1px solid var(--rule);
   padding: 1px 6px;
   font-size: 0.82em;
@@ -1061,6 +1068,107 @@
   max-width: 34em;
 }
 
+/* ── A page to read: an investigation, or a page about one tool ─────────── */
+.da {
+  padding-top: 40px;
+}
+.press .da-header--rule {
+  max-width: none;
+  margin-bottom: 40px;
+  padding-bottom: 34px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.da-title,
+.press .page-title {
+  margin: 16px 0 0;
+  max-width: 17em;
+  font-size: clamp(30px, 5vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.da-sub {
+  margin: 18px 0 0;
+  max-width: 30em;
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(20px, 3vw, 27px);
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+.press .page-head {
+  padding: 40px 0 34px;
+}
+.press .page-lede {
+  margin: 20px 0 0;
+  max-width: 35em;
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.press .page-lede strong {
+  color: var(--ink);
+  font-weight: 640;
+}
+/* With room beside the text, the headings stand in their own column: no half of the page is left empty. */
+@media (min-width: 1000px) {
+  .press .da {
+    --side: 232px;
+    --gap: 48px;
+  }
+  .press .da-body {
+    max-width: none;
+  }
+  .press .da-body > .decode-prose {
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    column-gap: var(--gap);
+  }
+  .press .da-body > .decode-prose > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .press .da-body > .decode-prose > h2 {
+    position: relative;
+    grid-column: 1;
+    grid-row: span 3;
+    align-self: start;
+    margin: 30px 0 34px;
+    padding: 24px 0 0;
+    border: 0;
+    font-size: 24px;
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+  .press .da-body > .decode-prose > h2::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: min(1100px, 100vw - 80px);
+    border-top: 1px solid var(--rule-strong);
+  }
+  .press .da-body > .decode-prose > h2 + * {
+    margin-top: 50px;
+  }
+  .press .da-body > .decode-prose > h2:first-child {
+    margin-top: 0;
+    padding-top: 0;
+  }
+  .press .da-body > .decode-prose > h2:first-child::before,
+  .press .da-body > .decode-prose > hr:has(+ h2) {
+    display: none;
+  }
+  .press .da-body > .decode-prose > h2:first-child + * {
+    margin-top: 0;
+  }
+  .press .da-offer,
+  .press .da-footer {
+    max-width: none;
+    margin-left: calc(var(--side) + var(--gap));
+  }
+}
+
 /* 404 and error pages: a short notice with two ways back. */
 .press .press-notice {
   padding: 64px 0 72px;
@@ -1117,7 +1225,7 @@
   }
   .press .ph-mast--ask {
     position: static;
-    box-shadow: none;
+    border-image: none;
   }
   .press nav,
   .press form,

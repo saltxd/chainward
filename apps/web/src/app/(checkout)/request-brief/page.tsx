@@ -201,7 +201,7 @@ export default function RequestBriefPage() {
   return (
     <>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead plain />
 
         <section className="brf-lead">
           <h1 className="brf-title press-display">Have one wallet fully investigated.</h1>

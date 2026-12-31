@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { PageAsk } from '@/components/press/ListAsk';
 import { CheckForm } from '../_check/check-form';
 
 // The rug check for people: paste a Base token, and the report page shows who launched
@@ -21,10 +22,10 @@ export default function RugCheckPage() {
   return (
     <PressShell>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#list-ask" />
 
         <article className="da">
-          <header className="da-header press-measure">
+          <header className="da-header da-header--rule">
             <h1 className="da-title press-display">{TITLE}</h1>
             <p className="da-sub">
               About to buy a new token on Base? Paste its address first. We read who launched it and what the
@@ -76,31 +77,13 @@ export default function RugCheckPage() {
           </div>
         </article>
 
+        <PageAsk />
+
         <Colophon />
       </div>
 
       {/* The decode page's header styles (decodes/[slug]/page.tsx), which live inline there too. */}
       <style>{`
-        .da { padding-top: 44px; }
-        .da-header {
-          padding-bottom: 28px;
-          border-bottom: 1px solid var(--rule-strong);
-          margin-bottom: 40px;
-        }
-        .da-title {
-          margin: 16px 0 0;
-          font-size: clamp(30px, 5vw, 52px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
-        }
-        .da-sub {
-          margin: 18px 0 0;
-          font-family: var(--font-display), Georgia, serif;
-          font-style: italic;
-          font-size: clamp(20px, 3vw, 27px);
-          line-height: 1.3;
-          color: var(--ink-soft);
-        }
         .rc-form { margin-top: 28px; }
       `}</style>
     </PressShell>

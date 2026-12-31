@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon, BriefCtaLink } from '@/components/press';
+import { PageAsk } from '@/components/press/ListAsk';
 import { SITE_URL } from '@/lib/siteCopy';
 import { watchWalletHref } from '@/lib/watch';
 import { CheckForm } from '../_check/check-form';
@@ -45,7 +46,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
   return (
     <PressShell>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#list-ask" />
 
         <main className="check">
           <section className="check-top" aria-label="Free check">
@@ -91,16 +92,6 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
           </section>
 
           <div className="check-doors">
-            <section aria-label="For reward programs">
-              <h2 className="press-display">Paying a whole list of wallets?</h2>
-              <p>
-                Points, an airdrop, trading rewards. We find the wallets on the list that are linked before the money
-                goes out. The first check is free.
-              </p>
-              <Link href="/" className="press-link">
-                Check your list →
-              </Link>
-            </section>
             <section aria-label="For platforms">
               <h2 className="press-display">Run a launchpad, a wallet or a trading bot?</h2>
               <p>
@@ -124,6 +115,8 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
             </section>
           </div>
         </main>
+
+        <PageAsk />
 
         <Colophon />
       </div>

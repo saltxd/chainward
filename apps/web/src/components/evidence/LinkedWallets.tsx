@@ -84,7 +84,8 @@ function Agents({ file, shape, label }: { file: AgentCase; shape: Shape; label: 
   );
 }
 
-function Drawing({ file, shape, label }: { file: CaseFile; shape: Shape; label: string }) {
+/** The drawing alone, in the shape for a wide or a narrow screen. */
+export function Drawing({ file, shape, label }: { file: CaseFile; shape: Shape; label: string }) {
   return file.kind === 'agents' ? (
     <Agents file={file} shape={shape} label={label} />
   ) : (

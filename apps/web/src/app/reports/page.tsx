@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { PageAsk } from '@/components/press/ListAsk';
 import type { RiskLibraryResult } from '@/lib/api';
 import { RegisterTable } from './register-table';
 
@@ -60,11 +61,11 @@ export default async function ReportsLibraryPage() {
   return (
     <PressShell>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#list-ask" />
 
-        <section className="reg-lead">
-          <h1 className="reg-title press-display">Every address we&apos;ve checked.</h1>
-          <p className="reg-lede">
+        <section className="page-head">
+          <h1 className="page-title press-display">Every address we&apos;ve checked.</h1>
+          <p className="page-lede">
             The first time an address is checked, its report is filed here as a
             public record you can share, free. Each one says Pay or Hold and why,
             with the on-chain evidence. It reads on-chain behavior only, so Pay
@@ -92,27 +93,12 @@ export default async function ReportsLibraryPage() {
           </>
         )}
 
+        <PageAsk />
+
         <Colophon />
       </div>
 
       <style>{`
-        .reg-lead {
-          padding: 44px 0 32px;
-          max-width: 760px;
-        }
-        .reg-title {
-          margin: 14px 0 0;
-          font-size: clamp(34px, 5.4vw, 60px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
-        }
-        .reg-lede {
-          margin: 20px 0 0;
-          font-family: var(--font-text);
-          font-size: 18px;
-          line-height: 1.55;
-          color: var(--ink-soft);
-        }
         .reg-count {
           margin-bottom: 12px;
         }

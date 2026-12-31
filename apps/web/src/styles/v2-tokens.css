@@ -67,6 +67,14 @@ body {
   }
 }
 
+/* On a public page: as wide as the others. */
+@media (min-width: 721px) {
+  .v2-shell--public {
+    max-width: 1180px;
+    padding: 0 40px;
+  }
+}
+
 /* ── SectionHead ──────────────────────────────────────────────────── */
 .v2-sh-head {
   display: flex;

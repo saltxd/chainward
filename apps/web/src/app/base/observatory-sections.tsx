@@ -6,6 +6,7 @@ import { plural } from '@/lib/plural';
 import {
   feedHref,
   observatoryLede,
+  observatoryTitle,
   type MostActiveEntry,
   type ObservatoryFeedItem,
   type ObservatoryOverview,
@@ -55,8 +56,8 @@ export function ObservatoryHero({
 
   return (
     <section className="obs-lead">
-      <h1 className="obs-title press-display">Base Agent Observatory.</h1>
-      <p className="obs-lede">{observatoryLede(overview, trends)}</p>
+      <h1 className="page-title press-display">{observatoryTitle(overview)}</h1>
+      <p className="page-lede">{observatoryLede(overview, trends)}</p>
 
       <div className="obs-stats">
         {stats.map(([label, value]) => (
@@ -177,11 +178,12 @@ export function TopAgentsPanel({
 }
 
 export function WirePanel({ feed }: { feed: ObservatoryFeedItem[] | null }) {
-  const rows = feed ?? [];
+  // Less than a cent tells a reader nothing; a transfer without a price still does.
+  const rows = (feed ?? []).filter((r) => r.amountUsd == null || r.amountUsd >= 0.01);
   return (
     <div className="obs-panel">
       <h2 className="obs-h2 press-display">The wire</h2>
-      <div className="obs-feed-note press-label">Latest transfers · at most two per agent · updates every few minutes</div>
+      <div className="obs-feed-note press-label">Latest transfers · at most two per agent · less than a cent left out · updates every few minutes</div>
       <div className="obs-table">
         <div className="obs-thead obs-feed-row">
           <span>Time</span>

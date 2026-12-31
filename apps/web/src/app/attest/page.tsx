@@ -84,11 +84,11 @@ export default async function AttestPage() {
       <div className="press-wrap">
         <Masthead />
 
-        <section className="att-hero">
-          <h1 className="att-title press-display">
-            Check a counterparty <em>before</em> you pay it.
+        <section className="page-head">
+          <h1 className="page-title press-display">
+            Check a counterparty before you pay it.
           </h1>
-          <p className="att-lede">
+          <p className="page-lede">
             More people are paying AI agents, and agents are paying each other, in USDC
             on Base. ChainWard&apos;s free check reads an address&apos;s on-chain history
             and answers Pay or Hold, with one reason. ChainWard Attest writes flagged
@@ -126,7 +126,7 @@ export default async function AttestPage() {
 
         <section className="att-section">
           <h2 className="att-h2 press-display">
-            The schema is public. <em>Check the attester.</em>
+            The schema is public. Check the attester.
           </h2>
           <p className="att-p">
             Anyone can attest with a public EAS schema. Only attestations signed by
@@ -206,7 +206,7 @@ Policy: high-severity flag on record → hold the payment for review.`}</code>
 
         <section className="att-section">
           <h2 className="att-h2 press-display">
-            Need it fresh? <em>Pay per call.</em>
+            Need it fresh? Pay per call.
           </h2>
           <p className="att-p">
             <span className="mono">GET api.chainward.ai/api/risk/x402?address=0x…</span> returns Pay
@@ -266,27 +266,6 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
       </div>
 
       <style>{`
-        .att-hero { padding: 44px 0 40px; }
-        .att-title {
-          margin: 16px 0 0;
-          font-size: clamp(36px, 5.6vw, 66px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
-          max-width: 900px;
-        }
-        .att-title em, .att-h2 em {
-          font-style: italic;
-          color: var(--oxblood);
-        }
-        .att-lede {
-          margin: 22px 0 0;
-          font-family: var(--font-text);
-          font-size: 19px;
-          line-height: 1.55;
-          color: var(--ink-soft);
-          max-width: 660px;
-        }
-        .att-lede strong { color: var(--ink); font-weight: 640; }
         .att-meta {
           margin-top: 20px;
           display: flex;
@@ -323,7 +302,7 @@ $ BUYER_PRIVATE_KEY=0x… npx tsx index.ts 0x…`}</code>
           border-bottom: 1px solid var(--rule);
           align-items: baseline;
         }
-        .att-field-name { font-size: 15px; color: var(--oxblood); }
+        .att-field-name { font-size: 15px; color: var(--ink); }
         .att-field-desc {
           margin: 0;
           font-family: var(--font-text);

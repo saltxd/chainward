@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon } from '@/components/press';
+import { PageAsk } from '@/components/press/ListAsk';
 import { proxiedPayersLabel, type ProxiedPayers } from '@/lib/x402Board';
 import { PAID_CHECK_PRICE, sellerCheckUrl } from '@/lib/paidChecks';
 import { PayCheckRow } from '@/components/pay/PayCheckButton';
@@ -87,13 +88,13 @@ export default async function X402BoardPage() {
   return (
     <PressShell>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#list-ask" />
 
-        <section className="xb-hero">
-          <h1 className="xb-title press-display">
-            Where do their buyers get <em>their USDC?</em>
+        <section className="page-head">
+          <h1 className="page-title press-display">
+            Where do their buyers get their USDC?
           </h1>
-          <p className="xb-lede">
+          <p className="page-lede">
             x402 lets one program pay another a few cents per request in USDC. This board takes
             Base’s largest x402 sellers by 7-day volume (x402scan’s ranking) and runs each through
             ChainWard’s seller check: for its top 30 buyers, we follow each one’s largest funder back up
@@ -287,14 +288,12 @@ export default async function X402BoardPage() {
           </p>
         </section>
 
+        <PageAsk />
+
         <Colophon />
       </div>
 
       <style>{`
-        .xb-hero { padding: 44px 0 36px; }
-        .xb-title { margin: 16px 0 0; font-size: clamp(34px, 5.2vw, 62px); line-height: 1.08; letter-spacing: -0.01em; max-width: 900px; }
-        .xb-title em { font-style: italic; color: var(--oxblood); }
-        .xb-lede { margin: 22px 0 0; font-family: var(--font-text); font-size: 19px; line-height: 1.55; color: var(--ink-soft); max-width: 700px; }
         .xb-meta { margin-top: 20px; display: flex; gap: 10px 22px; flex-wrap: wrap; font-family: var(--font-text); font-size: 15px;color: var(--ink-faint); }
         .xb-section { padding: 36px 0; }
         .xb-p { margin: 16px 0 0; font-family: var(--font-text); font-size: 17px; line-height: 1.6; color: var(--ink-soft); max-width: 760px; }

@@ -110,7 +110,7 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
   return (
     <PressShell>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead ask="#list-ask" />
 
         <ObservatoryHero overview={initial.overview} trends={trends} />
 
@@ -151,20 +151,6 @@ export function ObservatoryPage({ initial, children }: { initial: ObservatoryIni
 
       <style>{`
         .obs-lead { padding: 44px 0 0; }
-        .obs-title {
-          margin: 14px 0 0;
-          font-size: clamp(36px, 5.6vw, 64px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
-        }
-        .obs-lede {
-          margin: 20px 0 0;
-          font-family: var(--font-text);
-          font-size: 18px;
-          line-height: 1.55;
-          color: var(--ink-soft);
-          max-width: 680px;
-        }
         .obs-stats {
           margin-top: 32px;
           display: grid;

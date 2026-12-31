@@ -84,7 +84,7 @@ export default function PaidFilePage() {
   return (
     <>
       <div className="press-wrap">
-        <Masthead />
+        <Masthead plain />
 
         <section className="brf-lead">
           <h1 className="brf-title press-display">{file?.title ?? (loadError ? 'Not found' : 'Loading…')}</h1>

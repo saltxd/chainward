@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PressShell, Masthead, Colophon } from '@/components/press';
 import { ListAsk } from '@/components/press/ListAsk';
+import { Drawing } from '@/components/evidence/LinkedWallets';
+import { getCase } from '@/cases';
 import { DECODES_DESCRIPTION, DECODES_FEED_TYPES, getAllDecodes } from '@/lib/decodes';
 import { HOME_OG_IMAGE } from '@/lib/siteCopy';
 
@@ -24,6 +26,9 @@ export const metadata: Metadata = {
   },
 };
 
+/** The finding whose drawing opens the page: every dot on it is a wallet, every line a payment. */
+const DRAWN_FIRST = 'termix-on-chain';
+
 function formatIsoDate(dateStr: string): string {
   return new Date(dateStr).toISOString().slice(0, 10);
 }
@@ -34,17 +39,19 @@ function formatDay(dateStr: string): string {
 
 export default function DecodesPage() {
   const decodes = getAllDecodes();
+  const first = decodes.find((d) => d.slug === DRAWN_FIRST);
+  const drawn = first && getCase(first.slug);
 
   return (
     <PressShell>
       <div className="press-wrap">
         <Masthead ask="#list-ask" />
 
-        <section className="dx-lead">
-          <h1 className="dx-title press-display">
+        <section className="page-head">
+          <h1 className="page-title press-display">
             Findings
           </h1>
-          <p className="dx-lede">
+          <p className="page-lede">
             We follow the money, check the claims, and write down what the chain
             shows. Most findings give the transactions, so you can check them. We pick
             these ourselves, from public data. A payout check we are asked for is never
@@ -57,31 +64,54 @@ export default function DecodesPage() {
           )}
         </section>
 
+        {first && drawn && (
+          <Link href={`/decodes/${first.slug}`} className="dx-drawn">
+            <span className="dx-drawn-text">
+              <strong className="press-display">{drawn.linked.verdict}</strong>
+              <span>
+                {drawn.linked.who}, one of the groups in {first.title.split(' ')[0]}&apos;s job market. Every dot is a
+                wallet and every red line is a payment you can open.
+              </span>
+            </span>
+            <span className="dx-drawn-fig" aria-hidden="true">
+              <Drawing file={drawn} shape="wide" label="" />
+              <Drawing file={drawn} shape="tall" label="" />
+            </span>
+          </Link>
+        )}
+
         {decodes.length === 0 ? (
           <div className="dx-empty">No decodes filed yet.</div>
         ) : (
           <ol className="dx-list">
-            {decodes.map((decode, i) => (
-              <li key={decode.slug} className="dx-filing">
-                <Link href={`/decodes/${decode.slug}`} className="dx-filing-link">
-                  <div className="dx-filing-meta">
-                    <span className="dx-filing-no">
-                      {decodes.length - i}
-                    </span>
-                    <time className="dx-filing-date" dateTime={decode.date}>
-                      {formatIsoDate(decode.date)}
-                    </time>
-                  </div>
-                  <div className="dx-filing-body">
-                    <h2 className="dx-filing-title press-display">{decode.title}</h2>
-                    {decode.subtitle && (
-                      <p className="dx-filing-sub">{decode.subtitle}</p>
+            {decodes.map((decode, i) => {
+              const file = decode.slug === DRAWN_FIRST ? null : getCase(decode.slug);
+              return (
+                <li key={decode.slug} className="dx-filing">
+                  <Link href={`/decodes/${decode.slug}`} className={file ? 'dx-filing-link dx-filing-link--fig' : 'dx-filing-link'}>
+                    <div className="dx-filing-meta">
+                      <span className="dx-filing-no">
+                        {decodes.length - i}
+                      </span>
+                      <time className="dx-filing-date" dateTime={decode.date}>
+                        {formatIsoDate(decode.date)}
+                      </time>
+                    </div>
+                    <div className="dx-filing-body">
+                      <h2 className="dx-filing-title press-display">{decode.title}</h2>
+                      {decode.subtitle && (
+                        <p className="dx-filing-sub">{decode.subtitle}</p>
+                      )}
+                    </div>
+                    {file && (
+                      <span className="dx-filing-fig" aria-hidden="true">
+                        <Drawing file={file} shape="wide" label="" />
+                      </span>
                     )}
-                    <span className="dx-filing-read">Read the file →</span>
-                  </div>
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              );
+            })}
           </ol>
         )}
 
@@ -93,23 +123,6 @@ export default function DecodesPage() {
       </div>
 
       <style>{`
-        .dx-lead {
-          padding: 44px 0 40px;
-          max-width: 760px;
-        }
-        .dx-title {
-          margin: 14px 0 0;
-          font-size: clamp(38px, 6vw, 68px);
-          line-height: 1.08;
-          letter-spacing: -0.01em;
-        }
-        .dx-lede {
-          margin: 22px 0 0;
-          font-family: var(--font-text);
-          font-size: 19px;
-          line-height: 1.55;
-          color: var(--ink-soft);
-        }
         .dx-count {
           margin: 18px 0 0;
           color: var(--ink-faint);
@@ -117,6 +130,28 @@ export default function DecodesPage() {
         }
         .dx-count b { color: var(--ink); font-weight: 600; }
         .dx-ask { margin-top: 72px; }
+        .dx-drawn {
+          display: grid;
+          gap: 26px;
+          margin-bottom: 56px;
+          padding: 30px 0 0;
+          border-top: 1px solid var(--rule-strong);
+          color: inherit;
+          text-decoration: none;
+        }
+        .dx-drawn-text { display: grid; gap: 10px; color: var(--ink-soft); font-size: 18px; line-height: 1.5; }
+        .dx-drawn-text > span { max-width: 34em; }
+        .dx-drawn strong { max-width: 19em; color: var(--ink); font-size: clamp(26px, 3.6vw, 40px); font-weight: 500; line-height: 1.08; }
+        .dx-drawn:hover strong { color: var(--oxblood); }
+        .dx-drawn-fig { display: block; container: ev / inline-size; }
+        /* The numbers belong to the steps on the finding itself. */
+        .press .dx-drawn .lw-no { display: none; }
+        .dx-filing-fig { display: none; }
+        @media (min-width: 1000px) {
+          .dx-filing-link--fig { grid-template-columns: 150px 1fr 300px; }
+          .dx-filing-fig { display: block; align-self: center; }
+          .press .dx-filing-fig .lw-svg { display: block; }
+        }
         .dx-list {
           list-style: none;
           margin: 0;
@@ -163,13 +198,6 @@ export default function DecodesPage() {
           line-height: 1.4;
           color: var(--ink-soft);
           max-width: 640px;
-        }
-        .dx-filing-read {
-          display: inline-block;
-          margin-top: 16px;
-          font-family: var(--font-text);
-          font-size: 15px;
-          color: var(--oxblood);
         }
         .dx-empty {
           padding: 48px 0;
