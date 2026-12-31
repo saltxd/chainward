@@ -425,4 +425,6 @@ The poisoning fired on a thief moving billions, inside the first seven minutes, 
 - **Every elapsed time in this piece** (3h49m36s, 3 minutes 24 seconds, 3 minutes 12 seconds, 24 seconds, 6 minutes 24 seconds, 96 to 144 seconds) was computed from block timestamps rather than carried over from a summary.
 - **No ChainWard production RPC key was used, and no production credentials were touched.** Nothing in this investigation wrote to any chain.
 
-> Disclosure: ChainWard sells wallet and counterparty checks, including the address-poisoning check this incident demonstrates, and publishes a free rug check at chainward.ai. It has no relationship with Binance. Corrections are welcome at hello@chainward.ai.
+> Disclosure: ChainWard sells wallet and counterparty checks, including the address-poisoning check this incident demonstrates, and publishes a free rug check at chainward.ai. In October it applied for a grant from BNB Chain, the network Binance started, and offered it a paid check, without an answer to either. Corrections are welcome at hello@chainward.ai.
+
+> **Correction, 2026-12-31.** This note first said ChainWard had no relationship with Binance. It left out the application and the offer.
