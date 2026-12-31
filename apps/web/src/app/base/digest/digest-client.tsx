@@ -792,7 +792,8 @@ export function DigestClient({ initialData }: { initialData: DigestData | null }
     <PageShell>
 
       <div className="v2-shell v2-shell--public" style={{ paddingBottom: 80 }}>
-        <div className="press press--bar">
+        {/* No box of its own, so the header can stay in view for the whole page. */}
+        <div className="press press--bar" style={{ display: 'contents' }}>
           <Masthead />
         </div>
 
