@@ -88,6 +88,8 @@ export type LookState =
 const HEX = /0x[0-9a-fA-F]{1,39}(?:…|\.{2,3})|0x[0-9a-fA-F]+|(?<![0-9a-zA-Z])[0-9a-fA-F]{40}(?![0-9a-zA-Z])/g;
 /** Shorter hex without dots is a label or a number, not an address. */
 const HEX_WORTH_NAMING = 12;
+/** As much of a wrong address as the answer repeats. */
+const HEX_NAMED = 60;
 
 const SEND_THIS = `This look reads ${LOOK_MIN_WALLETS} to ${LOOK_MAX_WALLETS} wallets on Base or BNB Chain, one on each line, with the amount after it if there is one.`;
 
@@ -138,7 +140,7 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
       continue;
     }
     if (copiedWrong(address)) {
-      wrong.push(address);
+      wrong.push(address.slice(0, HEX_NAMED));
       continue;
     }
     const amount = amountAfter(line.slice(line.indexOf(address) + address.length));

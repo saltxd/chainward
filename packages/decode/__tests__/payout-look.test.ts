@@ -100,6 +100,7 @@ describe('reading a pasted list', () => {
     const msg = refused(`${good.slice(0, -1)}\n${good}0\n${a(2)}`);
     expect(msg).toMatch(/^2 addresses were copied wrong/);
     expect(msg).toContain(good.slice(0, -1));
+    expect(refused(`0x${'a'.repeat(9_000)}\n${a(2)}`).length).toBeLessThan(300);
   });
 
   it('asks for an address again that was shortened, or lost its 0x', () => {
