@@ -133,6 +133,17 @@ describe('the payout look worker', () => {
     expect(spent()).toBe(8);
   });
 
+  // Nobody knows how many lookups the first attempt made, so the day's counter must not forget them.
+  it('books a list again that was cut off half way', async () => {
+    stubChain();
+    redis.lists.set(LIST_KEY, listOf(6));
+    redis.counters.set(`payout-look:lookups:${DAY}`, aside(6));
+    const done = runPayoutLook(ID, job(6), 2);
+    await vi.runAllTimersAsync();
+    await done;
+    expect(spent()).toBe(aside(6) + 8);
+  });
+
   it('fails when nobody read the list for a day, and gives everything back', async () => {
     const lookups = stubChain();
     redis.counters.set(`payout-look:lookups:${DAY}`, aside(6));

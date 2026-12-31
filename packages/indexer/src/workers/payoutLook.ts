@@ -39,9 +39,11 @@ const FAILED = "ChainWard couldn't read the chain just now. Try again in a few m
 const save = (id: string, state: LookState) => getRedis().set(lookKey(id), JSON.stringify(state), 'EX', LOOK_KEPT_SEC);
 const load = async (id: string) => JSON.parse((await getRedis().get(lookKey(id))) ?? 'null') as LookState | null;
 
-export async function runPayoutLook(id: string, { chain, wallets, day }: LookJob): Promise<void> {
+export async function runPayoutLook(id: string, { chain, wallets, day }: LookJob, attempt = 1): Promise<void> {
   // The indexer before this one can still have finished it on its way out.
   if ((await load(id))?.status === 'ready') return;
+  // Or it was cut off and never said what it spent: that stays booked, and this attempt sets its own aside.
+  if (attempt > 1) await getRedis().incrby(lookupsKey(day), lookupsFor(wallets));
 
   let read = 0;
   const running = () => save(id, { status: 'running', wallets, wallets_read: read, updated_at: new Date().toISOString() });
@@ -91,7 +93,7 @@ async function backToWaiting(id: string): Promise<void> {
 }
 
 export function createPayoutLookWorker() {
-  const worker = new Worker<LookJob>(LOOK_QUEUE, (job) => runPayoutLook(job.id!, job.data), { connection: getRedis(), concurrency: 1 });
+  const worker = new Worker<LookJob>(LOOK_QUEUE, (job) => runPayoutLook(job.id!, job.data, job.attemptsStarted), { connection: getRedis(), concurrency: 1 });
 
   worker.on('stalled', (id) => void backToWaiting(id).catch((err: unknown) => logger.warn({ jobId: id, err }, 'Payout look: could not say that it waits')));
 
