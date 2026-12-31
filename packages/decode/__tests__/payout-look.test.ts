@@ -156,9 +156,10 @@ describe('reading a pasted list', () => {
     const rests = [','.repeat(n), `${'.'.repeat(n)}x`, `${'1'.repeat(n)},1`, `1${','.repeat(n)}1`, '1 '.repeat(n / 2), 'a'.repeat(n), '0x'.repeat(n / 2), '0x1..'.repeat(n / 5), `250${' '.repeat(n)}x`, `${'- '.repeat(n / 2)}x1`, `1${'.'.repeat(n)}x`];
     const started = performance.now();
     for (const rest of rests) parseLookList(`${a(1)} ${rest}\n${a(2)}`);
-    expect(performance.now() - started).toBeLessThan(1_000);
+    // 30 ms on a laptop, up to 1.2 s on a busy CI machine. A pattern that goes back over what it read takes 12 s or more.
+    expect(performance.now() - started).toBeLessThan(5_000);
     expect(refused(`${'nobody\n'.repeat(102)}${a(1)}\n${a(2)}`)).toMatch(/More than 100 lines have no 0x address/);
-  });
+  }, 20_000);
 
   it('sends a list that is too long to us instead', () => {
     const lines = (n: number) => Array.from({ length: n }, (_, i) => a(i + 1)).join('\n');

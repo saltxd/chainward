@@ -30,11 +30,15 @@ describe('/screen', () => {
   // Same terms as the home page and llms.txt: a free first page, then one price per list.
   // "By the size of the payout" read like a percentage, so the page says it isn't one.
   it('states the free first check and how a list is priced', () => {
-    expect(text).toContain('The first check of your first list is free');
+    expect(text).toContain('The first check of your first list is free, for up to 1,000 wallets.');
     const terms = '$125 for one list of up to 1,000 wallets on Base or BNB Chain';
     const home = renderToStaticMarkup(<HomePage />);
     for (const place of [text, home, readFileSync(join(process.cwd(), 'public/llms.txt'), 'utf8')]) expect(place).toContain(terms);
     expect(text).not.toMatch(/costs more/);
+    // A free check of any length could use up what the live site shares with it.
+    const docs = renderToStaticMarkup(<DocsPage />).replace(/\s+/g, ' ');
+    expect(docs).toContain('The first check is free, for a list of up to 1,000 wallets.');
+    expect(readFileSync(join(process.cwd(), 'public/llms.txt'), 'utf8')).toContain('Free first check of a first list, up to 1,000 wallets');
     expect(text).toContain('never a cut of the payout');
     expect(text).toContain('paid on delivery');
     expect(text).not.toMatch(/per wallet/);
@@ -79,7 +83,7 @@ describe('/screen', () => {
     const home = renderToStaticMarkup(<HomePage />).replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
     for (const line of [
       'We write back, and you email us the list. Already paid out? The name is enough: the payouts are public.',
-      'A very long list can take longer, and we tell you first.',
+      'for up to 1,000 wallets. A longer list? Ask us first.',
       "On another one? Write it next to the project's name, and we will tell you if we can read it.",
     ]) {
       expect(text).toContain(line);

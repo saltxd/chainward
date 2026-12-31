@@ -145,14 +145,14 @@ describe('home page', () => {
     const { html, text } = render();
     // The sheet in it has sections of its own.
     const get = plain(html.slice(html.indexOf('id="get"'), html.indexOf('id="often"')));
-    expect(get).toContain('You get this page about your own list, within 48 hours of sending it. Free the first time.');
+    expect(get).toContain('You get this page about your own list, within 48 hours of sending it. Free the first time, for up to 1,000 wallets. A longer list? Ask us first.');
     expect(get).toContain('The full check, $125, names every wallet and its group, the transactions behind each link');
     // The page promised the list with its payments to everyone once. Only the full check has that.
     expect(text).toContain('So the full check is a list to review, with the transactions next to every group');
     expect(text).toContain('The full check shows the payments behind every group, so you can overrule us.');
     // What the page is for: a call on every wallet, and one of them is always "pay".
     expect(get).toMatch(/Hold 5,384 .* Look 13,417 .* 611 .* Pay 488 look like ordinary users\. \$1,991 in fees\. Pay them\./);
-    expect(text).toContain('The first check of your first list is free');
+    expect(text).toContain('The first check of your first list is free, for up to 1,000 wallets');
     expect(text).toContain('The full check is $125 for one list of up to 1,000 wallets on Base or BNB Chain, paid when it is delivered.');
     expect(text).toContain('Never a cut of the payout.');
     // The offer comes right after the case, not at the end of the page.

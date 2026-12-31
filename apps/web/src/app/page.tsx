@@ -37,6 +37,7 @@ import {
   HOME_DESCRIPTION,
   HOME_OG_IMAGE,
   HOME_SEARCH_TITLE,
+  LIST_LIMIT,
   HOME_TITLE,
   SITE_URL,
   X_HANDLE,
@@ -121,7 +122,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: 'What does it cost?',
-    a: `The first check of your first list is free: one page with how many wallets are linked, and the clearest groups. The full check is ${FULL_CHECK_TERMS}, paid when it is delivered. A bigger list or another chain? Ask us first. Never a cut of the payout. No account, no subscription.`,
+    a: `The first check of your first list is free, for up to ${LIST_LIMIT}: one page with how many wallets are linked, and the clearest groups. The full check is ${FULL_CHECK_TERMS}, paid when it is delivered. A bigger list or another chain? Ask us first. Never a cut of the payout. No account, no subscription.`,
   },
   {
     q: 'What do you need from us?',
@@ -289,7 +290,7 @@ export default function HomePage() {
                   </p>
                   <p className="rv">
                     <b>You get</b> this page about your own list, within 48 hours of sending it.{' '}
-                    <b>Free the first time.</b> A very long list can take longer, and we tell you first.
+                    <b>Free the first time,</b> for up to {LIST_LIMIT}. A longer list? Ask us first.
                   </p>
                   <p className="rv">
                     <b>The full check, {FULL_CHECK_PRICE},</b> names every wallet and its group, the transactions behind

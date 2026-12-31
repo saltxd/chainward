@@ -163,7 +163,7 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
   if (n < LOOK_MIN_WALLETS) return refuse(`The list has ${n === 0 ? 'no 0x address' : 'only one wallet'} on it. ${SEND_THIS}`);
   if (n > LOOK_MAX_WALLETS) {
     return refuse(
-      `The list has ${fmt(n)} wallets, and this quick look takes up to ${LOOK_MAX_WALLETS}. Send the ${LOOK_MAX_WALLETS} with the largest amounts, or ask ChainWard to check the whole list, the first check is free: ${ASK}.`,
+      `The list has ${fmt(n)} wallets, and this quick look takes up to ${LOOK_MAX_WALLETS}. Send the ${LOOK_MAX_WALLETS} with the largest amounts, or ask ChainWard to check the whole list, the first check is free for up to 1,000 wallets: ${ASK}.`,
     );
   }
   return { ok: true, list };
