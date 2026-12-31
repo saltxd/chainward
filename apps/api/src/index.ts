@@ -4,7 +4,7 @@ import { serve } from '@hono/node-server';
 import { getEnv } from './config.js';
 import { createApp } from './app.js';
 import { logger } from './lib/logger.js';
-import { drain } from './lib/drain.js';
+import { drain, KEEP_ALIVE_MS } from './lib/drain.js';
 import { getWebhookProvider } from './providers/index.js';
 import { x402CheckMiddleware } from './lib/x402.js';
 import { startOfacRefresh } from '@chainward/decode';
@@ -42,12 +42,15 @@ logger.info({ port, env: env.NODE_ENV }, 'Starting ChainWard API');
 const server = serve({ fetch: app.fetch, port }, (info) => {
   logger.info(`ChainWard API running on http://localhost:${info.port}`);
 }) as Server;
+server.keepAliveTimeout = KEEP_ALIVE_MS;
 
 // The pod gets 30 s to stop and spends the first 5 in preStop, so leave a margin.
-const DRAIN_LIMIT_MS = 20_000;
+// Nobody reuses connections to a developer's own server: there it stops at once.
+const FAREWELL_MS = env.NODE_ENV === 'production' ? 8_000 : 0;
+const DRAIN_LIMIT_MS = 14_000;
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'Finishing open requests');
-  const clean = await drain(server, DRAIN_LIMIT_MS);
+  const clean = await drain(server, DRAIN_LIMIT_MS, FAREWELL_MS);
   logger.info({ clean }, 'ChainWard API stopped');
   process.exit(0);
 }
