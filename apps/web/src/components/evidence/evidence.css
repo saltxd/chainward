@@ -382,6 +382,19 @@
 .press .lw-key i.key-dot--some {
   background: var(--ev-faint);
 }
+.press .lw-key i.key-dot--ring {
+  border: 2px solid var(--ev-ink);
+  background: none;
+}
+.press .lw-key i.key-dot--hot {
+  background: var(--ev-hot);
+}
+.press .lw-key i.key-dot--sold {
+  background: var(--ev-thread);
+}
+.press .lw-key i.key-none {
+  display: none;
+}
 .press .lw-key i.key-sweep {
   border-top: 1.5px solid var(--ev-hot);
 }
@@ -486,6 +499,94 @@
 }
 .press .ag-svg.lw-svg--tall .ag-name {
   font-size: calc(13.5px * var(--t, 1));
+}
+
+/* One wallet's trades around the money they were made with. The dots are dollars, so they grow with the drawing. */
+.press .wh-bought {
+  stroke: var(--ev-hot);
+}
+.press .wh-sold {
+  stroke: var(--ev-thread);
+}
+.press .wh-real {
+  fill: var(--ev-ink);
+}
+.press .wh-out {
+  fill: var(--ev-soft);
+}
+.press .wh-then {
+  fill: none;
+  stroke: var(--ev-ground);
+  stroke-width: 1.6;
+}
+.press .wh-ring,
+.press .td-hub {
+  fill: var(--ev-ground);
+  stroke: var(--ev-ink);
+  stroke-width: 2.4;
+}
+.press .wh-mark {
+  fill: none;
+  stroke: var(--ev-faint);
+  stroke-width: 1.2;
+}
+.press .wh-text {
+  fill: var(--ev-soft);
+  font-family: var(--font-text);
+  font-size: calc(17px * var(--t, 1));
+  text-anchor: middle;
+}
+.press .wh-text.is-beside {
+  text-anchor: start;
+}
+.press .wh-sum {
+  fill: var(--ev-ink);
+  font-weight: 600;
+}
+.press .td-plot {
+  margin-top: 26px;
+}
+.press .td .lw-key {
+  margin-top: 18px;
+}
+.press .td-note {
+  color: var(--ev-faint);
+}
+.press .td-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.press .td-rays {
+  stroke: var(--ev-thread);
+  stroke-width: 0.9;
+}
+.press .td-paid {
+  stroke: var(--ev-ink);
+  stroke-width: 5.4;
+}
+.press .td-loose {
+  stroke: var(--ev-faint);
+  stroke-width: 5.4;
+}
+.press .td-halo {
+  fill: var(--ev-ground);
+  stroke: var(--ev-thread);
+  stroke-width: 1.4;
+}
+.press .td-svg.lw-svg--tall .td-rays {
+  stroke-width: 0.6;
+}
+.press .td-svg.lw-svg--tall :is(.td-paid, .td-loose) {
+  stroke-width: 3.7;
+}
+/* In the list of findings the wheel is too small for words. */
+.press .dx-filing-fig .wh-text {
+  display: none;
+}
+.press .td-svg.lw-svg--tall .wh-text,
+.press .wh-svg.lw-svg--tall .wh-text {
+  font-size: calc(14.5px * var(--t, 1));
 }
 
 .press .lw-panel {
