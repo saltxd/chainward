@@ -48,6 +48,7 @@ Domain chainward.ai, API api.chainward.ai, code github.com/saltxd/chainward.
 | `/api/public/agents`, `/api/public/decodes`, `/api/observatory`, `/api/digest`, `/api/x402`, `/api/set-and-earn`, `/api/health`, `/api/telemetry` | Public |
 | `/api/payments`, `/api/brief` | Orders for paid briefs |
 | `/api/screen/requests` | The home page form: a program asking for a first check. Saved in `screen_requests` for a year, then posted to the ops channel |
+| `/api/screen/looks` | A quick look at a payout list, for the MCP tool `check_payout_list`: POST a list, then follow its id. Five a day per caller, 1,500 lookups a day for everybody |
 | `/api/webhooks` | Alchemy address-activity webhooks, signature checked |
 | `/api/near` | `POST /authorize` signs a verdict for the NEAR payment guard; answers 503 until its signing key is configured |
 
@@ -57,7 +58,7 @@ Domain chainward.ai, API api.chainward.ai, code github.com/saltxd/chainward.
 |---|---|
 | Transactions and balances | `baseIndexer`, `backfill`, `transferBackfill`, `balancePoller`, `webhookHealth` |
 | Alerts | `alertEvaluator`, `alertDelivery` |
-| Checks and attestations | `riskCheck`, `riskAttest`, `healthScore` |
+| Checks and attestations | `riskCheck`, `riskAttest`, `payoutLook`, `healthScore` |
 | Boards and digests | `x402Board`, `setAndEarnBoard`, `digestGenerator` |
 | Agent marketplaces and registries | `acpSync`, `acpWalletTracer`, `registryScout`, `termixProvider`, `intelligence` |
 
@@ -67,7 +68,7 @@ Pipeline: Alchemy webhook, then `/api/webhooks/alchemy`, then the `base-tx-proce
 
 | Package | Version in `package.json` | Public |
 |---|---|---|
-| `chainward-mcp-server` | 0.3.2 | npm |
+| `chainward-mcp-server` | 0.4.0 | npm |
 | `@chainward/sdk` | 0.1.4 | npm |
 | `@chainward/cli` | 0.1.4 | npm |
 | `@chainward/agentkit-plugin` | 0.1.5 | npm |

@@ -64,8 +64,16 @@ export async function runPayoutLook(id: string, { chain, list, day }: LookJob): 
   }
 }
 
+/** An indexer that was replaced half way leaves its list to the next one, which may read another first. */
+async function backToWaiting(id: string): Promise<void> {
+  const state = JSON.parse((await getRedis().get(lookKey(id))) ?? 'null') as LookState | null;
+  if (state?.status === 'running') await save(id, { status: 'waiting', wallets: state.wallets });
+}
+
 export function createPayoutLookWorker() {
   const worker = new Worker<LookJob>(LOOK_QUEUE, (job) => runPayoutLook(job.id!, job.data), { connection: getRedis(), concurrency: 1 });
+
+  worker.on('stalled', (id) => void backToWaiting(id).catch((err: unknown) => logger.warn({ jobId: id, err }, 'Payout look: could not say that it waits')));
 
   worker.on('failed', (job, err) => {
     logger.error({ jobId: job?.id, err }, 'Payout look failed');

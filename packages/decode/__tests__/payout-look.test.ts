@@ -233,8 +233,8 @@ describe('the answer', () => {
     expect(r.result).toMatch(/^2 of the 8 wallets/);
     expect(r.notes).toEqual([
       "3 wallets got their first money from a sender that pays many strangers too, such as an exchange, a service or a contract. That links nobody, so they aren't counted as linked.",
-      '2 wallets never got ETH sent directly or a USDC payment of $1 or more. Check that the addresses are right and on Base.',
-      "1 wallet couldn't be read to the end, so a link may be missing.",
+      `2 wallets never got ETH sent directly or a USDC payment of $1 or more: ${a(6)}, ${a(7)}. Check that the addresses are right and on Base.`,
+      `1 wallet couldn't be read to the end, so a link may be missing: ${a(8)}.`,
       '1 wallet is on the list more than once. The amounts were added up.',
       '2 lines had no wallet address and were skipped.',
     ]);

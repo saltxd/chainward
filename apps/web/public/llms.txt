@@ -6,6 +6,7 @@
 
 - Send the name of the project, or the payout list (one wallet per line), at https://chainward.ai/#ask or to hello@chainward.ai. Base and BNB Chain.
 - Free first check, within 48 hours of the list: one page with how many wallets on it are linked, the clearest groups, and what you could do about them. The list is not published or sold; the companies whose tools we use are named at https://chainward.ai/privacy.
+- Quick look from an AI assistant, free: the MCP tool check_payout_list (see MCP server below) takes 2 to 100 wallets and says which look linked, with the transactions. It reads only who sent each wallet its first money, so no link found is not an all-clear. The list is not published.
 - Full check, if you want it: a file with every wallet and its group, the transactions behind each link, and any wallet on the US OFAC sanctions list. One fixed price, agreed before we start and paid when it is delivered, never a cut of the payout. Details: https://chainward.ai/screen
 - A shared funder is a sign, not proof, that one person runs the wallets: teams, families and services fund wallets too. The result is a list to review, not a ban list.
 
@@ -70,7 +71,7 @@ Send paid requests to https://api.chainward.ai directly. The first request answe
 - Hosted, nothing to install: https://api.chainward.ai/mcp (Streamable HTTP, no API key)
 - Claude Code: claude mcp add --transport http chainward https://api.chainward.ai/mcp
 - On your own machine, for any MCP client: npx -y chainward-mcp-server (npm: https://www.npmjs.com/package/chainward-mcp-server; MCP Registry: io.github.saltxd/chainward).
-- Tools: check_counterparty, rug_check, lookup_agent, get_agent_profile, get_agent_economics, get_observatory_overview, get_top_agents, get_activity_feed, list_decodes, find_decodes_for_address. None can move money. Overview: https://chainward.ai/mcp
+- Tools: check_counterparty, check_payout_list, rug_check, lookup_agent, get_agent_profile, get_agent_economics, get_observatory_overview, get_top_agents, get_activity_feed, list_decodes, find_decodes_for_address. None can move money. Overview: https://chainward.ai/mcp
 
 ## Docs and contact
 

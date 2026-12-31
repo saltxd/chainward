@@ -1,7 +1,8 @@
 /**
  * Who runs ChainWard and what it keeps. Every line describes what the code does
  * today, so a change to the form or what the API keeps of it, the analytics proxy (app/a), sign-in, the
- * payment routes or the companies behind the list check has to change this page too.
+ * payment routes, the quick look at a list (packages/decode/src/payout-look.ts) or the companies
+ * behind the list check has to change this page too.
  */
 
 import type { Metadata } from 'next';
@@ -60,13 +61,27 @@ export default function PrivacyPage() {
               <ul>
                 <li>
                   You send it by email or message. The form only takes a name and a contact, so the list is never kept
-                  on this website.
+                  on this website. Your AI assistant can send us one too, for a quick look: see below.
                 </li>
                 <li>We work on it on our own computers. The one that keeps the files has an encrypted disk.</li>
                 <li>
                   Public wallet addresses are all we need. Please don&apos;t send keys, passwords, or your users&apos;
                   names and email addresses.
                 </li>
+              </ul>
+
+              <h2>If your AI assistant sends us a list</h2>
+              <ul>
+                <li>
+                  Our tool for AI assistants (MCP) can take a quick look at a payout list. The wallets and amounts go to
+                  our server, which looks the wallets up on the blockchain servers named above.
+                </li>
+                <li>
+                  We don&apos;t publish any of it. The list is deleted once it is read, and the answer after a day. A
+                  copy can stay in our own backup. We are told that a list came in and how many wallets were on it, not
+                  which ones.
+                </li>
+                <li>What you give your assistant is also seen by the company that runs it.</li>
               </ul>
 
               <h2>If you check a single address on this site</h2>

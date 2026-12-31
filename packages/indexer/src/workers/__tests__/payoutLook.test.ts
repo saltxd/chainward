@@ -3,7 +3,7 @@ import type { LookState } from '@chainward/decode';
 
 // The worker against a fake Alchemy and a fake Base node, with an in-memory Redis:
 // what a caller sees while it reads and after, what is spent, and what stays behind.
-type Handler = (job: { id: string; data: unknown } | undefined, err: Error) => void;
+type Handler = (job: unknown, err?: Error) => void;
 const bull = vi.hoisted(() => ({ handlers: {} as Record<string, Handler>, options: [] as unknown[] }));
 vi.mock('bullmq', () => ({
   Worker: class {
@@ -20,6 +20,7 @@ vi.mock('../../lib/logger.js', () => ({ logger: log }));
 const redis = vi.hoisted(() => ({ writes: [] as Array<{ key: string; value: string; ttl: number }>, counters: new Map<string, number>() }));
 vi.mock('../../lib/redis.js', () => ({
   getRedis: () => ({
+    get: async (key: string) => redis.writes.filter((w) => w.key === key).at(-1)?.value ?? null,
     set: async (key: string, value: string, _ex: string, ttl: number) => {
       redis.writes.push({ key, value, ttl });
       return 'OK';
@@ -145,6 +146,21 @@ describe('the payout look worker', () => {
     bull.handlers.failed!({ id: ID, data: job(3) }, new Error('https://base-mainnet.g.alchemy.com/v2/key is down'));
     expect(states()).toEqual([{ status: 'failed', error: "ChainWard couldn't read the chain just now. Try again in a few minutes." }]);
     expect(JSON.stringify(log.error.mock.calls)).not.toContain(a(1));
+  });
+
+  // A deploy replaces the indexer in the middle of a list, and the next one may be busy with another.
+  it('says that a list waits again when its indexer went away, and leaves a finished one alone', async () => {
+    createPayoutLookWorker();
+    const put = (state: LookState) => redis.writes.push({ key: `payout-look:${ID}`, value: JSON.stringify(state), ttl: 1 });
+    put({ status: 'running', wallets: 20, wallets_read: 7, updated_at: '2026-12-31T03:58:00Z' });
+    bull.handlers.stalled!(ID);
+    await vi.runAllTimersAsync();
+    expect(states().at(-1)).toEqual({ status: 'waiting', wallets: 20 });
+
+    put({ status: 'failed', error: 'x' });
+    bull.handlers.stalled!(ID);
+    await vi.runAllTimersAsync();
+    expect(states().at(-1)).toEqual({ status: 'failed', error: 'x' });
   });
 
   it('reads one list at a time and never logs a wallet', async () => {

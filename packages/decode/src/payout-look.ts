@@ -22,6 +22,7 @@ import {
   type PayoutScreenReport,
   type ScreenFundingSource,
   type ScreenGroup,
+  type ScreenTrail,
 } from './payout-screen.js';
 import type { FundingKind, SellerChain } from './seller-demand.js';
 
@@ -206,9 +207,12 @@ function sanctionsLine({ summary, ofac_list_date }: PayoutScreenReport): string 
   return hits.length > 0 ? hits.join(' ') : `None of the wallets is on ${copy}. Only exact addresses count.`;
 }
 
-function lookNotes(r: PayoutScreenReport): string[] {
+function lookNotes(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>): string[] {
   const { name, coin } = CHAIN[r.chain];
-  const { no_funding, not_traced, duplicates, invalid } = r.wallets;
+  const { duplicates, invalid } = r.wallets;
+  const those = (is: (ts: ScreenTrail[]) => boolean) => [...trails].flatMap(([wallet, ts]) => (is(ts) ? [wallet] : []));
+  const nothing = those((ts) => ts.every((t) => t.stop === 'no_funding'));
+  const unread = those((ts) => ts.some((t) => t.stop === 'not_traced'));
   // A sender that pays strangers too says nothing about the wallets behind it.
   const service = new Set(r.summary.not_grouped.filter((f) => f.wallets.length >= 2).flatMap((f) => f.wallets));
   for (const g of r.groups) for (const w of g.wallets) service.delete(w);
@@ -216,10 +220,10 @@ function lookNotes(r: PayoutScreenReport): string[] {
     ...(service.size > 0
       ? [`${wallets(service.size)} got their first money from a sender that pays many strangers too, such as an exchange, a service or a contract. That links nobody, so they aren't counted as linked.`]
       : []),
-    ...(no_funding > 0
-      ? [`${wallets(no_funding)} never got ${coin.native} sent directly or a ${coin.stable} payment of $${MIN_STABLE_USD} or more. Check that ${no_funding === 1 ? 'the address is' : 'the addresses are'} right and on ${name}.`]
+    ...(nothing.length > 0
+      ? [`${wallets(nothing.length)} never got ${coin.native} sent directly or a ${coin.stable} payment of $${MIN_STABLE_USD} or more: ${some(nothing)}. Check that ${nothing.length === 1 ? 'the address is' : 'the addresses are'} right and on ${name}.`]
       : []),
-    ...(not_traced > 0 ? [`${wallets(not_traced)} couldn't be read to the end, so a link may be missing.`] : []),
+    ...(unread.length > 0 ? [`${wallets(unread.length)} couldn't be read to the end, so a link may be missing: ${some(unread)}.`] : []),
     ...(duplicates > 0 ? [`${wallets(duplicates)} ${duplicates === 1 ? 'is' : 'are'} on the list more than once. The amounts were added up.`] : []),
     ...(invalid > 0 ? [`${invalid === 1 ? 'One line' : `${fmt(invalid)} lines`} had no wallet address and ${invalid === 1 ? 'was' : 'were'} skipped.`] : []),
   ];
@@ -241,11 +245,11 @@ function resultLine({ summary: s, wallets: { listed } }: PayoutScreenReport): st
 }
 
 /** The screen's report of first funders, as the answer to an assistant. */
-export function describeLook(r: PayoutScreenReport): PayoutLook {
+function describeLook(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>): PayoutLook {
   const { name, coin } = CHAIN[r.chain];
   const wide = r.summary.wide_funders;
   const hidden = r.groups.length - LOOK_GROUPS_SHOWN;
-  const notes = lookNotes(r);
+  const notes = lookNotes(r, trails);
   return {
     result: resultLine(r),
     ...(wide.length > 0
@@ -280,5 +284,5 @@ export async function lookAtList(input: {
   const { chain, list, source, generatedAt, onWallet } = input;
   const trails = await traceFirstFunders(list.entries.map((e) => e.address), source, { onWallet });
   if ([...trails.values()].flat().every((t) => t.stop === 'not_traced')) throw new Error('no wallet could be read');
-  return describeLook(buildPayoutScreen({ chain, list, trails, generatedAt, maxHops: 1 }));
+  return describeLook(buildPayoutScreen({ chain, list, trails, generatedAt, maxHops: 1 }), trails);
 }

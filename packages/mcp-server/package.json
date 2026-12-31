@@ -2,7 +2,7 @@
   "name": "chainward-mcp-server",
   "version": "0.4.0",
   "mcpName": "io.github.saltxd/chainward",
-  "description": "ChainWard MCP server: check an address on Base or BNB Chain before you pay it, rug-check a Base token before you buy it, and look up AI-agent wallets",
+  "description": "ChainWard MCP server: check an address or a payout list on Base or BNB Chain before you pay it, rug-check a Base token before you buy it, and look up AI-agent wallets",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -44,6 +44,7 @@
   },
   "keywords": [
     "ai-agent",
+    "airdrop",
     "attestation",
     "base",
     "chainward",
@@ -52,7 +53,9 @@
     "mcp",
     "model-context-protocol",
     "onchain",
+    "payout",
     "risk",
+    "sybil",
     "x402"
   ],
   "license": "MIT",
