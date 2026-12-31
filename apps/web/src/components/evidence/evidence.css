@@ -536,6 +536,7 @@ html:has(dialog.lx[open]) body {
   color: var(--ev-ink);
   font-size: 17px;
   line-height: 1.4;
+  text-align: left;
   outline: 0;
   /* A pinch with one finger beside the drawing would zoom the page, and there is no way back from there. */
   touch-action: pan-x pan-y;

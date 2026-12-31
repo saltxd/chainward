@@ -195,29 +195,37 @@ export function DefaultCard() {
   );
 }
 
-/** The home page's card: its question over its picture (a data URL, 1200x675), black like the page. */
+/**
+ * The home page's card, in the home page's own look: the question, the answer at one project, and the
+ * payments between its wallets. The picture is the page's own (scripts/story/og-threads.jpg).
+ */
 export function HomeCard({ picture }: { picture: string }) {
   return (
-    <div style={{ display: 'flex', position: 'relative', width: '100%', height: '100%', backgroundColor: '#0a0a0a' }}>
-      <img src={picture} width={1200} height={675} style={{ position: 'absolute', left: 0, top: 24 }} />
+    <div style={{ display: 'flex', position: 'relative', width: '100%', height: '100%', backgroundColor: PAPER, color: INK }}>
+      <img alt="" src={picture} width={1200} height={630} style={{ position: 'absolute', left: 0, top: 0 }} />
       <div
         style={{
           display: 'flex',
           position: 'absolute',
-          left: 0,
-          top: 0,
-          width: 1200,
-          height: 330,
-          backgroundImage: 'linear-gradient(#0a0a0a 62%, rgba(10,10,10,0))',
+          width: '100%',
+          height: '100%',
+          backgroundImage: 'linear-gradient(90deg, #0a0a0a 38%, rgba(10,10,10,0) 72%)',
         }}
       />
-      <div style={{ display: 'flex', flexDirection: 'column', padding: '40px 60px', color: '#efe6d8' }}>
-        <span style={{ ...HEADLINE, fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>How many of your winners</span>
-        <span style={{ ...HEADLINE, fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>are the same person?</span>
+      <div style={{ display: 'flex', position: 'absolute', left: 60, top: 50 }}>
+        <Wordmark size={40} />
       </div>
-      <span style={{ ...HEADLINE, position: 'absolute', right: 60, top: 156, fontSize: 34, color: '#efe6d8' }}>
-        ChainWard.ai
-      </span>
+      <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 56, top: 140 }}>
+        {['How many of', 'your winners are', 'the same person?'].map((line) => (
+          <span key={line} style={{ ...HEADLINE, fontSize: 92, lineHeight: 1.02, letterSpacing: -2.6, color: '#f4eee2' }}>
+            {line}
+          </span>
+        ))}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 58, top: 462 }}>
+        <span style={{ ...HEADLINE, fontSize: 82, lineHeight: 1, letterSpacing: -3, color: OXBLOOD }}>18,862</span>
+        <span style={{ fontFamily: OG_FONT.text, marginTop: 4, fontSize: 29, color: INK }}>of 19,900 wallets at one project paid each other.</span>
+      </div>
     </div>
   );
 }

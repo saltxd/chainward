@@ -11,12 +11,12 @@ const ITEMS: { lead: string; href: string; rest: string }[] = [
   {
     lead: 'DefiLlama',
     href: DEFILLAMA_ADAPTER,
-    rest: " counts Bankr's fees with the on-chain adapter we wrote.",
+    rest: ", the public tracker of crypto projects, counts one project's fees with code we wrote.",
   },
   {
     lead: 'SmartFlow Observatory',
     href: 'https://smartflowproai.substack.com/p/the-spread-by-seller-stack',
-    rest: ' cited our count of x402 settlements on Base in Weekly #15.',
+    rest: ', a weekly on AI agent payments, cited our count of x402 payments on Base.',
   },
 ];
 

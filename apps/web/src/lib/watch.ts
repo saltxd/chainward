@@ -6,7 +6,7 @@
 
 export const FREE_WALLET_LIMIT = 3;
 
-export const LOGIN_PITCH = `Sign in to watch up to ${FREE_WALLET_LIMIT} Base wallets: their transactions, balances, and alerts on Discord or a webhook. Free. No email, no password.`;
+export const LOGIN_PITCH = `Watch up to ${FREE_WALLET_LIMIT} Base wallets: their transactions, balances, and alerts on Discord or a webhook. Free. No email, no password.`;
 
 const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 

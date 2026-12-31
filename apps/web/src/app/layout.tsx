@@ -70,7 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // a force-dynamic route that reads pod env per request — and injects the
   // tracker client-side. Pages stay static; config stays runtime-changeable.
   return (
-    <html lang="en" className={`dark scroll-smooth ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`dark motion-safe:scroll-smooth ${jetbrainsMono.variable}`}>
       <head>
         <link rel="preload" as="font" type="font/woff2" href={READER_FONT} crossOrigin="anonymous" />
       </head>

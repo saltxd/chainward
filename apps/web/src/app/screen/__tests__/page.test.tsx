@@ -73,7 +73,8 @@ describe('/screen', () => {
     expect(text).toContain('Who is paying out?');
     const home = renderToStaticMarkup(<HomePage />).replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
     for (const line of [
-      'We read its payouts on the blockchain, or ask for the list.',
+      'We write back, and you email us the list. Already paid out? The name is enough: the payouts are public.',
+      'A very long list can take longer, and we tell you first.',
       "On another one? Write it next to the project's name, and we will tell you if we can read it.",
     ]) {
       expect(text).toContain(line);

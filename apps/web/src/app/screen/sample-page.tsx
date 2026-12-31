@@ -21,7 +21,8 @@ const TERMIX = '/decodes/termix-on-chain';
 const { flagged, flow, groups, linked, twins } = termix;
 
 const LOOP = [
-  { label: 'A to B', tx: '0x9a60d9d2848df94553c15fc887610bdfb6b618223d975b868323ae2efe1745a0' },
+  // What A paid into the escrow: this one shows the $28.68, and the last one the $26.94.
+  { label: 'A to B', tx: '0x5df551f8cd4531218be2c55689d01d0b79f485c28d63493c7f55c55f0f188c28' },
   { label: 'B to C', tx: '0xe6e20a7e009f3c62e58063b6603e8510141e29815b4d4e0bb16497f541fde724' },
   { label: 'C to A', tx: '0x411fd453700e925e4a919565fb34d0c21e2b48bddea7640dba756d698c4f6868' },
 ];
@@ -175,8 +176,8 @@ export function SamplePage() {
           <div>
             <h3>What you could do next</h3>
             <p>
-              Hold the wallets linked by a transfer and check them when they claim. Look through the ones linked by
-              timing before you decide. Pay the rest.
+              Leave out the wallets linked by a transfer until you have checked them. Look through the ones linked
+              by timing, and the 611 unclear ones, before you decide. Pay the 488.
             </p>
           </div>
         </div>

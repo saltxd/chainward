@@ -39,7 +39,7 @@ export function Colophon() {
           <Link href="/privacy">Privacy</Link>
           {/* The menu has no room for it on a phone. */}
           <Link href="/login" prefetch={false}>
-            Sign in
+            Connect wallet
           </Link>
         </nav>
       </div>

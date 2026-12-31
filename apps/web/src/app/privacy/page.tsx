@@ -42,8 +42,8 @@ export default function PrivacyPage() {
                   Discord. We also keep a copy in our own database for a year, so no request gets lost.
                 </li>
                 <li>
-                  We use your list to check it for you. We don&apos;t publish it or sell it, and the results go only to
-                  you. The companies whose tools we use are named below.
+                  We use your list to check it for you. We don&apos;t publish or sell your project&apos;s name, your list
+                  or what we find, and the results go only to you. The companies whose tools we use are named below.
                 </li>
                 <li>
                   To check a wallet we look it up on blockchain servers, some public, some from a company called Alchemy.

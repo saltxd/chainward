@@ -1,5 +1,5 @@
 /**
- * The wallets behind the home page's ring: every wallet of the TermiX decode
+ * The wallets of the home page's picture: every wallet of the TermiX decode
  * (deliverables/termix-on-chain), with its group and a sample of its jobs.
  * Built by scripts/story/build-wallet-field.py. Where a point sits is made up;
  * how many there are, which group each is in and who hired whom are the data.
@@ -41,29 +41,4 @@ export function seeded(seed: number): () => number {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/** Per wallet: x, y in the open crowd (0 to 1), then angle and offset in the ring. */
-export const STRIDE = 4;
-
-/** Lays the wallets out twice: scattered like a healthy crowd, and in the ring. */
-export function layoutField(field: WalletField, seed = 20261221): Float32Array {
-  const rnd = seeded(seed);
-  const out = new Float32Array(field.count * STRIDE);
-  let circle = 0;
-  for (let i = 0; i < field.count; i++) {
-    const at = i * STRIDE;
-    out[at] = -0.04 + rnd() * 1.08;
-    out[at + 1] = -0.04 + rnd() * 1.08;
-    if (field.groups[i] === CIRCLES) {
-      // The golden angle spreads neighbours all the way around the ring.
-      out[at + 2] = (circle++ * 2.399963) % (Math.PI * 2);
-      out[at + 3] = (rnd() + rnd() + rnd() - 1.5) / 1.5;
-    } else {
-      // The others gather in a small round group (even disc).
-      out[at + 2] = rnd() * Math.PI * 2;
-      out[at + 3] = Math.sqrt(rnd());
-    }
-  }
-  return out;
 }
