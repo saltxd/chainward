@@ -16,10 +16,13 @@ const STEPS: Quality[] = [
 /** Frames to look at before deciding, and the seconds per frame that are too slow (under 41 a second). */
 const LOOK = 45;
 const SLOW = 0.0245;
+/** Where the first step already takes the threads away, everyone sees it. So not for a browser that holds pages at 30 a second. */
+const SLOW_ENOUGH_TO_SEE = 0.036;
 
 /** `most` is how many pixels per CSS pixel the drawing gets here at best: a step that only asks for more is left out. */
 export function createPacer(most = 2) {
   const steps = STEPS.filter((s, i) => i === 0 || !s.streaks || s.ratio < most);
+  const slow = steps[1]!.streaks ? SLOW : SLOW_ENOUGH_TO_SEE;
   let step = 0;
   let frames = 0;
   let total = 0;
@@ -44,7 +47,7 @@ export function createPacer(most = 2) {
         step -= 1;
         return true;
       }
-      if (each <= SLOW || step === steps.length - 1) {
+      if (each <= slow || step === steps.length - 1) {
         before = 0;
         return false;
       }
