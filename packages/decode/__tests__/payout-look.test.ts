@@ -19,6 +19,8 @@ interface World {
   contracts?: string[];
   /** How many addresses it has paid; 2 when not given. */
   paid?: Record<string, number>;
+  /** How many transactions it has sent; 5 when not given. */
+  sent?: Record<string, number>;
   failing?: string[];
 }
 
@@ -38,7 +40,7 @@ function source(world: World): ScreenFundingSource & { asked: string[] } {
     },
     async sent(address) {
       asked.push(`sent:${address}`);
-      return 5;
+      return world.sent?.[address] ?? 5;
     },
     async recipients(address) {
       asked.push(`paid:${address}`);
@@ -103,10 +105,20 @@ describe('reading a pasted list', () => {
     expect(refused(`0x${'a'.repeat(9_000)}\n${a(2)}`).length).toBeLessThan(300);
   });
 
-  it('asks for an address again that was shortened, or lost its 0x', () => {
-    for (const cut of ['0x4ed4…efed', '0x4ed4...efed', a(3).slice(2)]) {
+  it('asks for an address again that was shortened', () => {
+    for (const cut of ['0x4ed4…efed', '0x4ed4...efed']) {
       expect(refused(`${cut}, 100\n${a(1)}\n${a(2)}`)).toMatch(/^One address was copied wrong/);
     }
+  });
+
+  // The source may have none, so asking for it again would bring the same text back.
+  it('takes an address without its 0x, or with 0X, and still checks how it was copied', () => {
+    const good = getAddress('0x4baadba26c3c0bdef9e8faf173925d463aa53bb2');
+    expect(read(`${good.slice(2)}, 5\n0X${a(0xab).slice(2).toUpperCase()}, 7`).entries).toEqual([
+      { address: good.toLowerCase(), amount: 5 },
+      { address: a(0xab), amount: 7 },
+    ]);
+    expect(refused(`${good.slice(2).replace('B', 'b')}, 5\n${a(2)}`)).toMatch(/^One address was copied wrong/);
   });
 
   it.each([
@@ -114,13 +126,20 @@ describe('reading a pasted list', () => {
     ['250.', 250],
     ['(250 USDC)', 250],
     ['Alice, $250', 250],
+    ['"250"', 250],
+    ['250 |', 250],
+    ['— 250€, paid by hand', 250],
     ['no number', null],
   ])('reads the amount in "%s"', (written, amount) => {
     expect(read(`${a(1)}, ${written}\n${a(2)}`).entries[0]!.amount).toBe(amount);
   });
 
-  it.each(['1,250.00', '1.250,00', '1 250.00', '1.250.000', '2.5k', '3M USDC', '1e3', '3, 500', 'alice2024, 500'])('does not guess at the amount in "%s"', (written) => {
-    expect(refused(`${a(1)},5\n${a(2)}, ${written}`)).toMatch(/Line 2: after the address write the amount as one plain number/);
+  it.each([
+    ...['1,250.00', '1.250,00', '1 250.00', '1.250.000', '2.5k', '3M USDC', '1e3', '1.5 million', '2bn', '3 mln', '½', '3, 500', 'alice2024, 500'],
+    // One number each, but not an amount, or not only that.
+    ...['alice2024', '@web3guy', 'tier 2', '#4', '-50', '50%', '1/2', '12:30', '~250', '100 POINTS'],
+  ])('does not guess at the amount in "%s"', (written) => {
+    expect(refused(`${a(1)},5\n${a(2)}, ${written}`)).toMatch(/^Line 2: after the address write only the amount, as one plain number/);
   });
 
   it('refuses several wallets on a line, and a list without enough of them', () => {
@@ -134,7 +153,7 @@ describe('reading a pasted list', () => {
   // The API reads a list on its one thread, so a hostile one must not take longer than a long one.
   it('reads 200,000 characters of anything at once', () => {
     const n = 200_000;
-    const rests = [','.repeat(n), `${'.'.repeat(n)}x`, `${'1'.repeat(n)},1`, `1${','.repeat(n)}1`, '1 '.repeat(n / 2), 'a'.repeat(n), '0x'.repeat(n / 2), '0x1..'.repeat(n / 5)];
+    const rests = [','.repeat(n), `${'.'.repeat(n)}x`, `${'1'.repeat(n)},1`, `1${','.repeat(n)}1`, '1 '.repeat(n / 2), 'a'.repeat(n), '0x'.repeat(n / 2), '0x1..'.repeat(n / 5), `250${' '.repeat(n)}x`, `${'- '.repeat(n / 2)}x1`, `1${'.'.repeat(n)}x`];
     const started = performance.now();
     for (const rest of rests) parseLookList(`${a(1)} ${rest}\n${a(2)}`);
     expect(performance.now() - started).toBeLessThan(1_000);
@@ -220,9 +239,11 @@ describe('the answer', () => {
   });
 
   it('words the other two links, and names the coins of BNB Chain', async () => {
-    const r = await look(entries(40), { native: from(a(1), 2, 3), stable: { [a(8)]: { from: a(0xf1), tx: tx(9) }, [a(9)]: { from: a(0xf1), tx: tx(9) } } }, 'bsc');
+    const stable = { ...from(a(5), 6), [a(8)]: { from: a(0xf1), tx: tx(9) }, [a(9)]: { from: a(0xf1), tx: tx(9) } };
+    const r = await look(entries(40), { native: from(a(1), 2, 3), stable }, 'bsc');
     const why = r.clearest_groups!.flatMap((g) => g.why);
-    expect(why).toContain(`${a(1)}, which is on the list itself, sent the first BNB that 2 others of them got.`);
+    expect(why).toContain(`${a(1)}, which is on the list itself, sent 2 others of them the first BNB they got directly.`);
+    expect(why).toContain(`${a(5)}, which is on the list itself, sent another one of them its first USDT or USDC payment of $1 or more.`);
     expect(why).toContain(`Both got their first USDT or USDC payment of $1 or more in the same transaction, sent by ${a(0xf1)}.`);
     expect(r.clearest_groups!.flatMap((g) => g.transactions)[0]).toMatch(/^https:\/\/bscscan\.com\/tx\/0x/);
     expect(r.chain).toBe('BNB Chain');
@@ -268,12 +289,21 @@ describe('the answer', () => {
     expect((await look(entries(5), { native: from(F, 1, 2), failing })).result).toBe("2 of the 5 wallets look linked, in one group. 3 wallets couldn't be read to the end, so there may be more.");
   });
 
-  // One owner's smart wallet pays from a contract too, and "many strangers" would be untrue of it.
+  // Whom a busy sender pays was never looked up, so nothing is said about that.
+  it('says no more about a busy sender than is known, and does not count it as its own', async () => {
+    const said = (n: string) => `${n} first money from a sender that looks like a service, such as an exchange: it has paid hundreds of addresses, or it moves money very often. That links nobody, so`;
+    const busy = await look(entries(6), { native: from(F, 1, 2, 3), sent: { [F]: 12_000 } });
+    expect(busy.notes![0]).toBe(`${said('3 wallets got their')} they aren't counted as linked.`);
+    const listed = await look(entries(6), { native: from(a(1), 2), sent: { [a(1)]: 12_000 } });
+    expect(listed.notes![0]).toBe(`${said('1 wallet got its')} it isn't counted as linked.`);
+  });
+
+  // One owner's smart wallet pays from a contract too, and "looks like a service" would be untrue of it.
   it('names a contract behind several wallets, and leaves the judgment to the reader', async () => {
     const r = await look(entries(6), { stable: from(F, 1, 2, 3, 4, 5), contracts: [F], paid: { [F]: 5 } });
     expect(r.result).toMatch(/^No links found/);
-    expect(r.notes![0]).toMatch(new RegExp(`^5 wallets \\(${a(1)}, .*\\) got their first money from the contract ${F}, which has paid 5 different addresses\\. .*smart wallet or multisig, these wallets look linked too\\.$`));
-    expect(r.notes!.join(' ')).not.toMatch(/strangers/);
+    expect(r.notes![0]).toMatch(new RegExp(`^5 wallets \\(${a(1)}, .*\\) got their first money from the contract ${F}, which has paid 5 different addresses\\. .*only links wallets that a contract paid in one transaction\\. .*smart wallet or multisig, these wallets look linked too\\.$`));
+    expect(r.notes!.join(' ')).not.toMatch(/looks like a service/);
   });
 
   it('keeps small amounts, and says which wallets had none', async () => {
@@ -283,6 +313,7 @@ describe('the answer', () => {
     expect(r.notes).toContain(`1 wallet had no amount on the list and counts as 0: ${a(11)}.`);
     // "0 of the 10" would only say that the amounts are missing.
     expect((await look([[a(1), null], [a(2), null], [a(3), 10]], { native: from(F, 1, 2) })).result).toBe('2 of the 3 wallets look linked, in one group.');
+    expect((await look(entries(5), { native: from(F, 1, 2) })).notes).toContain("There was no amount after any address, so this can't say what the linked wallets would get.");
   });
 
   it('tells apart the wallets that share a service, that got nothing, and that could not be read', async () => {
@@ -292,7 +323,7 @@ describe('the answer', () => {
     const r = await lookAtList({ chain: 'base', list, source: src, generatedAt: '' });
     expect(r.result).toMatch(/^2 of the 8 wallets/);
     expect(r.notes).toEqual([
-      "3 wallets got their first money from a sender that pays many strangers too, such as an exchange. That links nobody, so they aren't counted as linked.",
+      "3 wallets got their first money from a sender that looks like a service, such as an exchange: it has paid hundreds of addresses, or it moves money very often. That links nobody, so they aren't counted as linked.",
       `2 wallets never got ETH sent directly or a USDC payment of $1 or more: ${a(6)}, ${a(7)}. Check that the addresses are right and on Base.`,
       `1 wallet couldn't be read to the end, so a link may be missing: ${a(8)}.`,
       `On the list more than once: ${a(1)}. The amounts were added up.`,

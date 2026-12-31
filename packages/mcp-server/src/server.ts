@@ -418,7 +418,7 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
         list: z
           .string()
           .optional()
-          .describe('One wallet on each line, then its amount if there is one, as a plain number: "0x…, 250". Nothing else: no names, no email addresses. Copy every address exactly. Leave it out when you pass check_id.'),
+          .describe('One wallet on each line, then its amount if there is one, as a plain number without thousands separators: "0x…, 1250.50". Nothing else: no names, no email addresses. Copy every address exactly. Leave it out when you pass check_id.'),
         chain: chainSchema.describe("Chain the wallets are paid on: 'base' (default) or 'bsc' (BNB Chain)"),
         check_id: z.string().optional().describe('From an earlier call that was still reading: pass only this, and the list is not read a second time.'),
       },

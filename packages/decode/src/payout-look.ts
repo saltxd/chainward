@@ -85,7 +85,7 @@ export type LookState =
 // pattern here has to get through a line in one pass.
 
 /** A shortened address with its dots, 0x and hex of any length, or an address without its 0x. An address has 40 characters after the 0x. */
-const HEX = /0x[0-9a-fA-F]{1,39}(?:…|\.{2,3})|0x[0-9a-fA-F]+|(?<![0-9a-zA-Z])[0-9a-fA-F]{40}(?![0-9a-zA-Z])/g;
+const HEX = /0x[0-9a-f]{1,39}(?:…|\.{2,3})|0x[0-9a-f]+|(?<![0-9a-z])[0-9a-f]{40}(?![0-9a-z])/gi;
 /** Shorter hex without dots is a label or a number, not an address. */
 const HEX_WORTH_NAMING = 12;
 /** As much of a wrong address as the answer repeats. */
@@ -101,16 +101,19 @@ function copiedWrong(hex: string): boolean {
   return !oneCase && !isAddress(hex);
 }
 
+/** An amount and nothing else: a currency sign or a dash may stand before it, the coin it is paid in after it. */
+const AMOUNT = /^(?:[\s$€£"'*`:=([–—→]|-\s)*(\d+(?:\.\d+)?|\.\d+)(?:\s*(?:[$€£]|usd[ct]?|eth|bnb|dollars?|euros?))?[\s."'*`)\]]*$/i;
+
 /**
  * The amount after an address: '' when there is none, null when it would have to be guessed.
- * 1,250 and 1.250,00 and 2.5k and "3, 500" can all be read as another amount than was meant.
+ * 1,250 and 2.5k and "1.5 million" can be read as another amount than was meant, and the number
+ * in "tier 2" or alice2024 isn't one. An assistant can write its list again, so only one column
+ * after the address may hold a number, and nothing but a currency goes with it.
  */
 function amountAfter(rest: string): string | null {
-  const numbers = (rest.match(/[\d.,]+/g) ?? []).filter((n) => /\d/.test(n));
-  if (numbers.length === 0) return '';
-  if (numbers.length > 1 || /\d\s?[kmb]\b/i.test(rest)) return null;
-  // Commas before it, and a comma or a full stop after it, belong to the sentence.
-  return /^,*(\d+(?:\.\d+)?|\.\d+)[.,]*$/.exec(numbers[0]!)?.[1] ?? null;
+  const withNumber = rest.split(/[,;|\t]/).filter((column) => /\p{N}/u.test(column));
+  if (withNumber.length === 0) return '';
+  return withNumber.length === 1 ? (AMOUNT.exec(withNumber[0]!)?.[1] ?? null) : null;
 }
 
 /**
@@ -133,18 +136,20 @@ export function parseLookList(text: string): { ok: true; list: PayoutList } | { 
     first = false;
     const hexes = (line.match(HEX) ?? []).filter((h) => h.length > HEX_WORTH_NAMING || /[….]$/.test(h));
     if (hexes.length > 1) return refuse(`Line ${i + 1} has ${hexes.length} addresses. Put one wallet on each line, with its amount after it.`);
-    const [address] = hexes;
-    if (!address) {
+    const [found] = hexes;
+    if (!found) {
       if (!header) kept.push(`line ${i + 1}`);
       if (!header && ++skipped > LOOK_MAX_WALLETS) return refuse(`More than ${LOOK_MAX_WALLETS} lines have no 0x address on them. ${SEND_THIS}`);
       continue;
     }
+    // Some lists leave the 0x out or write it 0X. All of the address is there, so it needn't be asked for again.
+    const address = `0x${found.replace(/^0x/i, '')}`;
     if (copiedWrong(address)) {
-      wrong.push(address.slice(0, HEX_NAMED));
+      wrong.push(found.slice(0, HEX_NAMED));
       continue;
     }
-    const amount = amountAfter(line.slice(line.indexOf(address) + address.length));
-    if (amount === null) return refuse(`Line ${i + 1}: after the address write the amount as one plain number, like 1234.50, and no other number.`);
+    const amount = amountAfter(line.slice(line.indexOf(found) + found.length));
+    if (amount === null) return refuse(`Line ${i + 1}: after the address write only the amount, as one plain number like 1250.50, and do the same on the other lines.`);
     kept.push(`${address},${amount}`);
   }
   if (wrong.length > 0) {
@@ -209,8 +214,11 @@ function whyLinked(link: GroupLink, size: number, chain: SellerChain): string {
   switch (link.kind) {
     case 'shared_funder':
       return `${who(n, size)} got ${first} from the same wallet, ${link.via}.`;
-    case 'listed_funder':
-      return `${link.via}, which is on the list itself, sent the first ${coin} that ${n === 2 ? 'another one of them' : `${fmt(n - 1)} others of them`} got.`;
+    case 'listed_funder': {
+      const [others, got, their] = n === 2 ? ['another one', 'it got', 'its'] : [`${fmt(n - 1)} others`, 'they got', 'their'];
+      const payment = link.funding === 'native' ? `the first ${coin} ${got} directly` : `${their} first ${coin} payment of $${MIN_STABLE_USD} or more`;
+      return `${link.via}, which is on the list itself, sent ${others} of them ${payment}.`;
+    }
     case 'same_tx':
       return `${who(n, size)} got ${first} in the same transaction, sent by ${link.via}.`;
   }
@@ -259,21 +267,25 @@ function lookNotes(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>, li
   const noAmount = hasAmounts ? list.entries.filter((e) => e.amount === null).map((e) => e.address) : [];
   const grouped = new Set(r.groups.flatMap((g) => g.wallets));
   const leftOut = r.summary.not_grouped.map((f) => ({ ...f, wallets: f.wallets.filter((w) => !grouped.has(w)) })).filter((f) => f.wallets.length >= 2);
-  // A sender that pays strangers too says nothing about the wallets behind it. A contract that doesn't can be anybody's.
-  const service = new Set(leftOut.filter((f) => f.reason !== 'contract').flatMap((f) => f.wallets));
+  // A sender that works like a service says nothing about the wallets behind it. A contract can be anybody's.
+  // A busy sender can be on the list itself, and nobody sent it its own money.
+  const service = new Set(leftOut.filter((f) => f.reason !== 'contract').flatMap((f) => f.wallets.filter((w) => w !== f.address)));
   const contracts = leftOut.filter((f) => f.reason === 'contract');
   return [
     ...contracts.slice(0, CONTRACTS_NAMED).map(
       (f) =>
-        `${wallets(f.wallets.length)} (${some(f.wallets)}) got their first money from the contract ${f.address}, which has paid ${f.paid?.more ? 'at least ' : ''}${fmt(f.paid?.addresses ?? 0)} different addresses. This look links nobody through a contract, because many are services. Look at this one yourself: if it is somebody's smart wallet or multisig, these wallets look linked too.`,
+        `${wallets(f.wallets.length)} (${some(f.wallets)}) got their first money from the contract ${f.address}, which has paid ${f.paid?.more ? 'at least ' : ''}${fmt(f.paid?.addresses ?? 0)} different addresses. Many contracts are services, so this look only links wallets that a contract paid in one transaction. Look at this one yourself: if it is somebody's smart wallet or multisig, these wallets look linked too.`,
     ),
     ...(service.size > 0
-      ? [`${wallets(service.size)} got their first money from a sender that pays many strangers too, such as an exchange. That links nobody, so they aren't counted as linked.`]
+      ? [
+          `${wallets(service.size)} got ${service.size === 1 ? 'its' : 'their'} first money from a sender that looks like a service, such as an exchange: it has paid hundreds of addresses, or it moves money very often. That links nobody, so ${service.size === 1 ? "it isn't" : "they aren't"} counted as linked.`,
+        ]
       : []),
     ...(nothing.length > 0
       ? [`${wallets(nothing.length)} never got ${coin.native} sent directly or a ${coin.stable} payment of $${MIN_STABLE_USD} or more: ${some(nothing)}. Check that ${nothing.length === 1 ? 'the address is' : 'the addresses are'} right and on ${name}.`]
       : []),
     ...(unread.length > 0 ? [`${wallets(unread.length)} couldn't be read to the end, so a link may be missing: ${some(unread)}.`] : []),
+    ...(!hasAmounts && grouped.size > 0 ? ["There was no amount after any address, so this can't say what the linked wallets would get."] : []),
     ...(noAmount.length > 0 ? [`${wallets(noAmount.length)} had no amount on the list and ${noAmount.length === 1 ? 'counts' : 'count'} as 0: ${some(noAmount)}.`] : []),
     ...(duplicates.length > 0 ? [`On the list more than once: ${some(duplicates)}.${hasAmounts ? ' The amounts were added up.' : ''}`] : []),
     ...(invalid.length > 0 ? [`Skipped for having no wallet address: ${some(invalid)}.`] : []),
