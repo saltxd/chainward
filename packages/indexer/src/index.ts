@@ -16,6 +16,7 @@ import { createAcpWalletTracerWorker, setupAcpWalletTracerSchedule } from './wor
 import { createHealthScoreWorker, setupHealthScoreSchedule } from './workers/healthScore.js';
 import { createWebhookHealthWorker, setupWebhookHealthSchedule } from './workers/webhookHealth.js';
 import { createRiskCheckWorker } from './workers/riskCheck.js';
+import { createPayoutLookWorker } from './workers/payoutLook.js';
 import { createRiskAttestWorker, setupRiskAttestSchedule } from './workers/riskAttest.js';
 import { createX402BoardWorker, setupX402BoardSchedule } from './workers/x402Board.js';
 import { createSetAndEarnBoardWorker, ensureHireIndex, setupSetAndEarnBoardSchedule } from './workers/setAndEarnBoard.js';
@@ -24,7 +25,7 @@ import { createTermixProviderWorker, setupTermixProviderSchedule } from './worke
 // Validate env on startup
 getEnv();
 
-// Risk checks run here and flag sanctioned addresses: keep the OFAC list fresh.
+// Risk checks and payout looks run here and flag sanctioned addresses: keep the OFAC list fresh.
 const ofacRefresh = startOfacRefresh({ log: logger });
 
 logger.info('Starting ChainWard indexer workers');
@@ -42,6 +43,7 @@ const acpTracer = createAcpWalletTracerWorker();
 const healthScore = createHealthScoreWorker();
 const webhookHealth = createWebhookHealthWorker();
 const riskCheck = createRiskCheckWorker();
+const payoutLook = createPayoutLookWorker();
 const riskAttest = createRiskAttestWorker();
 const x402Board = createX402BoardWorker();
 const setAndEarnBoard = createSetAndEarnBoardWorker();
@@ -116,6 +118,8 @@ async function shutdown(signal: string) {
     healthScore.close(),
     webhookHealth.close(),
     riskCheck.close(),
+    // Doesn't wait: a look takes minutes, and the next indexer starts it again.
+    payoutLook.close(true),
     riskAttest.close(),
     x402Board.close(),
     setAndEarnBoard.close(),

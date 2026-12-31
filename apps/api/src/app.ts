@@ -19,6 +19,7 @@ import { observatory } from './routes/observatory.js';
 import { digest } from './routes/digest.js';
 import { payments } from './routes/payments.js';
 import { brief } from './routes/brief.js';
+import { screenLooks } from './routes/screenLooks.js';
 import { screenRequests } from './routes/screenRequests.js';
 import { telemetry } from './routes/telemetry.js';
 import { x402Board } from './routes/x402Board.js';
@@ -268,6 +269,7 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   app.route('/api/payments', payments);
   app.route('/api/brief', brief);
   app.route('/api/screen/requests', screenRequests);
+  app.route('/api/screen/looks', screenLooks);
   app.route('/api/telemetry', telemetry);
   app.route('/api/x402', x402Board);
   app.route('/api/set-and-earn', setAndEarnBoard);

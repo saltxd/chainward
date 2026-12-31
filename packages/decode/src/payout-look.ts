@@ -47,6 +47,8 @@ export const LOOK_QUEUE = 'payout-look';
 /** The answer is kept this long, under an id only the caller has. */
 export const LOOK_KEPT_SEC = 86_400;
 export const lookKey = (id: string) => `payout-look:${id}`;
+/** One takes 120 of the 300 units a second that the site and its webhooks need as well. */
+export const LOOKUPS_PER_SECOND = 1;
 /** Lookups spent on looks on a UTC day (YYYY-MM-DD). The API reserves one a wallet, the indexer puts the true number there. */
 export const lookupsKey = (day: string) => `payout-look:lookups:${day}`;
 
