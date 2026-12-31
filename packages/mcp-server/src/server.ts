@@ -95,7 +95,7 @@ type LookState =
   | { status: 'failed'; error: string };
 
 function howFar({ status, wallets, wallets_read, seconds_left }: Extract<LookState, { check_id: string }>): string {
-  if (status === 'waiting') return 'Another list is being read first.';
+  if (status === 'waiting') return "It hasn't started yet. Another list may be read first.";
   if (seconds_left === undefined) return `All ${wallets} wallets are read. Now it checks who sent them the money, which can take another minute or two.`;
   return `${wallets_read} of ${wallets} wallets read, about ${seconds_left} seconds to go.`;
 }

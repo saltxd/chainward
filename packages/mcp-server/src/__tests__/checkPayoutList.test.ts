@@ -74,9 +74,9 @@ describe('check_payout_list', () => {
     assert.match(res.text, /All 100 wallets are read. Now it checks who sent them the money/);
   });
 
-  it('says that another list is being read first', async () => {
+  it('says that it has not started', async () => {
     const res = await call({ list: LIST }, [{ data: { status: 'waiting', check_id: ID, wallets: 2, wallets_read: 0, seconds_left: 7 } }]);
-    assert.match(res.text, /Another list is being read first/);
+    assert.match(res.text, /It hasn't started yet. Another list may be read first/);
   });
 
   it('keeps the id when one question goes wrong', async () => {
