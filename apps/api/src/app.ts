@@ -19,6 +19,7 @@ import { observatory } from './routes/observatory.js';
 import { digest } from './routes/digest.js';
 import { payments } from './routes/payments.js';
 import { brief } from './routes/brief.js';
+import { screenLooks } from './routes/screenLooks.js';
 import { screenRequests } from './routes/screenRequests.js';
 import { telemetry } from './routes/telemetry.js';
 import { x402Board } from './routes/x402Board.js';
@@ -31,6 +32,7 @@ import { canaryBlockCheck, canaryDecoy, DECOY_PATHS, routeNotFound } from './mid
 import { x402InFlightLock } from './middleware/x402InFlight.js';
 import { x402NoteChargedGoneClient } from './middleware/x402ClientGone.js';
 import { x402PaymentLog } from './middleware/x402PaymentLog.js';
+import { isDraining } from './lib/drain.js';
 import { logger } from './lib/logger.js';
 import { apiHomePage, x402DiscoveryDocument, x402OpenApiDocument, x402PublicUrl } from './lib/x402.js';
 import { walletPaid, walletV1 } from './routes/walletLookup.js';
@@ -225,6 +227,7 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
       if (value) caller.set(name, value);
     }
     const server = createMcpServer({
+      stopWaiting: isDraining,
       fetch: async (url, init) => {
         const request = new Request(url, init);
         caller.forEach((value, name) => request.headers.set(name, value));
@@ -268,6 +271,7 @@ export function createApp({ corsOrigins, x402Check }: AppOptions): Hono {
   app.route('/api/payments', payments);
   app.route('/api/brief', brief);
   app.route('/api/screen/requests', screenRequests);
+  app.route('/api/screen/looks', screenLooks);
   app.route('/api/telemetry', telemetry);
   app.route('/api/x402', x402Board);
   app.route('/api/set-and-earn', setAndEarnBoard);

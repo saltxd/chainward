@@ -76,7 +76,9 @@ export function Viewer({
 
   const pick = (mark: Mark | null) => {
     setPicked(mark);
+    // The card scrolls in a tall window, the whole side in a wide one.
     card.current!.scrollTo(0, 0);
+    card.current!.parentElement!.scrollTo(0, 0);
   };
   const goTo = (id: string) => {
     const mark = marks.find((m) => m.spot?.id === id);

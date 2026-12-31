@@ -8,6 +8,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
  */
 export const KEEP_ALIVE_MS = 95_000;
 
+let draining = false;
+/** True once this process is on its way out: a request that would wait for something should answer now. */
+export const isDraining = () => draining;
+
 /**
  * Stop taking connections and let the requests already open finish.
  *
@@ -23,6 +27,7 @@ export const KEEP_ALIVE_MS = 95_000;
  * the server is empty. Resolves false when `limitMs` ran out first.
  */
 export async function drain(server: Server, limitMs: number, farewellMs = 0): Promise<boolean> {
+  draining = true;
   if (farewellMs > 0) {
     server.prependListener('request', (_req, res) => res.setHeader('Connection', 'close'));
     await sleep(farewellMs);

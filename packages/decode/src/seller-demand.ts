@@ -409,6 +409,8 @@ export function demandSignals(r: SellerDemandReport): DemandSignal[] {
 // ─── Alchemy transfer source ──────────────────────────────────────────────────
 
 export interface AlchemyTransfer {
+  /** 'external' for native coin sent directly, 'erc20' for a token. */
+  category?: string;
   from: string;
   to: string | null;
   value: number | null;
@@ -423,14 +425,22 @@ export interface AlchemyTransfer {
   metadata?: { blockTimestamp?: string };
 }
 
+/** Handed down to every alchemy_getAssetTransfers call. */
+export interface LookupHooks {
+  warn: (msg: string) => void;
+  /** Awaited before each request, retries included: wait here to pace the lookups, throw to stop them. */
+  beforeCall?: () => Promise<void>;
+}
+
 /** One alchemy_getAssetTransfers call, with backoff for the free tier's compute-units-per-second limit. */
 export async function alchemyAssetTransfers(
   rpcUrl: string,
   params: Record<string, unknown>,
-  log?: { warn: (msg: string) => void },
+  log?: LookupHooks,
 ): Promise<{ transfers: AlchemyTransfer[]; pageKey?: string }> {
   let internalErrors = 0;
   for (let attempt = 0; attempt < 6; attempt++) {
+    await log?.beforeCall?.();
     const res = await fetch(rpcUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -473,7 +483,7 @@ export type FirstFunderSource = (kind: FundingKind, address: string) => Promise<
 export function alchemyFirstFunderSource(
   rpcUrl: string,
   tokens: string[],
-  log?: { warn: (msg: string) => void },
+  log?: LookupHooks,
   opts: { minStableUsd?: number } = {},
 ): FirstFunderSource {
   return async (kind, address) => {
@@ -519,7 +529,7 @@ const DAY_MS = 86_400_000;
 export function alchemyRecipientsSource(
   rpcUrl: string,
   tokens: string[],
-  log?: { warn: (msg: string) => void },
+  log?: LookupHooks,
 ): (address: string) => Promise<Recipients> {
   return async (address) => {
     const result = await alchemyAssetTransfers(
@@ -559,7 +569,7 @@ export function alchemyRecipientsSource(
 export function alchemyTransferSource(
   rpcUrl: string,
   fromBlock: bigint,
-  log?: { warn: (msg: string) => void },
+  log?: LookupHooks,
   tokens: string[] = SELLER_STABLECOINS.base,
 ): TransferSource {
   const call = (params: Record<string, unknown>) => alchemyAssetTransfers(rpcUrl, params, log);

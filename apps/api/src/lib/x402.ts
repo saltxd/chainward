@@ -484,13 +484,13 @@ const SANCTIONS_OUTPUT_EXAMPLE = {
     verdict: {
       label: 'not_listed',
       text: 'Not listed',
-      reason: 'This exact address is not among the 124 EVM addresses OFAC has published.',
+      reason: 'This exact address is not among the 127 EVM addresses OFAC has published.',
     },
     list: {
       name: 'US Treasury OFAC SDN list, digital currency addresses (EVM)',
       source: 'https://github.com/0xB10C/ofac-sanctioned-digital-currency-addresses',
-      fetched_at: '2026-10-11',
-      addresses: 124,
+      fetched_at: '2026-12-31',
+      addresses: 127,
     },
     limit:
       'Not listed is not a clearance: wallets that belong to or deal with a listed party, and addresses added after the snapshot date, are not covered. For behavior (activity, counterparties, flags) use the counterparty check.',

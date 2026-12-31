@@ -179,6 +179,13 @@ describe('a phone that cannot keep up', () => {
     expect(run(pacer, 1 / 30, 500).ratio).toBe(2);
   });
 
+  // On an ordinary screen the first step takes the threads away. A browser that holds pages at 30 a second gained
+  // nothing from it, so they went out and came back a second and a half later, in the middle of the count.
+  it('does not take the threads away from a browser that only holds the frame rate back', () => {
+    expect(run(createPacer(1), 1 / 30, 500)).toEqual({ ratio: 2, streaks: true, glow: true });
+    expect(run(createPacer(1), 1 / 20).streaks).toBe(false);
+  });
+
   it('takes a tab in the background for what it is', () => {
     expect(run(createPacer(), 3).ratio).toBe(2);
   });

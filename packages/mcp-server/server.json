@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.saltxd/chainward",
-  "description": "Check a Base or BNB Chain address before you pay it: on-chain risk reports, EAS attestations.",
+  "description": "Check an address, or a whole payout list, on Base or BNB Chain before you pay it.",
   "repository": {
     "url": "https://github.com/saltxd/chainward",
     "source": "github",
     "subfolder": "packages/mcp-server"
   },
-  "version": "0.3.2",
+  "version": "0.4.0",
   "remotes": [
     {
       "type": "streamable-http",
@@ -18,7 +18,7 @@
     {
       "registryType": "npm",
       "identifier": "chainward-mcp-server",
-      "version": "0.3.2",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       }

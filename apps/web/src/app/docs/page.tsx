@@ -429,7 +429,8 @@ export default function DocsPage() {
         </a>{' '}
         (MCP registry name <code>io.github.saltxd/chainward</code>, source on{' '}
         <a href="https://github.com/saltxd/chainward/tree/main/packages/mcp-server">GitHub</a>
-        ). Tools: <code>check_counterparty</code>, <code>rug_check</code>, <code>lookup_agent</code>,{' '}
+        ). Tools: <code>check_counterparty</code>, <code>check_payout_list</code>, <code>rug_check</code>,{' '}
+        <code>lookup_agent</code>,{' '}
         <code>get_agent_profile</code>, <code>get_agent_economics</code>,{' '}
         <code>get_observatory_overview</code>, <code>get_top_agents</code>,{' '}
         <code>get_activity_feed</code>, <code>list_decodes</code>,{' '}

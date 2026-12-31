@@ -22,6 +22,7 @@ export const metadata = {
 
 const TOOLS = [
   { name: 'check_counterparty', desc: "Before paying 0x…: Pay or Hold with the one reason, the flags behind it, and the EAS attestation on Base when ChainWard has published one. When there is too little to judge it says Inactive, No track record, Couldn't check or Payer hidden. A report over a day old is checked again first. chain: 'bsc' checks a BNB Chain address. On-chain behavior only; Pay isn't a guarantee." },
+  { name: 'check_payout_list', desc: "Before paying a list of wallets (rewards, an airdrop, contest winners): a quick look at which of them look linked, with the transactions to check. 2 to 100 wallets on Base or BNB Chain, five lists a day, free. It reads only who sent each wallet its first money, so no link found isn't an all-clear." },
   { name: 'lookup_agent', desc: 'Is 0x… a known AI agent? Returns its label, framework, its ACP profile (its listing on Virtuals’ agent marketplace) and related decodes. Fast.' },
   { name: 'get_agent_profile', desc: '24h/7d stats, hourly balance history, daily gas, 20 most recent transactions, matching decodes.' },
   { name: 'get_agent_economics', desc: 'Lifetime ACP revenue, aGDP (Virtuals’ total of the value that passed through an agent’s jobs, trading volume included), jobs and success rate; 30-day on-chain revenue, gas, profit and loss, and gas efficiency.' },
@@ -92,6 +93,12 @@ $ npx -y chainward-mcp-server`}</code>
             guarantee.
           </p>
           <p className="mcp-p">
+            Paying a whole list? <code className="mcp-inline mono">check_payout_list</code>{' '}
+            takes a quick look at which of the wallets look linked. Our own check of a
+            list goes further, and the first check is free:{' '}
+            <Link href="/#ask">ask us</Link>.
+          </p>
+          <p className="mcp-p">
             The other tools answer the questions around a payment: is this address a
             known AI agent, what has it been doing lately, and has ChainWard written
             about it?
@@ -106,7 +113,9 @@ $ npx -y chainward-mcp-server`}</code>
           <p className="mcp-p">
             Your assistant picks the right tool from the description. A fresh
             address check is free up to 8 an hour, and its report is public on
-            chainward.ai, like one run on the site.
+            chainward.ai, like one run on the site. A payout list is never
+            published, and our server deletes it within a day (
+            <Link href="/privacy">privacy</Link>).
           </p>
           <dl className="mcp-tools">
             {TOOLS.map((t) => (
@@ -256,6 +265,13 @@ $ npx -y chainward-mcp-server`}</code>
           max-width: 660px;
         }
         .mcp-p em { font-style: italic; color: var(--ink); }
+        .mcp-p a {
+          color: var(--ink);
+          text-decoration: underline;
+          text-decoration-color: var(--thread);
+          text-decoration-thickness: 1px;
+          text-underline-offset: 4px;
+        }
 
         .mcp-tools {
           margin: 28px 0 0;
