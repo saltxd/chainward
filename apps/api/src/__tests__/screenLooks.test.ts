@@ -61,6 +61,8 @@ const listOf = (n: number) => Array.from({ length: n }, (_, i) => `${a(i + 1)}, 
 const DAY = '2026-12-31';
 const PERSON = '123456789012345678';
 const lookups = () => Number(redis.strings.get(`payout-look:lookups:${DAY}`) ?? 0);
+/** The most a list of n may take. */
+const aside = (n: number) => 2 * n + 40;
 
 type Answer = { status: number; retryAfter: string | null; data: Record<string, unknown>; error: { code: string; message: string } };
 const answer = async (res: Response): Promise<Answer> => ({ status: res.status, retryAfter: res.headers.get('retry-after'), ...((await res.json()) as Pick<Answer, 'data' | 'error'>) });
@@ -96,9 +98,12 @@ describe('asking for a look', () => {
     expect(res.data).toMatchObject({ status: 'waiting', wallets: 2, wallets_read: 0 });
 
     const [, job, opts] = queue.add.mock.calls[0]!;
-    expect(job).toEqual({ chain: 'bsc', day: DAY, list: { entries: [{ address: a(1), amount: 100 }, { address: a(2), amount: null }], invalid: [], duplicates: [] } });
+    expect(job).toEqual({ chain: 'bsc', day: DAY, wallets: 2 });
     expect(opts).toEqual({ jobId: res.data.check_id });
-    expect(lookups()).toBe(2);
+    const waits = `payout-look:list:${res.data.check_id}`;
+    expect(JSON.parse(redis.strings.get(waits)!)).toEqual({ entries: [{ address: a(1), amount: 100 }, { address: a(2), amount: null }], invalid: [], duplicates: [] });
+    expect(redis.ttl.get(waits)).toBe(86_400);
+    expect(lookups()).toBe(aside(2));
     // What waits to be asked for holds no wallet, and goes away.
     expect(redis.strings.get(`payout-look:${res.data.check_id}`)).toBe('{"status":"waiting","wallets":2}');
     expect(redis.ttl.get(`payout-look:${res.data.check_id}`)).toBe(86_400);
@@ -128,25 +133,34 @@ describe('asking for a look', () => {
     expect(res.status).toBe(429);
     expect(res.error.message).toMatch(/Today's 5 free quick looks for this internet address are used up.*send us the list/);
     expect(Number(res.retryAfter)).toBeGreaterThan(80_000);
-    expect(lookups()).toBe(LOOKS_PER_DAY * 3);
+    expect(lookups()).toBe(LOOKS_PER_DAY * aside(3));
     expect((await ask({ list: listOf(3) }, '203.0.113.8')).status).toBe(200);
   });
 
   it('stops everybody when the day has no lookups left, without using up the caller', async () => {
-    redis.strings.set(`payout-look:lookups:${DAY}`, String(LOOKUPS_PER_DAY - 50));
+    redis.strings.set(`payout-look:lookups:${DAY}`, String(LOOKUPS_PER_DAY - aside(50)));
     for (let i = 0; i < LOOKS_PER_DAY + 1; i++) {
       const res = await ask({ list: listOf(51) });
       expect(res.status).toBe(429);
-      expect(res.error.message).toMatch(/used up for everybody/);
+      expect(res.error.message).toMatch(/no room for another free quick look.*send us the list/);
     }
-    expect(lookups()).toBe(LOOKUPS_PER_DAY - 50);
+    expect(lookups()).toBe(LOOKUPS_PER_DAY - aside(50));
     expect((await ask({ list: listOf(50) })).status).toBe(200);
+  });
+
+  // Many small lists from many addresses got past the day's allowance when only their wallets counted.
+  it('never takes more lists than the day has lookups for, however small they are', async () => {
+    let taken = 0;
+    for (let i = 0; i < 200; i++) if ((await ask({ list: listOf(2) }, `203.0.113.${i}`)).status === 200) taken += 1;
+    expect(taken * aside(2)).toBeLessThanOrEqual(LOOKUPS_PER_DAY);
+    expect(taken).toBe(Math.floor(LOOKUPS_PER_DAY / aside(2)));
   });
 
   it('gives both allowances back when the list could not be queued', async () => {
     queue.add.mockRejectedValue(new Error('redis is full'));
     for (let i = 0; i < LOOKS_PER_DAY + 1; i++) expect((await ask({ list: listOf(3) })).status).toBe(500);
     expect(lookups()).toBe(0);
+    expect([...redis.strings.keys()].filter((k) => k.startsWith('payout-look:list:'))).toEqual([]);
   });
 
   it('never logs a wallet', async () => {

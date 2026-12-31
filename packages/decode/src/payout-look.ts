@@ -35,10 +35,14 @@ const LINKS_SHOWN = 4;
 const TXS_SHOWN = 6;
 /** Addresses named in one sentence. */
 const ADDRESSES_NAMED = 5;
+/** Contracts behind several wallets that get a sentence of their own. */
+const CONTRACTS_NAMED = 3;
 
 const ASK = 'https://chainward.ai/#ask or hello@chainward.ai';
 
 const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+/** An amount in the list's own unit: 0.004 ETH must not read as 0. */
+const fmtAmount = (n: number) => (Math.abs(n) < 1 ? n.toLocaleString('en-US', { maximumSignificantDigits: 2 }) : fmt(n));
 const some = (addresses: string[]) =>
   addresses.slice(0, ADDRESSES_NAMED).join(', ') + (addresses.length > ADDRESSES_NAMED ? ` and ${fmt(addresses.length - ADDRESSES_NAMED)} more` : '');
 
@@ -48,14 +52,23 @@ export const LOOK_QUEUE = 'payout-look';
 /** The answer is kept this long, under an id only the caller has. */
 export const LOOK_KEPT_SEC = 86_400;
 export const lookKey = (id: string) => `payout-look:${id}`;
+/** The list waits under its own key, so that it is gone after a day even when nothing reads it. */
+export const lookListKey = (id: string) => `payout-look:list:${id}`;
 /** One takes 120 of the 300 units a second that the site and its webhooks need as well. */
 export const LOOKUPS_PER_SECOND = 1;
-/** Lookups spent on looks on a UTC day (YYYY-MM-DD). The API reserves one a wallet, the indexer puts the true number there. */
+/** Lookups spent on looks on a UTC day (YYYY-MM-DD), and those set aside for lists that wait. */
 export const lookupsKey = (day: string) => `payout-look:lookups:${day}`;
+/**
+ * The most one list may take: one lookup a wallet, two or more for each sender that several
+ * share, and a second page for a busy wallet. The API sets this many aside before it takes a
+ * list, so that no number of lists gets past the day's allowance, and the indexer gives back
+ * what the list didn't need.
+ */
+export const lookupsFor = (wallets: number) => 2 * wallets + 40;
 
 export interface LookJob {
   chain: SellerChain;
-  list: PayoutList;
+  wallets: number;
   /** The UTC day its lookups were reserved on. */
   day: string;
 }
@@ -68,11 +81,9 @@ export type LookState =
 
 // ─── The list ─────────────────────────────────────────────────────────────────
 
-/** 0x and hex, of any length: a wallet address has 40 characters after the 0x. */
-const HEX = /0x[0-9a-fA-F]+/g;
-/** 1,250 or 1.250,00 or 2.5k: read as a plain number it would be another amount. */
-const NOT_PLAIN = /\d,\d{3}(?!\d)|\.\d{3},\d|\d[km]\b/i;
-/** Shorter hex is a label or a number, not an address somebody cut short. */
+/** 0x and hex of any length, with the dots of a shortened address, or an address without its 0x. An address has 40 characters after the 0x. */
+const HEX = /0x[0-9a-fA-F]+(?:…|\.{2,3})?|(?<![0-9a-zA-Z])[0-9a-fA-F]{40}(?![0-9a-zA-Z])/g;
+/** Shorter hex without dots is a label or a number, not an address. */
 const HEX_WORTH_NAMING = 12;
 
 /** Upper and lower case in an address are a checksum: a wrong one means a character changed on the way. */
@@ -84,6 +95,17 @@ function copiedWrong(hex: string): boolean {
 }
 
 /**
+ * The amount after an address: '' when there is none, null when it would have to be guessed.
+ * 1,250 and 1.250,00 and 2.5k and "3, 500" can all be read as another amount than was meant.
+ */
+function amountAfter(rest: string): string | null {
+  const numbers = (rest.match(/[\d.,]*\d[\d.,]*/g) ?? []).map((n) => n.replace(/^,+|[.,]+$/g, ''));
+  if (numbers.length === 0) return '';
+  const plain = numbers.length === 1 && /^\d*\.?\d+$/.test(numbers[0]!) && !/\d\s?[kmb]\b/i.test(rest);
+  return plain ? numbers[0]! : null;
+}
+
+/**
  * A list as an assistant pastes it: one wallet on each line and its amount after it. Stricter
  * than parsePayoutList, because an assistant copies addresses character by character and
  * can slip: what looks wrong is refused with a message it can act on. Only addresses and
@@ -91,24 +113,29 @@ function copiedWrong(hex: string): boolean {
  */
 export function parseLookList(text: string): { ok: true; list: PayoutList } | { ok: false; message: string } {
   const refuse = (message: string) => ({ ok: false as const, message });
-  const kept: string[] = [];
+  // parsePayoutList takes a first line without an address for a header. Here that is decided below.
+  const kept = ['wallet,amount'];
   const wrong: string[] = [];
+  let first = true;
   for (const [i, line] of text.split(/\r?\n/).entries()) {
     if (line.trim() === '') continue;
-    const hexes = (line.match(HEX) ?? []).filter((h) => h.length > HEX_WORTH_NAMING);
+    // "vitalik.eth, 100" on the first line is somebody we would leave out, not a header.
+    const header = first && !/[\d.]/.test(line);
+    first = false;
+    const hexes = (line.match(HEX) ?? []).filter((h) => h.length > HEX_WORTH_NAMING || /[….]$/.test(h));
     if (hexes.length > 1) return refuse(`Line ${i + 1} has ${hexes.length} addresses. Put one wallet on each line, with its amount after it.`);
     const [address] = hexes;
     if (!address) {
-      kept.push('-');
+      if (!header) kept.push(`line ${i + 1}`);
       continue;
     }
     if (copiedWrong(address)) {
       wrong.push(address);
       continue;
     }
-    const rest = line.slice(line.indexOf(address) + address.length);
-    if (NOT_PLAIN.test(rest)) return refuse(`Line ${i + 1}: write the amount as one plain number, like 1234.50.`);
-    kept.push(`${address},${/\d+(?:\.\d+)?/.exec(rest)?.[0] ?? ''}`);
+    const amount = amountAfter(line.slice(line.indexOf(address) + address.length));
+    if (amount === null) return refuse(`Line ${i + 1}: after the address write the amount as one plain number, like 1234.50, and no other number.`);
+    kept.push(`${address},${amount}`);
   }
   if (wrong.length > 0) {
     const one = wrong.length === 1;
@@ -189,7 +216,8 @@ function lookGroup(g: ScreenGroup, chain: SellerChain): LookGroup {
   return {
     wallet_count: size,
     wallets: g.wallets.slice(0, WALLETS_SHOWN),
-    ...(g.amount !== null ? { amount: g.amount } : {}),
+    // Rounded: 0.1 and 0.2 add up to 0.30000000000000004.
+    ...(g.amount !== null ? { amount: Number(g.amount.toPrecision(12)) } : {}),
     why: g.links.slice(0, LINKS_SHOWN).map((l) => whyLinked(l, size, chain)),
     transactions: txs.slice(0, TXS_SHOWN).map((t) => riskChainTxUrl(chain, t)),
     ...(g.check_funders.length > 0
@@ -213,51 +241,64 @@ function sanctionsLine({ summary, ofac_list_date }: PayoutScreenReport): string 
   return hits.length > 0 ? hits.join(' ') : `None of the wallets is on ${copy}. Only exact addresses count.`;
 }
 
-function lookNotes(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>): string[] {
+const walletsWhere = (trails: Map<string, ScreenTrail[]>, is: (ts: ScreenTrail[]) => boolean) => [...trails].flatMap(([wallet, ts]) => (is(ts) ? [wallet] : []));
+const notRead = (trails: Map<string, ScreenTrail[]>) => walletsWhere(trails, (ts) => ts.some((t) => t.stop === 'not_traced'));
+
+function lookNotes(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>, list: PayoutList): string[] {
   const { name, coin } = CHAIN[r.chain];
-  const { duplicates, invalid } = r.wallets;
-  const those = (is: (ts: ScreenTrail[]) => boolean) => [...trails].flatMap(([wallet, ts]) => (is(ts) ? [wallet] : []));
-  const nothing = those((ts) => ts.every((t) => t.stop === 'no_funding'));
-  const unread = those((ts) => ts.some((t) => t.stop === 'not_traced'));
-  // A sender that pays strangers too says nothing about the wallets behind it.
-  const service = new Set(r.summary.not_grouped.filter((f) => f.wallets.length >= 2).flatMap((f) => f.wallets));
-  for (const g of r.groups) for (const w of g.wallets) service.delete(w);
+  const { duplicates, invalid } = list;
+  const nothing = walletsWhere(trails, (ts) => ts.every((t) => t.stop === 'no_funding'));
+  const unread = notRead(trails);
+  const hasAmounts = r.summary.amount_total !== null;
+  const noAmount = hasAmounts ? list.entries.filter((e) => e.amount === null).map((e) => e.address) : [];
+  const grouped = new Set(r.groups.flatMap((g) => g.wallets));
+  const leftOut = r.summary.not_grouped.map((f) => ({ ...f, wallets: f.wallets.filter((w) => !grouped.has(w)) })).filter((f) => f.wallets.length >= 2);
+  // A sender that pays strangers too says nothing about the wallets behind it. A contract that doesn't can be anybody's.
+  const service = new Set(leftOut.filter((f) => f.reason !== 'contract').flatMap((f) => f.wallets));
+  const contracts = leftOut.filter((f) => f.reason === 'contract');
   return [
+    ...contracts.slice(0, CONTRACTS_NAMED).map(
+      (f) =>
+        `${wallets(f.wallets.length)} got their first money from the contract ${f.address}, which has paid ${f.paid?.more ? 'at least ' : ''}${fmt(f.paid?.addresses ?? 0)} different addresses: ${some(f.wallets)}. This look links nobody through a contract, because many are services. Look at this one yourself: if it is somebody's smart wallet or multisig, these wallets are linked.`,
+    ),
     ...(service.size > 0
-      ? [`${wallets(service.size)} got their first money from a sender that pays many strangers too, such as an exchange, a service or a contract. That links nobody, so they aren't counted as linked.`]
+      ? [`${wallets(service.size)} got their first money from a sender that pays many strangers too, such as an exchange. That links nobody, so they aren't counted as linked.`]
       : []),
     ...(nothing.length > 0
       ? [`${wallets(nothing.length)} never got ${coin.native} sent directly or a ${coin.stable} payment of $${MIN_STABLE_USD} or more: ${some(nothing)}. Check that ${nothing.length === 1 ? 'the address is' : 'the addresses are'} right and on ${name}.`]
       : []),
     ...(unread.length > 0 ? [`${wallets(unread.length)} couldn't be read to the end, so a link may be missing: ${some(unread)}.`] : []),
-    ...(duplicates > 0 ? [`${wallets(duplicates)} ${duplicates === 1 ? 'is' : 'are'} on the list more than once. The amounts were added up.`] : []),
-    ...(invalid > 0 ? [`${invalid === 1 ? 'One line' : `${fmt(invalid)} lines`} had no wallet address and ${invalid === 1 ? 'was' : 'were'} skipped.`] : []),
+    ...(noAmount.length > 0 ? [`${wallets(noAmount.length)} had no amount on the list and ${noAmount.length === 1 ? 'counts' : 'count'} as 0: ${some(noAmount)}.`] : []),
+    ...(duplicates.length > 0 ? [`On the list more than once: ${some(duplicates)}.${hasAmounts ? ' The amounts were added up.' : ''}`] : []),
+    ...(invalid.length > 0 ? [`Skipped for having no wallet address: ${some(invalid)}.`] : []),
   ];
 }
 
 /** "9 of the 48 wallets look linked, in 3 groups …", or that nothing was found and what that is worth. */
-function resultLine({ summary: s, wallets: { listed } }: PayoutScreenReport): string {
+function resultLine({ summary: s, wallets: { listed } }: PayoutScreenReport, unread: number): string {
   if (s.groups === 0) {
-    return `No links found among the ${wallets(listed)} in this quick look. That isn't an all-clear: it only reads who sent each wallet its first money.`;
+    const but = unread > 0 ? `, but ${fmt(unread)} of them couldn't be read to the end` : '';
+    return `No links found among the ${wallets(listed)} in this quick look${but}. That isn't an all-clear: it only reads who sent each wallet its first money.`;
   }
   const groups = s.groups === 1 ? 'one group' : `${fmt(s.groups)} groups. The largest has ${fmt(s.largest_group)}`;
   const amounts =
-    s.amount_total && s.grouped_amount !== null
-      ? ` They would get ${fmt(s.grouped_amount)} of the ${fmt(s.amount_total)} on the list (${((s.grouped_amount / s.amount_total) * 100).toFixed(1)}%).`
+    s.amount_total && s.grouped_amount
+      ? ` They would get ${fmtAmount(s.grouped_amount)} of the ${fmtAmount(s.amount_total)} on the list (${((s.grouped_amount / s.amount_total) * 100).toFixed(1)}%).`
       : '';
+  const missing = unread > 0 ? ` ${wallets(unread)} couldn't be read to the end, so there may be more.` : '';
   // The number must not travel without the question it hangs on.
   const wide = s.wide_funders.length > 0 ? ' Read ask_first before you use that number.' : '';
-  return `${fmt(s.grouped_wallets)} of the ${wallets(listed)} look linked, in ${groups}.${amounts}${wide}`;
+  return `${fmt(s.grouped_wallets)} of the ${wallets(listed)} look linked, in ${groups}.${amounts}${missing}${wide}`;
 }
 
 /** The screen's report of first funders, as the answer to an assistant. */
-function describeLook(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>): PayoutLook {
+function describeLook(r: PayoutScreenReport, trails: Map<string, ScreenTrail[]>, list: PayoutList): PayoutLook {
   const { name, coin } = CHAIN[r.chain];
   const wide = r.summary.wide_funders;
   const hidden = r.groups.length - LOOK_GROUPS_SHOWN;
-  const notes = lookNotes(r, trails);
+  const notes = lookNotes(r, trails, list);
   return {
-    result: resultLine(r),
+    result: resultLine(r, notRead(trails).length),
     ...(wide.length > 0
       ? {
           ask_first: wide.map(
@@ -290,5 +331,5 @@ export async function lookAtList(input: {
   const { chain, list, source, generatedAt, onWallet } = input;
   const trails = await traceFirstFunders(list.entries.map((e) => e.address), source, { onWallet });
   if ([...trails.values()].flat().every((t) => t.stop === 'not_traced')) throw new Error('no wallet could be read');
-  return describeLook(buildPayoutScreen({ chain, list, trails, generatedAt, maxHops: 1 }), trails);
+  return describeLook(buildPayoutScreen({ chain, list, trails, generatedAt, maxHops: 1 }), trails, list);
 }

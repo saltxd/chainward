@@ -15,12 +15,13 @@ const running = (read: number): Reply => ({ data: { status: 'running', check_id:
 const ready: Reply = { data: { status: 'ready', look: LOOK } };
 
 /** Calls the tool; the API gives `replies` in turn, and the last one from then on. */
-async function call(args: Record<string, unknown>, replies: Array<Reply | Error>, tries = 5) {
+async function call(args: Record<string, unknown>, replies: Array<Reply | Error>, tries = 5, stopWaiting = () => false) {
   const asked: Array<{ method: string; path: string; body: unknown }> = [];
   const server = createServer({
     baseUrl: 'https://api.test',
     checkPollMs: 0,
     checkPollTries: tries,
+    stopWaiting,
     fetch: async (url, init) => {
       const reply = replies[Math.min(asked.length, replies.length - 1)]!;
       asked.push({ method: init.method ?? 'GET', path: new URL(url).pathname, body: init.body ? JSON.parse(String(init.body)) : undefined });
@@ -61,6 +62,20 @@ describe('check_payout_list', () => {
     assert.match(parsed.status!, /no result yet/);
     assert.match(parsed.progress!, /30 of 100 wallets read, about 75 seconds to go/);
     assert.match(parsed.next!, /only this check_id/);
+  });
+
+  // On a deploy the server has seconds left: without the id the caller would have to start over.
+  it('hands the id back at once when the server is about to stop', async () => {
+    const res = await call({ list: LIST }, [running(0)], 4, () => true);
+    assert.equal(res.asked.length, 1);
+    assert.equal((JSON.parse(res.text) as Record<string, string>).check_id, ID);
+  });
+
+  it('takes a list or an id, not both: the answer would be to the other list', async () => {
+    const res = await call({ list: LIST, check_id: ID }, [ready]);
+    assert.equal(res.isError, true);
+    assert.match(res.text, /Not both/);
+    assert.equal(res.asked.length, 0);
   });
 
   it('goes on with an id alone, without a second look', async () => {

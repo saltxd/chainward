@@ -71,7 +71,7 @@ describe('payoutLookSource', () => {
 describe('pacing the lookups', () => {
   it('lets one through a second, and stops at the cap', async () => {
     vi.useFakeTimers({ now: 0 });
-    const pace = pacedLookups({ perSecond: 1, max: 3, until: 60_000 });
+    const pace = pacedLookups({ perSecond: 1, max: () => 3, until: 60_000 });
     const at: number[] = [];
     const all = Promise.allSettled([1, 2, 3, 4].map(() => pace.beforeCall().then(() => at.push(Date.now()))));
     await vi.runAllTimersAsync();
@@ -82,7 +82,7 @@ describe('pacing the lookups', () => {
 
   it('starts none that would have to wait past the end of the time', async () => {
     vi.useFakeTimers({ now: 0 });
-    const pace = pacedLookups({ perSecond: 1, max: 100, until: 2_000 });
+    const pace = pacedLookups({ perSecond: 1, max: () => 100, until: 2_000 });
     const all = Promise.allSettled([1, 2, 3].map(() => pace.beforeCall()));
     await vi.runAllTimersAsync();
     expect((await all).map((r) => r.status)).toEqual(['fulfilled', 'fulfilled', 'rejected']);

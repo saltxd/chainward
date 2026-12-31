@@ -1,5 +1,9 @@
 import type { Server } from 'node:http';
 
+let draining = false;
+/** True once this process is on its way out: a request that would wait for something should answer now. */
+export const isDraining = () => draining;
+
 /**
  * Stop taking connections and let the requests already open finish.
  *
@@ -9,6 +13,7 @@ import type { Server } from 'node:http';
  * the server is empty. Resolves false when `limitMs` ran out first.
  */
 export function drain(server: Server, limitMs: number): Promise<boolean> {
+  draining = true;
   return new Promise((resolve) => {
     const sweep = setInterval(() => server.closeIdleConnections(), 100);
     const finish = (clean: boolean) => {

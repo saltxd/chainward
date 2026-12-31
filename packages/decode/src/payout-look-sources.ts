@@ -53,15 +53,15 @@ export function payoutLookSource(opts: Parameters<typeof payoutScreenSource>[0])
   return { ...payoutScreenSource(opts), firstFunding: firstFundingsTogether(opts.alchemyUrl, SELLER_STABLECOINS[opts.chain], opts.log) };
 }
 
-/** Lets `perSecond` lookups through a second, at most `max` of them, and none after `until` (a Date.now() time). */
-export function pacedLookups(opts: { perSecond: number; max: number; until: number }): { beforeCall: () => Promise<void>; count: () => number } {
+/** Lets `perSecond` lookups through a second, as long as there are fewer than `max()`, and none after `until` (a Date.now() time). */
+export function pacedLookups(opts: { perSecond: number; max: () => number; until: number }): { beforeCall: () => Promise<void>; count: () => number } {
   let count = 0;
   let nextSlot = 0;
   return {
     count: () => count,
     beforeCall: async () => {
       const now = Date.now();
-      if (count >= opts.max) throw new Error('lookup cap reached');
+      if (count >= opts.max()) throw new Error('lookup cap reached');
       const slot = Math.max(now, nextSlot);
       if (slot >= opts.until) throw new Error('out of time');
       count += 1;

@@ -27,7 +27,7 @@ export function getQueues(): AppQueues {
       alertEvaluate: new Queue('alert-evaluate', { connection, defaultJobOptions }),
       alertDeliver: new Queue('alert-deliver', { connection, defaultJobOptions }),
       riskCheck: new Queue('risk-check', { connection, defaultJobOptions }),
-      // The job holds somebody's payout list: nothing of it is kept once it has run.
+      // Nothing is kept of a look once it has run.
       payoutLook: new Queue(LOOK_QUEUE, { connection, defaultJobOptions: { removeOnComplete: true, removeOnFail: true } }),
     };
   }

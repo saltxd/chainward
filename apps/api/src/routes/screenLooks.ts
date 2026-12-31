@@ -1,7 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { LOOKUPS_PER_SECOND, LOOK_KEPT_SEC, LOOK_MAX_WALLETS, lookKey, lookupsKey, parseLookList, type LookState } from '@chainward/decode';
+import {
+  LOOKUPS_PER_SECOND,
+  LOOK_KEPT_SEC,
+  LOOK_MAX_WALLETS,
+  lookKey,
+  lookListKey,
+  lookupsFor,
+  lookupsKey,
+  parseLookList,
+  type LookState,
+} from '@chainward/decode';
 import { logger } from '../lib/logger.js';
 import { getQueues } from '../lib/queue.js';
 import { getRedis } from '../lib/redis.js';
@@ -34,18 +44,19 @@ const bodySchema = z.object({
   chain: z.enum(['base', 'bsc']).default('base'),
 });
 
-/** Reserves one lookup a wallet out of today's; the indexer corrects it to what the list took. */
+/** Sets the most the list may take aside out of today's lookups; the indexer gives back what it didn't need. */
 async function reserveLookups(day: string, wallets: number): Promise<() => Promise<void>> {
   const redis = getRedis();
   const key = lookupsKey(day);
-  const used = await redis.incrby(key, wallets);
+  const most = lookupsFor(wallets);
+  const used = await redis.incrby(key, most);
   await redis.expire(key, 2 * DAY);
   const giveBack = async () => {
-    await redis.decrby(key, wallets);
+    await redis.decrby(key, most);
   };
   if (used > LOOKUPS_PER_DAY) {
     await giveBack();
-    throw new AppError(429, 'LOOKS_USED_UP', `Today's free quick looks are used up for everybody. Try again tomorrow, or ${SEND_IT}`);
+    throw new AppError(429, 'LOOKS_USED_UP', `There is no room for another free quick look right now: too many lists are waiting, or today's are used up for everybody. Try again later, or ${SEND_IT}`);
   }
   return giveBack;
 }
@@ -87,8 +98,10 @@ screenLooks.post('/', async (c) => {
   try {
     undo.push(await reserveLookups(day, wallets));
     const state: LookState = { status: 'waiting', wallets };
+    undo.push(async () => void (await getRedis().del(lookListKey(id))));
+    await getRedis().set(lookListKey(id), JSON.stringify(parsed.list), 'EX', LOOK_KEPT_SEC);
     await getRedis().set(lookKey(id), JSON.stringify(state), 'EX', LOOK_KEPT_SEC);
-    await getQueues().payoutLook.add('look', { chain, list: parsed.list, day }, { jobId: id });
+    await getQueues().payoutLook.add('look', { chain, wallets, day }, { jobId: id });
     logger.info({ check: id, chain, wallets }, 'payout look asked for');
     void tellOpsAboutLook(wallets, chain);
     return c.json({ success: true, data: progress(id, state) });

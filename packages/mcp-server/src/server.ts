@@ -63,6 +63,8 @@ export interface CreateServerOptions {
   checkPollMs?: number;
   /** Polls before handing the check id back instead of waiting longer. */
   checkPollTries?: number;
+  /** Turns true when the process is about to stop: the check id is then handed back at once. */
+  stopWaiting?: () => boolean;
 }
 
 /** The fields of a risk report this server reads; the whole report is passed on. */
@@ -113,6 +115,7 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
   const client = new ChainWardClient(opts);
   const pollMs = opts.checkPollMs ?? 2_000;
   const pollTries = opts.checkPollTries ?? 15;
+  const stopWaiting = opts.stopWaiting ?? (() => false);
 
   // A list takes longer than one address: about 40 seconds of waiting, in few calls.
   const lookPollMs = opts.checkPollMs ?? 4_000;
@@ -151,7 +154,7 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     // A re-check asked for inside ten minutes of another gets the old report back.
     if (state.status === 'stale') return { done: false, why: 'running' };
 
-    for (let i = 0; i < pollTries; i += 1) {
+    for (let i = 0; i < pollTries && !stopWaiting(); i += 1) {
       await wait();
       if (state.status === 'queued') {
         const poll = await client.get<CheckState>(`/api/risk/check/${state.check_id}`);
@@ -425,9 +428,10 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
       const problem = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] });
       const follow = (id: string) => client.get<LookState>(`/api/screen/looks/${encodeURIComponent(id)}`);
       if (!list && !check_id) return problem('Pass the list: one wallet on each line, with its amount after it. Or pass the check_id of a look that was still reading.');
+      if (list && check_id) return problem('Pass either the list, to start a new look, or the check_id, to follow one that was still reading. Not both.');
       try {
         let state = check_id ? await follow(check_id) : await client.post<LookState>('/api/screen/looks', { list, chain });
-        for (let i = 0; i < lookPollTries && (state.status === 'waiting' || state.status === 'running'); i += 1) {
+        for (let i = 0; i < lookPollTries && !stopWaiting() && (state.status === 'waiting' || state.status === 'running'); i += 1) {
           const before = state;
           await wait(lookPollMs);
           // One failed question must not lose the id of a look that goes on.

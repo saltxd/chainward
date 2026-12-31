@@ -17,10 +17,11 @@ vi.mock('bullmq', () => ({
 }));
 const log = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }));
 vi.mock('../../lib/logger.js', () => ({ logger: log }));
-const redis = vi.hoisted(() => ({ writes: [] as Array<{ key: string; value: string; ttl: number }>, counters: new Map<string, number>() }));
+const redis = vi.hoisted(() => ({ writes: [] as Array<{ key: string; value: string; ttl: number }>, counters: new Map<string, number>(), lists: new Map<string, string>() }));
 vi.mock('../../lib/redis.js', () => ({
   getRedis: () => ({
-    get: async (key: string) => redis.writes.filter((w) => w.key === key).at(-1)?.value ?? null,
+    get: async (key: string) => redis.lists.get(key) ?? redis.writes.filter((w) => w.key === key).at(-1)?.value ?? null,
+    del: async (key: string) => redis.lists.delete(key),
     set: async (key: string, value: string, _ex: string, ttl: number) => {
       redis.writes.push({ key, value, ttl });
       return 'OK';
@@ -37,6 +38,11 @@ const a = (n: number) => `0x${n.toString(16).padStart(40, '0')}`;
 const FUNDER = a(0xf0);
 const DAY = '2026-12-31';
 const ID = '3f0f2f4e-0000-4000-8000-000000000001';
+
+/** The most a list of n may take is set aside before it comes here. */
+const aside = (n: number) => 2 * n + 40;
+const spent = () => redis.counters.get(`payout-look:lookups:${DAY}`);
+const LIST_KEY = `payout-look:list:${ID}`;
 
 const states = () => redis.writes.filter((w) => w.key === `payout-look:${ID}`).map((w) => JSON.parse(w.value) as LookState);
 
@@ -61,10 +67,13 @@ function answer(p: Record<string, unknown>) {
   return { transfers: [{ category: 'external', from: n <= 3 ? FUNDER : a(0x100 + n), value: 0.1, hash: `0x${n}`, blockNum: '0x1' }] };
 }
 
-const job = (n: number) => ({ chain: 'base' as const, day: DAY, list: { entries: Array.from({ length: n }, (_, i) => ({ address: a(i + 1), amount: 10 })), invalid: [], duplicates: [] } });
+const job = (n: number) => ({ chain: 'base' as const, day: DAY, wallets: n });
+const listOf = (n: number) => JSON.stringify({ entries: Array.from({ length: n }, (_, i) => ({ address: a(i + 1), amount: 10 })), invalid: [], duplicates: [] });
 
 /** Runs a job to its end on a fake clock, so the pace costs no time here. */
 async function run(n: number) {
+  redis.lists.set(LIST_KEY, listOf(n));
+  redis.counters.set(`payout-look:lookups:${DAY}`, aside(n));
   const done = runPayoutLook(ID, job(n)).then(
     () => null,
     (err: Error) => err,
@@ -78,6 +87,7 @@ beforeEach(() => {
   vi.stubEnv('SELLER_DEMAND_RPC_URL', 'https://base-mainnet.g.alchemy.com/v2/key');
   redis.writes.length = 0;
   redis.counters.clear();
+  redis.lists.clear();
   vi.clearAllMocks();
 });
 afterEach(() => {
@@ -93,7 +103,11 @@ describe('the payout look worker', () => {
 
     const seen = states();
     expect(seen[0]).toMatchObject({ status: 'running', wallets: 6, wallets_read: 0 });
-    expect(seen.slice(1, -1).map((s) => s.status === 'running' && s.wallets_read)).toEqual([1, 2, 3, 4, 5, 6]);
+    // One before each lookup: also before those for the sender, after the last wallet.
+    const read = seen.slice(1, -1).map((s) => (s.status === 'running' ? s.wallets_read : NaN));
+    expect(read).toHaveLength(8);
+    expect(read).toEqual([...read].sort((x, y) => x - y));
+    expect(read.slice(-2)).toEqual([6, 6]);
     const last = seen.at(-1)!;
     expect(last.status === 'ready' && last.look.result).toBe('3 of the 6 wallets look linked, in one group. They would get 30 of the 60 on the list (50.0%).');
     expect(redis.writes.every((w) => w.ttl === 86_400)).toBe(true);
@@ -101,11 +115,30 @@ describe('the payout look worker', () => {
     expect(lookups()).toBe(8);
   });
 
-  it('puts the lookups it made where the API had reserved one a wallet', async () => {
-    redis.counters.set(`payout-look:lookups:${DAY}`, 6);
+  it('gives back what the list did not need, and keeps nothing of it', async () => {
     stubChain();
     await run(6);
-    expect(redis.counters.get(`payout-look:lookups:${DAY}`)).toBe(8);
+    expect(spent()).toBe(8);
+    expect(redis.lists.size).toBe(0);
+  });
+
+  // The indexer it was taken from can still finish it while it stops.
+  it('does not read a list again that is already answered', async () => {
+    const lookups = stubChain();
+    await run(6);
+    const [before, answered] = [lookups(), states().length];
+    await runPayoutLook(ID, job(6));
+    expect(lookups()).toBe(before);
+    expect(states()).toHaveLength(answered);
+    expect(spent()).toBe(8);
+  });
+
+  it('fails when nobody read the list for a day, and gives everything back', async () => {
+    const lookups = stubChain();
+    redis.counters.set(`payout-look:lookups:${DAY}`, aside(6));
+    await expect(runPayoutLook(ID, job(6))).rejects.toThrow(/the list is gone/);
+    expect(lookups()).toBe(0);
+    expect(spent()).toBe(0);
   });
 
   it('makes one lookup a second', async () => {
@@ -118,16 +151,19 @@ describe('the payout look worker', () => {
     expect(at.slice(1).every((t, i) => t - at[i]! >= 1000)).toBe(true);
   });
 
-  it('stops at its cap and says how many wallets are missing', async () => {
+  it('stops at its cap, still checks the senders, and says how many wallets are missing', async () => {
     // The wallets after the 60th are buried in dust: each takes page after page, and gives nothing.
     const dust = { transfers: [{ category: 'erc20', from: a(0xd0), value: 0.001, hash: '0x1', blockNum: '0x1' }], pageKey: 'more' };
     const buried = (p: Record<string, unknown>) => Number(BigInt(String(p.toAddress ?? 0))) > 60 && Number(BigInt(String(p.toAddress))) <= 100;
-    const lookups = stubChain((p) => (buried(p) ? dust : answer(p)));
+    const lookups = stubChain((p) => {
+      if (!buried(p)) return answer(p);
+      return (p.category as string[]).includes('erc20') ? dust : { transfers: [] };
+    });
     expect(await run(100)).toBeNull();
-    expect(lookups()).toBe(240);
+    // 30 of its 240 are kept for the senders: two go to the one that three wallets share.
+    expect(lookups()).toBe(212);
     const last = states().at(-1)!;
-    // The 40, and the three whose shared funder could no longer be looked up: no group is made on a guess.
-    expect(last.status === 'ready' && last.look.notes?.join(' ')).toMatch(/43 wallets couldn't be read to the end, so a link may be missing/);
+    expect(last.status === 'ready' && last.look.result).toMatch(/^3 of the 100 wallets look linked, in one group\..* 40 wallets couldn't be read to the end, so there may be more\.$/);
   });
 
   it('fails, and spends what it spent, when nothing could be read', async () => {
@@ -135,17 +171,18 @@ describe('the payout look worker', () => {
       if (url.includes('alchemy.com')) return new Response(JSON.stringify({ error: { code: -32000, message: 'down' } }));
       return new Response(JSON.stringify({ result: '0x3000000' }));
     });
-    redis.counters.set(`payout-look:lookups:${DAY}`, 4);
     expect((await run(4))?.message).toMatch(/no wallet could be read/);
-    expect(redis.counters.get(`payout-look:lookups:${DAY}`)).toBe(4);
+    expect(spent()).toBe(4);
+    expect(redis.lists.size).toBe(0);
     expect(states().some((s) => s.status === 'ready')).toBe(false);
   });
 
   it('tells the caller that it failed, without the reason or the list', async () => {
     createPayoutLookWorker();
-    bull.handlers.failed!({ id: ID, data: job(3) }, new Error('https://base-mainnet.g.alchemy.com/v2/key is down'));
+    redis.lists.set(LIST_KEY, listOf(3));
+    bull.handlers.failed!({ id: ID, data: job(3) }, new Error('job stalled more than allowable limit'));
     expect(states()).toEqual([{ status: 'failed', error: "ChainWard couldn't read the chain just now. Try again in a few minutes." }]);
-    expect(JSON.stringify(log.error.mock.calls)).not.toContain(a(1));
+    expect(redis.lists.size).toBe(0);
   });
 
   // A deploy replaces the indexer in the middle of a list, and the next one may be busy with another.

@@ -78,8 +78,13 @@ describe('reading a pasted list', () => {
       { address: a(3), amount: 75 },
       { address: a(4), amount: null },
     ]);
-    // The header is skipped; the last line is counted, without its text.
-    expect(invalid).toEqual(['-']);
+    // The header is skipped; the last line is named by its number, without its text.
+    expect(invalid).toEqual(['line 6']);
+  });
+
+  it('takes a first line for a header only when nothing on it looks like a wallet', () => {
+    expect(read(`Here is the list:\n${a(1)}\n${a(2)}`).invalid).toEqual([]);
+    expect(read(`vitalik.eth, 100\n${a(1)}\n${a(2)}`).invalid).toEqual(['line 1']);
   });
 
   it('adds up a wallet that is listed twice', () => {
@@ -97,11 +102,28 @@ describe('reading a pasted list', () => {
     expect(msg).toContain(good.slice(0, -1));
   });
 
-  it('refuses what it would have to guess at', () => {
-    expect(refused(`${a(1)}, ${a(2)}, ${a(3)}`)).toMatch(/Line 1 has 3 addresses\. Put one wallet on each line/);
-    for (const amount of ['1,250.00', '1.250,00', '2.5k', '3M USDC']) {
-      expect(refused(`${a(1)},5\n${a(2)}, ${amount}`)).toMatch(/Line 2: write the amount as one plain number/);
+  it('asks for an address again that was shortened, or lost its 0x', () => {
+    for (const cut of ['0x4ed4…efed', '0x4ed4...efed', a(3).slice(2)]) {
+      expect(refused(`${cut}, 100\n${a(1)}\n${a(2)}`)).toMatch(/^One address was copied wrong/);
     }
+  });
+
+  it.each([
+    ['.5', 0.5],
+    ['250.', 250],
+    ['(250 USDC)', 250],
+    ['Alice, $250', 250],
+    ['no number', null],
+  ])('reads the amount in "%s"', (written, amount) => {
+    expect(read(`${a(1)}, ${written}\n${a(2)}`).entries[0]!.amount).toBe(amount);
+  });
+
+  it.each(['1,250.00', '1.250,00', '1 250.00', '1.250.000', '2.5k', '3M USDC', '1e3', '3, 500', 'alice2024, 500'])('does not guess at the amount in "%s"', (written) => {
+    expect(refused(`${a(1)},5\n${a(2)}, ${written}`)).toMatch(/Line 2: after the address write the amount as one plain number/);
+  });
+
+  it('refuses several wallets on a line, and a list without enough of them', () => {
+    expect(refused(`${a(1)}, ${a(2)}, ${a(3)}`)).toMatch(/Line 1 has 3 addresses\. Put one wallet on each line/);
     expect(refused(a(1))).toMatch(/only one wallet/);
     expect(refused('nothing here')).toMatch(/no 0x address/);
     // A Solana list, say: it isn't enough to hear that nothing is on it.
@@ -229,19 +251,44 @@ describe('the answer', () => {
     expect(r.clearest_groups).toBeUndefined();
   });
 
+  it('says in the first sentence how many wallets it could not read', async () => {
+    const failing = [3, 4, 5].map(a);
+    expect((await look(entries(5), { failing })).result).toMatch(/^No links found among the 5 wallets in this quick look, but 3 of them couldn't be read to the end\./);
+    expect((await look(entries(5), { native: from(F, 1, 2), failing })).result).toBe("2 of the 5 wallets look linked, in one group. 3 wallets couldn't be read to the end, so there may be more.");
+  });
+
+  // One owner's smart wallet pays from a contract too, and "many strangers" would be untrue of it.
+  it('names a contract behind several wallets, and leaves the judgment to the reader', async () => {
+    const r = await look(entries(6), { stable: from(F, 1, 2, 3, 4, 5), contracts: [F], paid: { [F]: 5 } });
+    expect(r.result).toMatch(/^No links found/);
+    expect(r.notes![0]).toMatch(new RegExp(`^5 wallets got their first money from the contract ${F}, which has paid 5 different addresses: .*smart wallet or multisig, these wallets are linked\\.$`));
+    expect(r.notes!.join(' ')).not.toMatch(/strangers/);
+  });
+
+  it('keeps small amounts, and says which wallets had none', async () => {
+    const r = await look([...entries(10, 0.001), [a(11), null]], { native: from(F, 1, 2, 11) });
+    expect(r.result).toMatch(/They would get 0\.002 of the 0\.01 on the list \(20\.0%\)/);
+    expect(r.clearest_groups![0]!.amount).toBe(0.002);
+    expect(r.notes).toContain(`1 wallet had no amount on the list and counts as 0: ${a(11)}.`);
+    // "0 of the 10" would only say that the amounts are missing.
+    expect((await look([[a(1), null], [a(2), null], [a(3), 10]], { native: from(F, 1, 2) })).result).toBe('2 of the 3 wallets look linked, in one group.');
+  });
+
   it('tells apart the wallets that share a service, that got nothing, and that could not be read', async () => {
     const HUB = a(0xb0);
-    const list = { ...listOf(entries(8)), duplicates: [a(1)], invalid: ['-', '-'] };
+    const list = { ...listOf(entries(8, 10)), duplicates: [a(1)], invalid: ['line 3', 'line 9'] };
     const src = source({ stable: from(HUB, 1, 2, 3), native: from(F, 4, 5), paid: { [HUB]: 900 }, failing: [a(8)] });
     const r = await lookAtList({ chain: 'base', list, source: src, generatedAt: '' });
     expect(r.result).toMatch(/^2 of the 8 wallets/);
     expect(r.notes).toEqual([
-      "3 wallets got their first money from a sender that pays many strangers too, such as an exchange, a service or a contract. That links nobody, so they aren't counted as linked.",
+      "3 wallets got their first money from a sender that pays many strangers too, such as an exchange. That links nobody, so they aren't counted as linked.",
       `2 wallets never got ETH sent directly or a USDC payment of $1 or more: ${a(6)}, ${a(7)}. Check that the addresses are right and on Base.`,
       `1 wallet couldn't be read to the end, so a link may be missing: ${a(8)}.`,
-      '1 wallet is on the list more than once. The amounts were added up.',
-      '2 lines had no wallet address and were skipped.',
+      `On the list more than once: ${a(1)}. The amounts were added up.`,
+      'Skipped for having no wallet address: line 3, line 9.',
     ]);
+    const bare = await lookAtList({ chain: 'base', list: { ...listOf(entries(2)), duplicates: [a(1)] }, source: source({}), generatedAt: '' });
+    expect(bare.notes).toContain(`On the list more than once: ${a(1)}.`);
   });
 
   it('names a listed wallet, and a first funder, on the sanctions list', async () => {

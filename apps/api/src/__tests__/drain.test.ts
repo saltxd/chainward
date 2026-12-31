@@ -1,7 +1,7 @@
 import { Agent, createServer, get, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { drain } from '../lib/drain.js';
+import { drain, isDraining } from '../lib/drain.js';
 
 let server: Server | undefined;
 afterEach(() => server?.closeAllConnections());
@@ -33,7 +33,10 @@ describe('drain', () => {
     const { port, reached } = await slowServer(300);
     const open = ask(port, new Agent({ keepAlive: true }));
     await reached;
+    expect(isDraining()).toBe(false);
     const drained = drain(server!, 5_000);
+    // What waits for something else can now answer instead.
+    expect(isDraining()).toBe(true);
     await expect(open).resolves.toBe('done');
     await expect(drained).resolves.toBe(true);
     await expect(ask(port)).rejects.toThrow(/ECONNREFUSED/);
