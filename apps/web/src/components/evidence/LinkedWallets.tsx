@@ -4,9 +4,11 @@ import { count, wholeDollars } from '@/lib/money';
 import { AGENTS_TALL, AGENTS_WIDE, drawAgents } from './agents';
 import { ChainBadge, CheckedAt } from './ChainBadge';
 import { ConfidenceBlock } from './ConfidenceBlock';
+import { Fold } from './Fold';
 import { LookCloser } from './LookCloser';
 import { spotsOf } from './spots';
 import { TALL, WIDE, drawThreads, type Shape, type Thread } from './threads';
+import { TokenStrand } from './TokenStrand';
 import { TradeWheel } from './TradeWheel';
 import { WalletChip } from './WalletChip';
 import './evidence.css';
@@ -85,10 +87,11 @@ function Agents({ file, shape, label }: { file: AgentCase; shape: Shape; label: 
   );
 }
 
-/** The drawing alone, in the shape for a wide or a narrow screen. */
-export function Drawing({ file, shape, label }: { file: CaseFile; shape: Shape; label: string }) {
+/** The drawing alone, in the shape for a wide or a narrow screen. Beside other findings a piece of a long one is enough. */
+export function Drawing({ file, shape, label, piece }: { file: CaseFile; shape: Shape; label: string; piece?: boolean }) {
   if (file.kind === 'agents') return <Agents file={file} shape={shape} label={label} />;
   if (file.kind === 'trades') return <TradeWheel file={file} shape={shape} label={label} />;
+  if (file.kind === 'strand') return <TokenStrand beads={file.strand.beads} shape={shape} label={label} piece={piece ? file.strand.piece : undefined} />;
   return <Threads threads={file.linked.threads} shape={shape} label={label} />;
 }
 
@@ -109,6 +112,12 @@ const KEYS: Record<CaseFile['kind'], [string, string][]> = {
     ['key-dot', 'The money it had for that'],
     ['key-none', 'Every dot is as large as its dollars'],
   ],
+  strand: [
+    ['key-pay', 'The pot, from one token to the next'],
+    ['key-name', 'Uses the name of a company, a product or a person'],
+    ['key-name key-name--plain', 'Any other name'],
+    ['key-none', 'The larger a name, the more was traded in it'],
+  ],
 };
 
 /**
@@ -119,6 +128,12 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
   const { linked, signals, checks, caveat } = file;
   const level = confidenceOf(linked.ties);
   const summary = `${linked.steps.map((s) => `${s.when}: ${s.title}. ${s.text}`).join(' ')}`;
+  const drawn = (
+    <>
+      <Drawing file={file} shape="wide" label={summary} />
+      <Drawing file={file} shape="tall" label={summary} />
+    </>
+  );
   return (
     <figure className="ev lw" id="linked-wallets" data-program={file.program} data-kind={file.kind}>
       <figcaption className="ev-head">
@@ -126,6 +141,7 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
         <p className="ev-sub">
           {linked.who}, {OPERATOR_TEXT[level]}.
         </p>
+        {linked.about && <p className="ev-text">{linked.about}</p>}
       </figcaption>
       <div className="lw-body">
         <div className="lw-plot">
@@ -140,8 +156,13 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
             ))}
           </ol>
           <LookCloser finding={file.slug} verdict={linked.verdict} {...spotsOf(file)}>
-            <Drawing file={file} shape="wide" label={summary} />
-            <Drawing file={file} shape="tall" label={summary} />
+            {file.kind === 'strand' ? (
+              <Fold more={`Show all ${count(file.strand.beads.length)} tokens`} less="Show less">
+                {drawn}
+              </Fold>
+            ) : (
+              drawn
+            )}
           </LookCloser>
           <ul className="lw-key">
             {KEYS[file.kind].map(([mark, text]) => (
@@ -153,7 +174,7 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
         </div>
         <div className="lw-panel">
           <dl className="lw-facts">
-            <div className="lw-fact--money">
+            <div className={linked.flaggedUsd < 1e9 ? 'lw-fact--money' : 'lw-fact--money lw-fact--long'}>
               <dt>{linked.flaggedLabel ?? 'Dollars flagged'}</dt>
               <dd>
                 {wholeDollars(linked.flaggedUsd)}
@@ -188,6 +209,7 @@ export function LinkedWallets({ file, image, as: Heading = 'h2' }: { file: CaseF
             Save this as a picture
           </a>
         )}
+        {file.kind === 'strand' && <a href={file.strand.list}>All {count(file.strand.beads.length)} tokens as a list</a>}
       </div>
     </figure>
   );

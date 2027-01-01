@@ -221,7 +221,7 @@
   gap: 24px;
   min-width: 0;
 }
-.press .lw-svg path {
+.press .lw-svg :is(path, use) {
   fill: none;
   stroke-linecap: round;
 }
@@ -580,6 +580,152 @@
 .press .td-svg.lw-svg--tall :is(.td-paid, .td-loose) {
   stroke-width: 3.7;
 }
+/* Token names on the thread of money. Their widths were measured at this cut of the serif, so nothing may change it. */
+.press :is(.st-name, .st-month) {
+  font-family: var(--font-text), 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  font-variation-settings: 'opsz' 24;
+  font-weight: 400;
+}
+.press .st-name {
+  fill: var(--ev-ink);
+}
+.press .st-name--plain {
+  fill: var(--ev-faint);
+}
+.press .st-month {
+  fill: var(--ev-hot);
+  font-style: italic;
+}
+.press .lw-key i.key-name {
+  width: auto;
+  height: auto;
+  border: 0;
+  color: var(--ev-ink);
+  font-style: normal;
+}
+.press .lw-key i.key-name::before {
+  content: 'Aa';
+}
+.press .lw-key i.key-name--plain {
+  color: var(--ev-faint);
+}
+/* A drawing longer than the screen starts folded, at about one screen of a laptop or one and a half of a phone. Only where
+   scripts run: without them, and on paper, all of it is there and nothing asks to be pressed. */
+.press .fold {
+  width: 100%;
+}
+.press .fold-go {
+  display: none;
+}
+@media screen and (scripting: enabled) {
+  .press .fold:not([data-open]) .fold-in {
+    max-height: clamp(640px, 140svh, 1180px);
+    overflow: hidden;
+    overflow: clip;
+    mask-image: linear-gradient(#000 calc(100% - 210px), transparent calc(100% - 20px));
+  }
+  .press .fold-go {
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .press .fold:not([data-open]) .fold-go {
+    margin-top: -46px;
+    position: relative;
+  }
+  /* It stays at hand while the whole drawing goes by. */
+  .press .fold[data-open] .fold-go {
+    position: sticky;
+    bottom: 0;
+    padding: 44px 0 18px;
+    background: linear-gradient(transparent, var(--ev-ground) 62%);
+  }
+  .press .fold-go button {
+    padding: 11px 22px 10px;
+    border: 1px solid var(--ev-thread);
+    border-radius: 2px;
+    background: var(--ev-ground);
+    color: var(--ev-ink);
+    font: inherit;
+    font-size: 19px;
+    line-height: 1.3;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .press .fold-go button:hover {
+    background: var(--ev-thread);
+  }
+  @container ev (min-width: 640px) {
+    .press .fold:not([data-open]) .fold-in {
+      max-height: clamp(460px, 84svh, 780px);
+    }
+  }
+}
+/* What a token's page showed, and how much of it came from one pot: red is the pot, the rest is everybody else. */
+.press .sn-parts {
+  display: grid;
+  gap: 40px;
+  margin-top: 30px;
+}
+.press .sn-parts section {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.press .sn-parts h3 {
+  margin: 0;
+  color: var(--ev-soft);
+  font-family: var(--font-text);
+  font-size: 18px;
+  font-weight: 400;
+}
+.press .sn-parts h3 span {
+  display: block;
+  color: var(--ev-ink);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.press .sn-parts svg {
+  display: block;
+  width: 100%;
+  max-width: 264px;
+  height: auto;
+}
+.press .sn-parts p {
+  margin: 0;
+  color: var(--ev-soft);
+  font-size: 18px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.press .sn .lw-key {
+  margin-top: 28px;
+}
+.press .sn-pot {
+  fill: var(--ev-thread);
+}
+.press .sn-others {
+  fill: var(--ev-ink);
+}
+.press .sn-ring {
+  fill: none;
+  stroke: var(--ev-soft);
+  stroke-width: 1;
+}
+.press .lw-key i.key-dot--pot {
+  background: var(--ev-thread);
+}
+@media (min-width: 760px) {
+  .press .sn-parts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 44px;
+  }
+  .press .sn-parts svg {
+    max-width: none;
+  }
+}
 /* In the list of findings the wheel is too small for words. */
 .press .dx-filing-fig .wh-text {
   display: none;
@@ -631,6 +777,10 @@
   font-size: 46px;
   letter-spacing: -0.02em;
   line-height: 1.05;
+}
+/* Billions, still written out. */
+.press .lw-fact--long dd {
+  font-size: 37px;
 }
 .press .lw-fact--money dd span {
   display: block;

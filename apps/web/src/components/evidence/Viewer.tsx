@@ -69,7 +69,7 @@ export function Viewer({
   }, [seen, shape, turned]);
 
   const marks = useMemo((): Mark[] => {
-    const named = spots.map((spot) => ({ at: spot.at[shape], size: spot.size[shape], spot }));
+    const named = spots.map((spot) => ({ at: spot.at[shape], size: spot.size[shape], half: spot.half?.[shape], spot }));
     const taken = new Set(named.map((m) => m.at.join()));
     const unnamed = dotsIn(picture.inside).filter((at) => !taken.has(at.join()));
     return [...named, ...unnamed.map((at) => ({ at, size: shape === 'wide' ? 2.7 : 1.9 }))];

@@ -13,7 +13,8 @@ export interface Picture {
   inside: string;
 }
 
-export type Mark = { at: Point; size: number; spot?: Spot };
+/** A dot, or a word: `half` is half its length. */
+export type Mark = { at: Point; size: number; half?: number; spot?: Spot };
 
 /** The keys work wherever the focus is in the dialog, and the wallets it names have buttons outside the stage. */
 export interface StageHandle {
@@ -60,7 +61,17 @@ export function Stage({
               <circle key={spot.id} className="lx-opens lw-pin" style={{ transformOrigin: `${at[0]}px ${at[1]}px` }} cx={at[0]} cy={at[1]} r={size * 1.75} />
             ) : null,
           )}
-          {picked && (
+          {picked?.half && (
+            <rect
+              className="lx-picked"
+              x={picked.at[0] - picked.half - 6}
+              y={picked.at[1] - picked.size - 3}
+              width={2 * picked.half + 12}
+              height={2 * picked.size + 6}
+              rx={shape === 'wide' ? 7 : 5}
+            />
+          )}
+          {picked && !picked.half && (
             <circle
               className="lx-picked lw-pin"
               style={{ transformOrigin: `${picked.at[0]}px ${picked.at[1]}px` }}

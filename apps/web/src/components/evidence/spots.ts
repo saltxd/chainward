@@ -1,6 +1,7 @@
-import type { AgentCase, CaseFile, NamedAddress, Payment, ThreadCase, TradeCase, TwinWallet } from '@/cases/types';
+import type { AgentCase, CaseFile, NamedAddress, Payment, StrandCase, ThreadCase, TradeCase, TwinWallet } from '@/cases/types';
 import { count, dollars, wholeDollars } from '@/lib/money';
 import { AGENTS_TALL, AGENTS_WIDE, drawAgents } from './agents';
+import { STRAND_TALL, STRAND_WIDE, string } from './strand';
 import { TALL, WIDE, drawThreads, type Shape } from './threads';
 import type { Point } from './view';
 import { WHEEL_TALL, WHEEL_WIDE, radiusOf } from './wheel';
@@ -23,6 +24,8 @@ export interface Spot {
   at: Record<Shape, Point>;
   /** Half its width. */
   size: Record<Shape, number>;
+  /** Half its length, if it is a word and no dot. */
+  half?: Record<Shape, number>;
   node: Pick<NamedAddress, 'address' | 'chain' | 'digits'>;
   text?: string;
   lines: Line[];
@@ -190,8 +193,40 @@ function onTrades({ linked, wheel: { trades, money, others } }: TradeCase): Spot
   };
 }
 
+/** The tokens themselves come with everyToken.ts, once the drawing is opened. */
+function onStrand({ strand: { beads, first, last } }: StrandCase): Spots {
+  const drawn = { wide: string(beads, STRAND_WIDE), tall: string(beads, STRAND_TALL) };
+  return {
+    spots: [
+      {
+        id: 'start',
+        title: first.node.label,
+        button: 'To April 20',
+        at: { wide: drawn.wide.start, tall: drawn.tall.start },
+        size: END,
+        node: first.node,
+        lines: [],
+        text: 'Our count starts here. This wallet got $113,143 that day, in five payments. The same wallets had been trading since March 29, with small sums at first.',
+        next: { id: 'token-1', text: 'Follow the money to the first token' },
+      },
+      {
+        id: 'end',
+        title: last.node.label,
+        button: 'To December 31',
+        at: { wide: drawn.wide.end, tall: drawn.tall.end },
+        size: END,
+        node: last.node,
+        lines: [line('Got', last.got, 'from the wallet before it')],
+      },
+    ],
+    other: `One of the ${count(beads.length)} tokens.`,
+    hint: 'Tap a name to see what happened to that token. Drag to move, pinch or scroll to zoom.',
+  };
+}
+
 /** What opens in a finding's drawing, and what it says. */
 export function spotsOf(file: CaseFile): Spots {
+  if (file.kind === 'strand') return onStrand(file);
   if (file.kind === 'trades') return onTrades(file);
   return file.kind === 'agents' ? onAgents(file) : onThreads(file);
 }

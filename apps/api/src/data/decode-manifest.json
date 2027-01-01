@@ -1,6 +1,61 @@
 {
   "decodes": [
     {
+      "slug": "one-pot-22-billion",
+      "title": "$22 Billion in Trades. The Same Pot of Money.",
+      "subtitle": "From April to December 2026, about $170,000 went back and forth through 902 tokens on the Base blockchain. Most of them borrow a famous name, like OpenAI, SpaceX or Claude.",
+      "date": "2026-12-31",
+      "url": "https://chainward.ai/decodes/one-pot-22-billion",
+      "addresses": [
+        "0xe581bda8d6a29a34a91cd717bd292f2e237b234a",
+        "0x93825221a7860b82557a327ef7c667c3d672527d",
+        "0x3d5439f6ab06213b4720bd7e3ee9110d0aefe226",
+        "0x55ccf751f31be17b175adef589cfe1bb471c7774",
+        "0x50183db72316e51a51f399a3ce851ec14271079d",
+        "0xc7160f7f6f5ffd52b9dc965cbc05c14129d7a4e0",
+        "0xbe52f46dc03172c098e7f7bced1807aa60b97244",
+        "0x9bf064079cf9f7fac4731212b8bcb1f8bd3489ac",
+        "0x302e8f220ef26c660f01dd0b9bd2648fad4a2b15",
+        "0xedc26cfcd6d3c922c54b5b37b3ee3714716170e0",
+        "0x374d21e26ac58e661022b44df110b57a52630162",
+        "0x9135c643de5caeaef5bd49441fcd1f9faa003287",
+        "0xde6e92d175ade9f4677737d7b83f349339c995c9",
+        "0x9dbc2e43a2f6f51754687d5ff9198c27c4c3bca9",
+        "0xfa2c557b95fcf032862891cb2ff7e6c1a9e91078",
+        "0x3098f9694ccd59885265886a0fbfed67673bd8fe",
+        "0x017c6044af12d5ccbfd9c4ba3639b5557be2095d",
+        "0xc36ea743fbf89624e67a43a1387d563b136fb8db",
+        "0x169e823cb01878fec705e8006a2a8f08a3171f21",
+        "0xb7d34844385fe7107204854b3ac8a11af41eac66",
+        "0xf0f9b13bce5607f7af60d35ba9cd04f27efb0c8c",
+        "0xa3cebde702c06d4005c0824250fbdb150f9f7ae9",
+        "0x969a818d52010e437606c904c39d3fd318452c05",
+        "0xa8220d88e545e80e271168ff53026135b61ab513",
+        "0x8b5320259455b1072d7cb8d03e0c586caf9de807",
+        "0xa7e19af5e122db1a9c69505b57b81b9abff54639",
+        "0xcfe4695f3ff4aab1110123ae8cb47d8fd61a28bb",
+        "0x9ccfb00289b3c7e48dfdf79735ae32fff95b9eb3",
+        "0xfb239cca2a31d62b33331ae0158de31606279399",
+        "0x441d5158835b41a2e97628af45d5ba388e1f976e",
+        "0x46f9c40026d0d0516e30ab5acb2bd10d9572aaec",
+        "0xda15963a0339ba5ba2d48992d76a3c7881162eac",
+        "0xce64a51ac492a723384d8f6334307213dac4c8bf",
+        "0x3dcf9d8414e352d4a4ec74ff1896eb9ffb1606b0",
+        "0x0f2c7ac4100ca3aec28c5ffc74011b9c78873e2f",
+        "0xdd57c189c6e64597c15eaaf38a34f1abd4e26891",
+        "0x2ca9c4e54c65be73809d227759274a25c6458a44",
+        "0x6c22f865308e4d570243287ad732b889410f9f7b",
+        "0xc93e85f0a137c891ecd0c35682a26b2ffe3544d8",
+        "0x06e8821b621ae30ebcbd22f2079dde7888d36792",
+        "0x0dbcb4ded99b23d39316d4d922dd44fe314f326c",
+        "0x72cbf4a018ed7f4aef14b88db3714faf9e088629",
+        "0xf19efd629e1e5e76d91e4e717f60aedc04aa241e",
+        "0x969f5efc408400048e921bd8d5b0a148167a77a9",
+        "0x1b184bf6610a4af9bdd272101037d4c1a9f9ff3c",
+        "0x56db88d636c654428935fbe7fd6ba5deac6b8277"
+      ]
+    },
+    {
       "slug": "fbi-binance-list-52-days-later",
       "title": "The FBI Listed 628 Addresses. 92% of the ETH Has Left. The Listed Bitcoin Hasn't Moved.",
       "subtitle": "Seven wallets sent 505,665 ETH to 44 others. None of the 44 is on the FBI's list. All 44 are on a free one.",
@@ -628,6 +683,146 @@
     }
   ],
   "byAddress": {
+    "0xe581bda8d6a29a34a91cd717bd292f2e237b234a": [
+      "one-pot-22-billion"
+    ],
+    "0x93825221a7860b82557a327ef7c667c3d672527d": [
+      "one-pot-22-billion"
+    ],
+    "0x3d5439f6ab06213b4720bd7e3ee9110d0aefe226": [
+      "one-pot-22-billion"
+    ],
+    "0x55ccf751f31be17b175adef589cfe1bb471c7774": [
+      "one-pot-22-billion"
+    ],
+    "0x50183db72316e51a51f399a3ce851ec14271079d": [
+      "one-pot-22-billion"
+    ],
+    "0xc7160f7f6f5ffd52b9dc965cbc05c14129d7a4e0": [
+      "one-pot-22-billion"
+    ],
+    "0xbe52f46dc03172c098e7f7bced1807aa60b97244": [
+      "one-pot-22-billion"
+    ],
+    "0x9bf064079cf9f7fac4731212b8bcb1f8bd3489ac": [
+      "one-pot-22-billion"
+    ],
+    "0x302e8f220ef26c660f01dd0b9bd2648fad4a2b15": [
+      "one-pot-22-billion"
+    ],
+    "0xedc26cfcd6d3c922c54b5b37b3ee3714716170e0": [
+      "one-pot-22-billion"
+    ],
+    "0x374d21e26ac58e661022b44df110b57a52630162": [
+      "one-pot-22-billion"
+    ],
+    "0x9135c643de5caeaef5bd49441fcd1f9faa003287": [
+      "one-pot-22-billion"
+    ],
+    "0xde6e92d175ade9f4677737d7b83f349339c995c9": [
+      "one-pot-22-billion"
+    ],
+    "0x9dbc2e43a2f6f51754687d5ff9198c27c4c3bca9": [
+      "one-pot-22-billion"
+    ],
+    "0xfa2c557b95fcf032862891cb2ff7e6c1a9e91078": [
+      "one-pot-22-billion"
+    ],
+    "0x3098f9694ccd59885265886a0fbfed67673bd8fe": [
+      "one-pot-22-billion"
+    ],
+    "0x017c6044af12d5ccbfd9c4ba3639b5557be2095d": [
+      "one-pot-22-billion",
+      "anthropic-token-220k-pool"
+    ],
+    "0xc36ea743fbf89624e67a43a1387d563b136fb8db": [
+      "one-pot-22-billion"
+    ],
+    "0x169e823cb01878fec705e8006a2a8f08a3171f21": [
+      "one-pot-22-billion"
+    ],
+    "0xb7d34844385fe7107204854b3ac8a11af41eac66": [
+      "one-pot-22-billion"
+    ],
+    "0xf0f9b13bce5607f7af60d35ba9cd04f27efb0c8c": [
+      "one-pot-22-billion"
+    ],
+    "0xa3cebde702c06d4005c0824250fbdb150f9f7ae9": [
+      "one-pot-22-billion"
+    ],
+    "0x969a818d52010e437606c904c39d3fd318452c05": [
+      "one-pot-22-billion"
+    ],
+    "0xa8220d88e545e80e271168ff53026135b61ab513": [
+      "one-pot-22-billion"
+    ],
+    "0x8b5320259455b1072d7cb8d03e0c586caf9de807": [
+      "one-pot-22-billion"
+    ],
+    "0xa7e19af5e122db1a9c69505b57b81b9abff54639": [
+      "one-pot-22-billion"
+    ],
+    "0xcfe4695f3ff4aab1110123ae8cb47d8fd61a28bb": [
+      "one-pot-22-billion"
+    ],
+    "0x9ccfb00289b3c7e48dfdf79735ae32fff95b9eb3": [
+      "one-pot-22-billion"
+    ],
+    "0xfb239cca2a31d62b33331ae0158de31606279399": [
+      "one-pot-22-billion"
+    ],
+    "0x441d5158835b41a2e97628af45d5ba388e1f976e": [
+      "one-pot-22-billion"
+    ],
+    "0x46f9c40026d0d0516e30ab5acb2bd10d9572aaec": [
+      "one-pot-22-billion"
+    ],
+    "0xda15963a0339ba5ba2d48992d76a3c7881162eac": [
+      "one-pot-22-billion"
+    ],
+    "0xce64a51ac492a723384d8f6334307213dac4c8bf": [
+      "one-pot-22-billion"
+    ],
+    "0x3dcf9d8414e352d4a4ec74ff1896eb9ffb1606b0": [
+      "one-pot-22-billion"
+    ],
+    "0x0f2c7ac4100ca3aec28c5ffc74011b9c78873e2f": [
+      "one-pot-22-billion"
+    ],
+    "0xdd57c189c6e64597c15eaaf38a34f1abd4e26891": [
+      "one-pot-22-billion"
+    ],
+    "0x2ca9c4e54c65be73809d227759274a25c6458a44": [
+      "one-pot-22-billion"
+    ],
+    "0x6c22f865308e4d570243287ad732b889410f9f7b": [
+      "one-pot-22-billion"
+    ],
+    "0xc93e85f0a137c891ecd0c35682a26b2ffe3544d8": [
+      "one-pot-22-billion"
+    ],
+    "0x06e8821b621ae30ebcbd22f2079dde7888d36792": [
+      "one-pot-22-billion"
+    ],
+    "0x0dbcb4ded99b23d39316d4d922dd44fe314f326c": [
+      "one-pot-22-billion"
+    ],
+    "0x72cbf4a018ed7f4aef14b88db3714faf9e088629": [
+      "one-pot-22-billion"
+    ],
+    "0xf19efd629e1e5e76d91e4e717f60aedc04aa241e": [
+      "one-pot-22-billion"
+    ],
+    "0x969f5efc408400048e921bd8d5b0a148167a77a9": [
+      "one-pot-22-billion",
+      "anthropic-token-220k-pool"
+    ],
+    "0x1b184bf6610a4af9bdd272101037d4c1a9f9ff3c": [
+      "one-pot-22-billion"
+    ],
+    "0x56db88d636c654428935fbe7fd6ba5deac6b8277": [
+      "one-pot-22-billion"
+    ],
     "0xf5aaadf3bd81f81b97b4389b5c6c6242d8c8f421": [
       "fbi-binance-list-52-days-later"
     ],
@@ -698,12 +893,6 @@
       "anthropic-token-220k-pool"
     ],
     "0xaa41f85e50a5b53889f01546d6c751ea9b7336a1": [
-      "anthropic-token-220k-pool"
-    ],
-    "0x017c6044af12d5ccbfd9c4ba3639b5557be2095d": [
-      "anthropic-token-220k-pool"
-    ],
-    "0x969f5efc408400048e921bd8d5b0a148167a77a9": [
       "anthropic-token-220k-pool"
     ],
     "0x95b81e69cc6c2822af77d001278a054f2e318880": [

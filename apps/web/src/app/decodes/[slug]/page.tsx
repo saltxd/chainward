@@ -1,5 +1,6 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
+import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -44,6 +45,9 @@ function resolveOgImageUrl(slug: string): string {
 const CHIPS = {
   [CHIP_TAG]: ({ value, kind, chain, href, digits }: WalletChipProps) => <WalletChip value={value} kind={kind} chain={chain} href={href} digits={digits} />,
 };
+
+/** "How we counted" can be linked as #how-we-counted. */
+const anchor = (heading: ReactNode) => (typeof heading === 'string' ? heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : undefined);
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -159,6 +163,7 @@ export default async function DecodePage({ params }: PageProps) {
                 rehypePlugins={[rehypeChips(addressBook(content, meta.chain))]}
                 components={{
                   ...CHIPS,
+                  h2: ({ node: _node, ...props }) => <h2 id={anchor(props.children)} {...props} />,
                   table: ({ node: _node, ...props }) => (
                     <div className="decode-table-scroll">
                       <table {...props} />

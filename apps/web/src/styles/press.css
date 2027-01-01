@@ -703,6 +703,21 @@
     font-size: 16.5px;
   }
 }
+/* On a phone every pixel between the columns is one the last column loses. */
+@media (max-width: 480px) {
+  .press .decode-prose :is(th, td) {
+    padding: 10px 4px;
+  }
+  .press .decode-prose td .chip-out {
+    display: none;
+  }
+  .press .decode-prose :is(th, td):first-child {
+    padding-left: 0;
+  }
+  .press .decode-prose :is(th, td):last-child {
+    padding-right: 0;
+  }
+}
 
 /* ── Code block with a Copy button (components/press/CodeBlock) ──────────
    The code scrolls sideways inside its own column; the button sits in the

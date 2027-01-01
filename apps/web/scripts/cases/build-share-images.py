@@ -30,9 +30,15 @@ BUILD = """([shape]) => {
   const step = (i) => el('p', 'c-step c-step--' + i, el('span', '', steps[i].querySelector('.lw-when').textContent), el('b', '', steps[i].querySelector('b').textContent));
   const fact = (name, value, cls = '') => el('p', 'c-fact ' + cls, el('span', '', name), el('b', '', value));
   const money = fig.querySelector('.lw-fact--money dd').childNodes[0].textContent;
+  const strand = fig.dataset.kind === 'strand';
+  // The thread of tokens is set larger in its wide shape, so that one serves both cards. Of 902 names a card has room for the
+  // rows before and after the first of July, where they are largest. Alone in a feed, the picture has to say whose names these are.
+  const plot = take('.lw-svg--' + (strand ? 'wide' : shape));
+  if (strand) plot.setAttribute('viewBox', '0 ' + ([...plot.querySelectorAll('.st-month')].find((m) => m.textContent === 'July').getAttribute('y') - 236) + ' 1000 820');
+  const named = strand ? [el('p', 'c-named', fig.querySelector('.ev-foot p').textContent.match(/Nothing we found ties.*/)[0])] : [];
   const card = el('div', 'ev card card--' + shape + ' card--' + fig.dataset.kind,
-    el('div', 'c-head', el('p', 'c-program', fig.dataset.program), take('.ev-verdict'), take('.ev-sub')),
-    el('div', 'c-plot', take('.lw-svg--' + shape), step(0), step(2)),
+    el('div', 'c-head', el('p', 'c-program', fig.dataset.program), take('.ev-verdict'), take('.ev-sub'), ...named),
+    el('div', 'c-plot', plot, step(0), step(2)),
     el('div', 'c-facts', fact(fig.querySelector('.lw-fact--money dt').textContent, money, 'is-money'), fact('Confidence', fig.querySelector('.conf-level').textContent)),
     el('div', 'c-foot', document.querySelector('.ph-name').cloneNode(true), take('.checked')));
   document.querySelector('.press').replaceChildren(card);
@@ -85,6 +91,17 @@ nextjs-portal { display: none; }
 .press .card--trades .c-step--2 { display: none; }
 .press .card--wide.card--trades .c-program { font-size: 22px; white-space: nowrap; }
 
+/* The thread comes into the picture at the top, runs behind the headline and out again, so its names stay large enough to read. */
+.press .card--strand .c-step { display: none; }
+.press .card--strand .c-named { color: var(--ink-soft); line-height: 1.35; text-wrap: pretty; }
+.press .card--strand .c-program { font-size: 22px; white-space: nowrap; }
+.press .card--wide.card--strand .ev-verdict { max-width: 10.4em; }
+.press .ev.card--wide.card--strand p.ev-sub { max-width: 15em; white-space: normal; }
+.press .card--wide.card--strand .c-plot { top: 0; right: -34px; width: 850px; height: 675px; overflow: hidden; mask-image: linear-gradient(90deg, transparent 13%, rgb(0 0 0 / 0.2) 28%, #000 46%), linear-gradient(#000 70%, transparent 90%); mask-composite: intersect; }
+.press .card--wide.card--strand .c-named { max-width: 21em; margin-top: 16px; font-size: 20px; }
+.press .card--wide.card--strand .c-facts { z-index: 1; }
+.press .card--strand .c-foot > * { position: relative; }
+
 .press .card--tall { width: 1080px; height: 1350px; padding: 52px 68px 48px; }
 .press .card--tall .c-program { margin-bottom: 18px; font-size: 34px; }
 .press .card--tall .ev-verdict { max-width: 15em; font-size: 66px; line-height: 1.05; }
@@ -101,6 +118,10 @@ nextjs-portal { display: none; }
 .press .card--tall .checked { font-size: 25px; }
 .press .card--tall.card--trades .c-plot { top: 410px; left: 380px; width: 620px; }
 .press .card--tall.card--trades .c-step--0 { top: 48px; left: -312px; }
+.press .card--tall.card--strand .c-program { font-size: 32px; }
+.press .card--tall.card--strand .c-plot { top: 506px; left: 50px; width: 980px; height: 598px; overflow: hidden; mask-image: linear-gradient(#000 82%, transparent); }
+.press .card--tall.card--strand .c-named { max-width: 26em; margin-top: 12px; font-size: 27px; }
+.press .card--tall.card--strand .c-facts { flex-direction: row; gap: 72px; }
 """
 
 
