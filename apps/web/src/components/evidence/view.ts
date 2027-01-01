@@ -86,8 +86,8 @@ export function viewOn(at: Point, home: Home, scale: number): View {
   const [w, h] = [home.w / by, home.h / by];
   const start = (axis: 0 | 1, shown: number) => {
     const [size, air] = [home.frame[axis], airOf(home.frame, axis)];
-    // A long one ends in the corner where the buttons are on a phone, so its last row may come up clear of them.
-    const after = long(home.frame) > 1 && size === Math.max(...home.frame) ? Math.max(air, shown * 0.25) : air;
+    // A long one ends in the corner where the buttons are on a phone, so its last row may come up clear of all three.
+    const after = long(home.frame) > 1 && size === Math.max(...home.frame) ? Math.max(air, shown * 0.4) : air;
     return shown > size + 2 * air ? (size - shown) / 2 : between(at[axis] - shown / 2, -air, size + after - shown);
   };
   return { x: start(0, w), y: start(1, h), w, h };

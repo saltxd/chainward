@@ -189,13 +189,14 @@ describe('a drawing longer than the screen', () => {
     expect((room[0] / near.w) * f.small).toBeGreaterThan(28);
   });
 
-  // The buttons stand in the bottom right corner, about 110 of a phone's 520 pixels high. So does the end of the thread.
+  // The buttons stand in the bottom right corner, 156 pixels high, and the ring around the end of the thread is 20 more.
   it('shows the end of the thread above the buttons on a phone', () => {
     const { height, end } = string(beads, STRAND_TALL);
     const home = homeOf([STRAND_TALL.width, height], [390, 520]);
     for (const scale of [3, 8, closestOf(home)]) {
       const v = viewOn(end, home, scale * (home.h / 520));
-      if (v.h < height) expect((end[1] - v.y) / v.h).toBeLessThan(0.78);
+      expect(v.h).toBeLessThan(height);
+      expect((end[1] - v.y) / v.h).toBeLessThan(1 - 176 / 520);
     }
   });
 });
