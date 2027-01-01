@@ -80,6 +80,11 @@ export function zoomBy(view: View, home: Home, by: number, [x, y]: Point): View 
   return inside({ x: x - ((x - view.x) / view.w) * w, y: y - ((y - view.y) / view.h) * h, w, h }, home);
 }
 
+/** Nothing shows that the view of all of it doesn't: whoever scrolls out to the end has it in the middle. */
+export function settle(view: View, home: Home): View {
+  return { ...view, x: between(view.x, home.x, home.x + home.w - view.w), y: between(view.y, home.y, home.y + home.h - view.h) };
+}
+
 /** One point in the middle, or as near to it as the drawing goes: a flight never ends on half a screen of nothing. */
 export function viewOn(at: Point, home: Home, scale: number): View {
   const by = between(scale, 1, closestOf(home));

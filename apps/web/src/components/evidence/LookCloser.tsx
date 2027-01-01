@@ -3,9 +3,10 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { track } from '@/lib/track';
 import type { Spot, Spots } from './spots';
+import { roomy } from './room';
 import type { Picture } from './Stage';
 import type { Shape } from './threads';
-import type { Seen } from './view';
+import type { Point, Seen } from './view';
 import { Viewer } from './Viewer';
 
 /** Drawings in which every dot opens bring the rest of what they say when they are opened. */
@@ -32,18 +33,22 @@ export function LookCloser({ finding, verdict, children, ...spots }: Spots & { f
       const { width, height } = svg.viewBox.baseVal;
       return { className: svg.getAttribute('class')!, frame: [width, height], inside: svg.innerHTML };
     };
-    const pictures = { wide: take('wide'), tall: take('tall') };
+    const long = find('wide').classList.contains('st-svg--long') ? roomy(find('wide')) : null;
+    const pictures = { wide: long ?? take('wide'), tall: take('tall') };
     // Only one of the two shows. It opens closer than that, at the place that was tapped.
     const shape: Shape = find('wide').getBoundingClientRect().width ? 'wide' : 'tall';
-    const [svg, [width, height]] = [find(shape), pictures[shape].frame];
+    const svg = find(shape);
+    const { width, height } = svg.viewBox.baseVal;
     const box = svg.getBoundingClientRect();
-    const tapped = svg.contains(e.target as Node);
+    const tapped: Point | undefined = svg.contains(e.target as Node)
+      ? [((e.clientX - box.left) / box.width) * width, ((e.clientY - box.top) / box.height) * height]
+      : undefined;
     setOpened({
       pictures,
       seen: {
         shape,
         size: Math.sqrt(box.width * box.height),
-        at: tapped ? [((e.clientX - box.left) / box.width) * width, ((e.clientY - box.top) / box.height) * height] : undefined,
+        at: tapped && long && shape === 'wide' ? long.moved(tapped) : tapped,
       },
     });
     track('drawing_open', { finding });

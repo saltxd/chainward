@@ -29,10 +29,12 @@ export interface StrandFrame {
 
 export const STRAND_WIDE: StrandFrame = { width: 1000, side: 44, gap: 22, air: 4.5, small: 14.5, large: 34, lead: 10, top: 24, bottom: 20 };
 export const STRAND_TALL: StrandFrame = { width: 390, side: 22, gap: 13.5, air: 3, small: 12.5, large: 23, lead: 7.2, top: 20, bottom: 16 };
+/** Over a whole screen that lies on its side: the names as on the page, in a shape like the screen's, so all of it can be read at once. */
+export const STRAND_ROOM: StrandFrame = { ...STRAND_WIDE, width: 1960 };
 /** A piece of it beside other findings, as large as a stamp. */
 export const STRAND_PIECE: StrandFrame = { width: 520, side: 30, gap: 18, air: 4, small: 19, large: 34, lead: 11, top: 20, bottom: 16 };
 
-interface Item {
+export interface Item {
   text: string;
   size: number;
   width: number;
@@ -51,6 +53,8 @@ export interface Strung {
   width: number;
   height: number;
   thread: string;
+  /** Every name and every month, along the thread. */
+  placed: Word[];
   words: Word[];
   months: Word[];
   start: Point;
@@ -65,23 +69,29 @@ const MONTH = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long' 
 const monthOf = (iso: string) => MONTH.format(new Date(iso));
 const n = (v: number) => Number(v.toFixed(1));
 
-/**
- * Every token in the order they came, on one thread that runs to the edge, turns and comes back. In
- * every second row it therefore runs from right to left.
- */
-export function string(beads: Bead[], f: StrandFrame): Strung {
+/** What goes on the thread, in this order: every token, and every month before the first of its tokens. */
+function itemsOf(beads: Bead[], f: StrandFrame): Item[] {
   const most = Math.max(...beads.map((b) => b.usd));
   const items: Item[] = [];
   beads.forEach((b, i) => {
     const month = monthOf(b.at);
     if (!i || month !== monthOf(beads[i - 1]!.at)) {
       const size = n(f.small * 1.5);
-      items.push({ text: month, size, width: (MONTH_WIDTH[month]! / 100) * size });
+      items.push({ text: month, size, width: n((MONTH_WIDTH[month]! / 100) * size) });
     }
     const size = n(f.small + (f.large - f.small) * Math.sqrt(b.usd / most));
-    items.push({ text: b.name, size, width: (b.width / 100) * size, bead: i });
+    items.push({ text: b.name, size, width: n((b.width / 100) * size), bead: i });
   });
+  return items;
+}
 
+export const string = (beads: Bead[], f: StrandFrame): Strung => lay(itemsOf(beads, f), f);
+
+/**
+ * On one thread that runs to the edge, turns and comes back. In every second row it therefore runs
+ * from right to left.
+ */
+export function lay(items: Item[], f: StrandFrame): Strung {
   const inner = f.width - 2 * f.side;
   const rows: Item[][] = [[]];
   let used = 0;
@@ -151,6 +161,7 @@ export function string(beads: Bead[], f: StrandFrame): Strung {
     width: f.width,
     height: Math.round(Math.max(y - f.lead, tail[1]) + f.bottom),
     thread,
+    placed,
     words: placed.filter((w) => w.bead !== undefined),
     months: placed.filter((w) => w.bead === undefined),
     start,

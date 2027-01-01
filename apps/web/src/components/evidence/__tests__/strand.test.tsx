@@ -8,11 +8,11 @@ import { everyToken } from '../everyToken';
 import { Seen } from '../Seen';
 import { Drawing } from '../LinkedWallets';
 import { spotsOf } from '../spots';
-import { STRAND_PIECE, STRAND_TALL, STRAND_WIDE, string } from '../strand';
-import { closestOf, homeOf, nearest, opening, viewOn, type Point } from '../view';
+import { lay, STRAND_PIECE, STRAND_ROOM, STRAND_TALL, STRAND_WIDE, string } from '../strand';
+import { closestOf, homeOf, nearest, opening, settle, viewOn, type Point } from '../view';
 
 const { beads } = file.strand;
-const shapes = [['wide', STRAND_WIDE], ['tall', STRAND_TALL]] as const;
+const shapes = [['wide', STRAND_WIDE], ['tall', STRAND_TALL], ['whole screen', STRAND_ROOM]] as const;
 
 describe('the thread of tokens', () => {
   it.each(shapes)('has every token once, in the order they were traded, %s', (_name, f) => {
@@ -187,6 +187,38 @@ describe('a drawing longer than the screen', () => {
     expect(first.y).toBeLessThan(0);
     const near = viewOn([f.width / 2, height / 2], home, closestOf(home));
     expect((room[0] / near.w) * f.small).toBeGreaterThan(28);
+  });
+
+  // As a column it was a strip on a large screen, with names five pixels high.
+  it.each([
+    ['large window', [1530, 1285], 9],
+    ['laptop', [896, 800], 5.5],
+    ['full screen', [1536, 1080], 8.5],
+  ] as [string, Point, number][])('fills a screen that lies on its side with all of it, %s', (_name, room, least) => {
+    const column = homeOf([STRAND_WIDE.width, string(beads, STRAND_WIDE).height], room);
+    const home = homeOf([STRAND_ROOM.width, string(beads, STRAND_ROOM).height], room);
+    expect((room[0] / home.w) * STRAND_ROOM.small).toBeGreaterThan(least);
+    expect(column.w / home.w).toBeGreaterThan(1.5);
+  });
+
+  // The full screen takes the names from the page and lays them out again. What opens was placed from the list.
+  it('puts every name where its card is, whichever way it was laid out', () => {
+    const page = renderToStaticMarkup(<Drawing file={file} shape="wide" label="" />);
+    const texts = [...page.matchAll(/<text class="([^"]+)"[^>]* font-size="([\d.]+)" textLength="([\d.]+)"[^>]*>([^<]*)</g)];
+    expect(texts).toHaveLength(beads.length + 9);
+    const again = lay(texts.map(([, , size, width, text], bead) => ({ text: text!, size: Number(size), width: Number(width), bead })), STRAND_ROOM);
+    const names = again.placed.filter((_, i) => texts[i]![1] !== 'st-month');
+    expect(names.map((w) => w.middle)).toEqual(everyToken().map((card) => card.at.wide));
+    const { spots } = spotsOf(file);
+    expect([again.start, again.end]).toEqual([spots[0]!.at.wide, spots[1]!.at.wide]);
+  });
+
+  it('comes back to the middle for whoever scrolls out to the end', () => {
+    const home = homeOf([1960, 1500], [1530, 1285]);
+    const out = settle({ ...home, x: home.x + 400, y: home.y - 300 }, home);
+    expect([out.x, out.y]).toEqual([home.x, home.y]);
+    const near = viewOn([300, 300], home, 3);
+    expect(settle(near, home)).toEqual(near);
   });
 
   // The buttons stand in the bottom right corner, 156 pixels high, and the ring around the end of the thread is 20 more.

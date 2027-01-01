@@ -918,9 +918,10 @@ html:has(dialog.lx[open]) body {
 .press .lx-stage:active {
   cursor: grabbing;
 }
+/* Around the whole screen, a red one looks like an alarm. */
 .press .lx-stage:focus-visible {
-  outline: 2px solid var(--ev-thread);
-  outline-offset: -3px;
+  outline: 1px solid var(--ev-faint);
+  outline-offset: -2px;
 }
 /* The part on the screen has the shape of the stage already. */
 .press .lx-stage > svg {
