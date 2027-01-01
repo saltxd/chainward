@@ -387,7 +387,7 @@ export default function BnbDeckPage() {
                 <span className="deck-card-n mono">Team</span>
                 <h3 className="deck-card-h">Solo founder, shipped product</h3>
                 <p className="deck-card-p">
-                  Marley (GitHub saltxd) built ChainWard end to end: Hono API, Next.js, TimescaleDB,
+                  One person (GitHub saltxd) built ChainWard end to end: Hono API, Next.js, TimescaleDB,
                   BullMQ indexer, self-hosted Base reth node, Kubernetes, the decode core, the
                   verification pipeline, EAS attestation worker, x402 endpoints, MCP server. Live
                   since March 2026. Bootstrapped: no outside capital, no token, no grants to date.
@@ -466,7 +466,7 @@ export default function BnbDeckPage() {
                   </div>
                   <div>
                     <dt>Founder</dt>
-                    <dd className="mono">Marley · X @SaltCx (DMs open)</dd>
+                    <dd className="mono">X @SaltCx (DMs open)</dd>
                   </div>
                 </dl>
                 <span className="press-label">Reference</span>

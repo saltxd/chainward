@@ -32,7 +32,7 @@ export default function PrivacyPage() {
           <div className="da-body press-measure">
             <div className="decode-prose">
               <p>
-                ChainWard is run by one person, Marley. For anything on this page, write to{' '}
+                ChainWard is run by one person. For anything on this page, write to{' '}
                 <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
               </p>
 

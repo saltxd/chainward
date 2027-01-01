@@ -16,7 +16,7 @@ export function Colophon() {
             <NodeSyncNote />
           </p>
           <p className="ph-colophon-who">
-            Run by Marley, one person. <a href="mailto:hello@chainward.ai">hello@chainward.ai</a>
+            Run by one person. <a href="mailto:hello@chainward.ai">hello@chainward.ai</a>
           </p>
           <PressDateline />
         </div>

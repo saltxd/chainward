@@ -1,6 +1,6 @@
 {
   "name": "@chainward/cli",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "ChainWard CLI: monitor agent wallets on Base from the terminal",
   "type": "module",
   "bin": {
