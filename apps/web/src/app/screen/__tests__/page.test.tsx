@@ -70,7 +70,7 @@ describe('/screen', () => {
 
   // Someone we wrote to comes here to see whether the message is real, and how to answer it.
   it('names the account we write from, the one the footer links to', () => {
-    expect(text).toMatch(/Did Marley write to you from @chainwardai on X\? Just answer there\./);
+    expect(text).toMatch(/Did we write to you from @chainwardai on X\? Just answer there\./);
     const footer = renderToStaticMarkup(<Colophon />);
     const account = footer.match(/href="https:\/\/x\.com\/(\w+)"/)![1];
     expect(html).toContain(`<a href="https://x.com/${account}" target="_blank" rel="noopener noreferrer">@${account}</a>`);

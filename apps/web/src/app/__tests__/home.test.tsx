@@ -133,7 +133,7 @@ describe('home page', () => {
       expect(part).toContain('<a href="/privacy">What we keep</a>');
     }
     expect(text).toContain(
-      "will you write about us? Marley does, and the companies whose tools we use . We won't write about you: we don't publish or sell your project's name, your list or what we find, and the results go only to you.",
+      "will you write about us? The one person who runs ChainWard, and the companies whose tools we use . We won't write about you: we don't publish or sell your project's name, your list or what we find, and the results go only to you.",
     );
     // Tools of other companies see the list while we work, so "never shared" would be wrong.
     expect(html).toContain('<a href="/privacy">the companies whose tools we use</a>');

@@ -52,7 +52,7 @@ export default function ScreenPage() {
             <PrivateNote />
             <AskTerms />
             <p className="da-reply">
-              Did Marley write to you from{' '}
+              Did we write to you from{' '}
               <a href={X_URL} target="_blank" rel="noopener noreferrer">
                 @{X_HANDLE}
               </a>{' '}

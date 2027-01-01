@@ -113,8 +113,8 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: 'Who sees our list, and will you write about us?',
     a: (
       <>
-        Marley does, and <Link href="/privacy">the companies whose tools we use</Link>. We won&apos;t write about you: we
-        don&apos;t publish or sell your project&apos;s name, your list or what we find, and the results go only to you.
+        The one person who runs ChainWard, and <Link href="/privacy">the companies whose tools we use</Link>. We won&apos;t
+        write about you: we don&apos;t publish or sell your project&apos;s name, your list or what we find, and the results go only to you.
         You send the list by email or message, so it is never kept on this website. The investigations on this site are
         separate: we picked those projects ourselves, from public data.
       </>
@@ -144,7 +144,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     q: 'Who runs this?',
     a: (
       <>
-        One person, Marley. Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or to{' '}
+        One person. Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or to{' '}
         <a href={X_URL} target="_blank" rel="noopener noreferrer">
           @{X_HANDLE}
         </a>{' '}

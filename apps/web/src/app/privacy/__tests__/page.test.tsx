@@ -28,7 +28,7 @@ describe('privacy page', () => {
   const text = plain(renderToStaticMarkup(<PrivacyPage />));
 
   it('says who runs the site and how to have data deleted', () => {
-    expect(text).toContain('ChainWard is run by one person, Marley.');
+    expect(text).toContain('ChainWard is run by one person.');
     expect(text).toContain('hello@chainward.ai');
     expect(text).toContain('we will delete what we hold about you');
   });
@@ -70,7 +70,7 @@ describe('privacy page', () => {
 describe('footer', () => {
   it('names who runs the site and links to the privacy page', () => {
     const html = renderToStaticMarkup(<Colophon />);
-    expect(plain(html)).toContain('Run by Marley, one person.');
+    expect(plain(html)).toContain('Run by one person.');
     expect(html).toContain('href="/privacy"');
   });
 });
