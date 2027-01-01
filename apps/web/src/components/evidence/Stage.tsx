@@ -11,6 +11,8 @@ export interface Picture {
   frame: Point;
   /** The drawing's own markup. */
   inside: string;
+  /** Where reading starts, if not in the middle of an edge. */
+  start?: Point;
 }
 
 /** A dot, or a word: `half` is half its length. */

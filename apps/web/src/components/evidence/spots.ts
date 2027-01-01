@@ -1,7 +1,7 @@
 import type { AgentCase, CaseFile, NamedAddress, Payment, StrandCase, ThreadCase, TradeCase, TwinWallet } from '@/cases/types';
 import { count, dollars, wholeDollars } from '@/lib/money';
 import { AGENTS_TALL, AGENTS_WIDE, drawAgents } from './agents';
-import { STRAND_TALL, STRAND_WIDE, string } from './strand';
+import { STRAND_ROOM, STRAND_TALL, string } from './strand';
 import { TALL, WIDE, drawThreads, type Shape } from './threads';
 import type { Point } from './view';
 import { WHEEL_TALL, WHEEL_WIDE, radiusOf } from './wheel';
@@ -195,7 +195,7 @@ function onTrades({ linked, wheel: { trades, money, others } }: TradeCase): Spot
 
 /** The tokens themselves come with everyToken.ts, once the drawing is opened. */
 function onStrand({ strand: { beads, first, last } }: StrandCase): Spots {
-  const drawn = { wide: string(beads, STRAND_WIDE), tall: string(beads, STRAND_TALL) };
+  const drawn = { wide: string(beads, STRAND_ROOM), tall: string(beads, STRAND_TALL) };
   return {
     spots: [
       {

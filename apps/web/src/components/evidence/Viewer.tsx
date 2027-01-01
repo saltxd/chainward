@@ -65,8 +65,8 @@ export function Viewer({
 
   const start = useMemo((): Seen | null => {
     if (turned) return null;
-    return { size: seen.size, at: seen.shape === shape ? seen.at : undefined };
-  }, [seen, shape, turned]);
+    return { size: seen.size, at: (seen.shape === shape ? seen.at : undefined) ?? picture.start };
+  }, [seen, shape, turned, picture]);
 
   const marks = useMemo((): Mark[] => {
     const named = spots.map((spot) => ({ at: spot.at[shape], size: spot.size[shape], half: spot.half?.[shape], spot }));

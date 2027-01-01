@@ -13,6 +13,7 @@ import {
   refit,
   reveal,
   scaleOf,
+  settle,
   speedOf,
   viewOn,
   zoomBy,
@@ -147,7 +148,8 @@ export function useMoves(frame: Point, seen: Seen | null, kept: Point | null, on
       const pixels = e.deltaMode ? e.deltaY * 16 : e.deltaY;
       // A pinch on a trackpad arrives as small steps with the control key down.
       const by = Math.exp(Math.min(Math.max(-pixels * (e.ctrlKey ? 0.012 : 0.0022), -1), 1));
-      show(zoomBy(view.current, home.current, by, inDrawing([e.clientX, e.clientY])));
+      const next = zoomBy(view.current, home.current, by, inDrawing([e.clientX, e.clientY]));
+      show(by < 1 ? settle(next, home.current) : next);
     };
     // `touch-action` says the same. A phone that misses it would take the drag for a scroll and drop the finger.
     const ours = (e: Event) => e.preventDefault();

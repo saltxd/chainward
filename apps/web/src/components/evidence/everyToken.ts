@@ -2,7 +2,7 @@ import { onePot as file } from '@/cases/one-pot-22-billion';
 import rows from '@/cases/one-pot-22-billion.tokens.json';
 import { count, dollars, wholeDollars } from '@/lib/money';
 import { when, type Spot } from './spots';
-import { STRAND_TALL, STRAND_WIDE, string } from './strand';
+import { STRAND_ROOM, STRAND_TALL, string } from './strand';
 
 type Row = [token: string, last: string, trades: number, usd: number, at: string, tx: string, given: number, before: number, small: number, outsiders: number | string, paid: string | null, english: string | null];
 
@@ -29,7 +29,7 @@ function crowd(given: number, before: number, small: number, outsiders: number |
 /** Every token of the thread, with what happened to it. A browser loads this file only when somebody opens the drawing. */
 export function everyToken(): Spot[] {
   const { beads } = file.strand;
-  const drawn = { wide: string(beads, STRAND_WIDE), tall: string(beads, STRAND_TALL) };
+  const drawn = { wide: string(beads, STRAND_ROOM), tall: string(beads, STRAND_TALL) };
   return beads.map((bead, i) => {
     const [token, last, trades, usd, at, tx, given, before, small, outsiders, paid, english] = rows[i] as Row;
     const [wide, tall] = [drawn.wide.words[i]!, drawn.tall.words[i]!];

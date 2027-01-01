@@ -10,7 +10,7 @@ export function TokenStrand({ beads: all, shape, label, piece }: { beads: Strand
   const [x, y] = d.start;
   const id = `strand-${shape}`;
   return (
-    <svg className={`lw-svg lw-svg--${shape} st-svg`} viewBox={`0 0 ${d.width} ${d.height}`} role="img" aria-label={label}>
+    <svg className={`lw-svg lw-svg--${shape} st-svg${piece ? '' : ' st-svg--long'}`} viewBox={`0 0 ${d.width} ${d.height}`} role="img" aria-label={label}>
       <defs>
         <path id={id} d={d.thread} />
       </defs>
@@ -18,13 +18,8 @@ export function TokenStrand({ beads: all, shape, label, piece }: { beads: Strand
       <use className="lw-passed" href={`#${id}`} />
       <circle className="lw-end-halo" cx={x} cy={y} r={tall ? 7 : 11} />
       <circle className="lw-end" cx={x} cy={y} r={tall ? 3.5 : 5.5} />
-      {d.months.map((m) => (
-        <text key={m.text} className="st-month" x={m.x} y={m.y} fontSize={m.size} textLength={Math.round(m.width)}>
-          {m.text}
-        </text>
-      ))}
-      {d.words.map((w) => (
-        <text key={w.bead} className={beads[w.bead!]!.famous ? 'st-name' : 'st-name st-name--plain'} x={w.x} y={w.y} fontSize={w.size} textLength={Math.round(w.width)}>
+      {d.placed.map((w) => (
+        <text key={w.bead ?? w.text} className={w.bead === undefined ? 'st-month' : beads[w.bead]!.famous ? 'st-name' : 'st-name st-name--plain'} x={w.x} y={w.y} fontSize={w.size} textLength={w.width}>
           {w.text}
         </text>
       ))}
