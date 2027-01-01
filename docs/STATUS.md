@@ -68,12 +68,12 @@ Pipeline: Alchemy webhook, then `/api/webhooks/alchemy`, then the `base-tx-proce
 
 | Package | Version in `package.json` | Public |
 |---|---|---|
-| `chainward-mcp-server` | 0.4.1 | npm |
-| `@chainward/sdk` | 0.1.4 | npm |
+| `chainward-mcp-server` | 0.4.2 | npm |
+| `@chainward/sdk` | 0.1.5 | npm |
 | `@chainward/cli` | 0.1.5 | npm |
-| `@chainward/agentkit-plugin` | 0.1.5 | npm |
-| `@chainward/elizaos-plugin` | 0.1.5 | npm |
-| `@chainward/virtuals-plugin` | 0.1.6 | npm |
+| `@chainward/agentkit-plugin` | 0.1.6 | npm |
+| `@chainward/elizaos-plugin` | 0.1.6 | npm |
+| `@chainward/virtuals-plugin` | 0.1.7 | npm |
 
 Private workspace packages: `common`, `db`, `decode`, `indexer`, `intelligence-loader`, `observatory`, and the apps `api`, `web` and `acp-decoder`.
 

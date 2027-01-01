@@ -1,6 +1,6 @@
 {
   "name": "chainward-mcp-server",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "mcpName": "io.github.saltxd/chainward",
   "description": "ChainWard MCP server: check an address or a payout list on Base or BNB Chain before you pay it, rug-check a Base token before you buy it, and look up AI-agent wallets",
   "type": "module",

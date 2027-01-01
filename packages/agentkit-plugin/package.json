@@ -1,6 +1,6 @@
 {
   "name": "@chainward/agentkit-plugin",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "ChainWard action provider for Coinbase AgentKit: monitoring and alerts for AI agent wallets on Base",
   "repository": {
     "type": "git",
