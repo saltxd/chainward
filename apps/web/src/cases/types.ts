@@ -1,4 +1,5 @@
 import type { ChainCheck } from '@/components/evidence/ChainBadge';
+import type { Bead } from '@/components/evidence/strand';
 import type { Thread } from '@/components/evidence/threads';
 import type { ExplorerChain } from '@/lib/explorer';
 
@@ -57,6 +58,8 @@ export interface TwinWallet {
 /** What every drawing of linked wallets says beside itself, whatever shape the evidence has. */
 interface Linked {
   verdict: string;
+  /** How to read the drawing, above it, where that can't be seen at a glance. */
+  about?: string;
   /** Who is tied together, as the line under the verdict starts: "326 wallets". */
   who: string;
   /** What the big number is called. Trades add up to it with the same money over and over, so those aren't "flagged" dollars. */
@@ -178,5 +181,32 @@ export interface TradeCase extends CaseCommon {
   };
 }
 
+/** One sum of money that went through many tokens, one after the other. */
+export interface StrandCase extends CaseCommon {
+  kind: 'strand';
+  linked: Linked;
+  strand: {
+    beads: (Bead & {
+      /** It carries the name of a company, a product or a person that has nothing to do with it. */
+      famous: boolean;
+    })[];
+    /** From which token to which, where there is room for a piece only. */
+    piece: [number, number];
+    /** All of them as a file. */
+    list: string;
+    /** The wallet that had the money when our count starts, and the one that had it last. */
+    first: { node: NamedAddress };
+    last: { node: NamedAddress; got: Payment };
+  };
+  /** One of the tokens: what its page showed a buyer, and how much of that came from the pot. */
+  seen: {
+    verdict: string;
+    sub: string;
+    token: NamedAddress;
+    parts: { name: string; pot: number; others: number; money?: boolean; text: string }[];
+    note: string;
+  };
+}
+
 /** The evidence behind a published finding, for the diagrams on its page and in the sample report. */
-export type CaseFile = ThreadCase | AgentCase | TradeCase;
+export type CaseFile = ThreadCase | AgentCase | TradeCase | StrandCase;

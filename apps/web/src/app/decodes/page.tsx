@@ -105,7 +105,7 @@ export default function DecodesPage() {
                     </div>
                     {file && (
                       <span className="dx-filing-fig" aria-hidden="true">
-                        <Drawing file={file} shape="wide" label="" />
+                        <Drawing file={file} shape="wide" label="" piece />
                       </span>
                     )}
                   </Link>

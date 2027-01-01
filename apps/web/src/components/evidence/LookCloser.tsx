@@ -11,6 +11,7 @@ import { Viewer } from './Viewer';
 /** Drawings in which every dot opens bring the rest of what they say when they are opened. */
 const EVERY_DOT: Record<string, () => Promise<Spot[]>> = {
   'anthropic-token-220k-pool': () => import('./everyTrade').then((m) => m.everyTrade()),
+  'one-pot-22-billion': () => import('./everyToken').then((m) => m.everyToken()),
 };
 
 type Opened = { pictures: Record<Shape, Picture>; seen: Seen & { shape: Shape } };

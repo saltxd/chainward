@@ -3,6 +3,7 @@ import { AgentFlow } from './AgentFlow';
 import { AgentProof } from './AgentProof';
 import { LinkedWallets } from './LinkedWallets';
 import { MoneyFlow } from './MoneyFlow';
+import { Seen } from './Seen';
 import { Traders } from './Traders';
 import { Twins } from './Twins';
 
@@ -12,6 +13,7 @@ export function CaseFigures({ file, image }: { file: CaseFile; image?: string })
     <>
       <LinkedWallets file={file} image={image} />
       {file.kind === 'trades' && <Traders crowd={file.crowd} />}
+      {file.kind === 'strand' && <Seen seen={file.seen} />}
       {file.kind === 'agents' && (
         <>
           <AgentFlow file={file} />
