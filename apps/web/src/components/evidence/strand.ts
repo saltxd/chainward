@@ -60,7 +60,9 @@ export interface Strung {
 
 /** At 100 px, in the italic. */
 const MONTH_WIDTH: Record<string, number> = { April: 203, May: 181, June: 177, July: 155, August: 265, September: 399, October: 303, November: 389, December: 377 };
-const monthOf = (iso: string) => new Date(iso).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long' });
+// Made once: a new one for every token took longer than all the rest of the page.
+const MONTH = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long' });
+const monthOf = (iso: string) => MONTH.format(new Date(iso));
 const n = (v: number) => Number(v.toFixed(1));
 
 /**
