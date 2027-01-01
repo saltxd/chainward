@@ -1,6 +1,6 @@
 {
   "name": "@chainward/sdk",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "ChainWard TypeScript SDK: monitor agent wallets on Base, read their transactions and set alerts",
   "repository": {
     "type": "git",
