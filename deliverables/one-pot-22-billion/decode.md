@@ -175,7 +175,7 @@ The trading wallets are tied in by payments: each of the 23 got dollars or token
 ## Limits
 
 - **The start is our choice.** The same wallets traded small amounts from March 29, and over a million dollars a day from about April 14. We don't know what happened before March 29.
-- **It hadn't ended.** On the evening of December 31, at 22:24, a trading wallet [sold again](https://basescan.org/tx/0x6c42b965c3388ed38422e145b9a1b9a9ffb285af191cb5f4e0586e97201d9151).
+- **It hadn't ended.** On the evening of December 31, at 22:24, a trading wallet [sold again](https://basescan.org/tx/0x6c42b965c3388ed38422e145b9a1b9a9ffb285af191cb5f4e0586e97201d9151). **Update, January 2, 2027:** It goes on. After our count ended, one of the 23 trading wallets, `0x56db88d636c654428935fbe7fd6ba5deac6b8277`, traded two new tokens with dollars from the money wallet in use since December 23. It made $2.3 million of trades in one called Muse on January 1, and $10.1 million in one called Papertrade on January 2, each time nearly all of it within 22 minutes. These trades are not in our numbers.
 - **The losses are a lower bound, and not the group's profit.** Everything paid in ETH, the coin of the network, is left out. We don't know what the group spent.
 - **Wallets are not people.** And "outside" means that we could not tie a wallet to the group, so a few may belong to it after all.
 - **"Got nothing back" has an end date.** We read until June 13 for buyers before June 12, until July 27 for the next, and until December 31 for the rest. They may still hold the tokens, have sold later, or have sold for ETH. Before June 12, some may have bought in other people's pools.
