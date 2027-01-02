@@ -31,6 +31,7 @@
         "0xa3cebde702c06d4005c0824250fbdb150f9f7ae9",
         "0x969a818d52010e437606c904c39d3fd318452c05",
         "0xa8220d88e545e80e271168ff53026135b61ab513",
+        "0x56db88d636c654428935fbe7fd6ba5deac6b8277",
         "0x8b5320259455b1072d7cb8d03e0c586caf9de807",
         "0xa7e19af5e122db1a9c69505b57b81b9abff54639",
         "0xcfe4695f3ff4aab1110123ae8cb47d8fd61a28bb",
@@ -51,8 +52,7 @@
         "0x72cbf4a018ed7f4aef14b88db3714faf9e088629",
         "0xf19efd629e1e5e76d91e4e717f60aedc04aa241e",
         "0x969f5efc408400048e921bd8d5b0a148167a77a9",
-        "0x1b184bf6610a4af9bdd272101037d4c1a9f9ff3c",
-        "0x56db88d636c654428935fbe7fd6ba5deac6b8277"
+        "0x1b184bf6610a4af9bdd272101037d4c1a9f9ff3c"
       ]
     },
     {
@@ -756,6 +756,9 @@
     "0xa8220d88e545e80e271168ff53026135b61ab513": [
       "one-pot-22-billion"
     ],
+    "0x56db88d636c654428935fbe7fd6ba5deac6b8277": [
+      "one-pot-22-billion"
+    ],
     "0x8b5320259455b1072d7cb8d03e0c586caf9de807": [
       "one-pot-22-billion"
     ],
@@ -818,9 +821,6 @@
       "anthropic-token-220k-pool"
     ],
     "0x1b184bf6610a4af9bdd272101037d4c1a9f9ff3c": [
-      "one-pot-22-billion"
-    ],
-    "0x56db88d636c654428935fbe7fd6ba5deac6b8277": [
       "one-pot-22-billion"
     ],
     "0xf5aaadf3bd81f81b97b4389b5c6c6242d8c8f421": [
